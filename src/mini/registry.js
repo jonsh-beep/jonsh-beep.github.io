@@ -36,7 +36,16 @@ import * as chaos from './chaos/index.jsx'
 
 import * as bomb from './bomb/index.jsx'
 
-export const MINI = { telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb }
+import * as liars from './liars/index.jsx'
+import * as cashguns from './cashguns/index.jsx'
+
+import * as camel from './camel/index.jsx'
+import * as wits from './wits/index.jsx'
+
+import * as stock from './stock/index.jsx'
+import * as thief from './thief/index.jsx'
+
+export const MINI = { telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief }
 
 export const CORE = [
   { id: 'poker', icon: '🃏', zh: '德州扑克', en: "Hold'em" },
