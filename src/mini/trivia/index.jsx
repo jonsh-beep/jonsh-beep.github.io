@@ -72,9 +72,9 @@ export function TV({ v, t, name }) {
   const voters = (oid) => (u.votes ? Object.entries(u.votes).filter(([, o]) => o === oid).map(([p]) => byId[p]?.avatar).join('') : '')
   return (
     <>
-      <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>🤥 {t('第', 'Q')}{u.round + 1}/{u.rounds}{t('题', '')}</div>
+      <div className="absolute cute text-3xl" style={{ left: 40, top: 70, textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>🤥 {t('第', 'Q')}{u.round + 1}/{u.rounds}{t('题', '')}</div>
       <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.phase !== 'reveal' && u.phase !== 'over' ? `⏱ ${left}s` : ''}</div>
-      {u.question && <div className="absolute cute text-5xl text-center leading-tight" style={{ left: 40, width: 860, top: 125 }}>{u.question}</div>}
+      {u.question && <div className="absolute cute text-4xl text-center leading-tight tvpanel rounded-2xl px-4 py-2" style={{ left: 170, width: 640, top: 105 }}>{u.question}</div>}
       {u.phase === 'write' && (
         <div className="absolute flex flex-wrap gap-4 justify-center" style={{ left: 40, width: 860, top: 380 }}>
           {u.order.map((id) => <div key={id} className={`rounded-3xl px-4 py-3 text-center border-4 ${u.written.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><div className="text-5xl"><Avatar a={byId[id]?.avatar} size="1.3em" /></div><div className="font-bold">{byId[id]?.name}</div><div>{u.written.includes(id) ? '✍️✅' : '🤔'}</div></div>)}

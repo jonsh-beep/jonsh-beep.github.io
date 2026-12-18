@@ -145,7 +145,7 @@ export default function TV() {
 }
 
 // painted TV backdrops (public/assets) per game
-export const GAME_BG = { werewolf: (u) => (u.phase === 'night' ? 'werewolf-night.jpg' : 'werewolf-day.jpg'), avalon: 'avalon-board.jpg', camel: 'camel-track.jpg', auction: 'auction-hall.jpg', take5: 'take5-board.jpg', codenames: 'codenames-table.jpg', wavelength: 'wavelength-stage.jpg' }
+export const GAME_BG = { chaos: 'chaos-bridge.jpg', incan: 'incan-temple.jpg', cashguns: 'cashguns-hideout.jpg', trivia: 'bluff-library.jpg', justone: 'justone-teahouse.jpg', likely: 'festival-stage.jpg', quiplash: 'festival-stage.jpg', wits: 'wits-market.jpg', idiom: 'idiom-scroll.jpg', telephone: 'idiom-scroll.jpg', werewolf: (u) => (u.phase === 'night' ? 'werewolf-night.jpg' : 'werewolf-day.jpg'), avalon: 'avalon-board.jpg', camel: 'camel-track.jpg', auction: 'auction-hall.jpg', take5: 'take5-board.jpg', codenames: 'codenames-table.jpg', wavelength: 'wavelength-stage.jpg' }
 export function gameBg(g, u) { const b = GAME_BG[g]; return typeof b === 'function' ? b(u) : b }
 
 // ---- fixed 1280x720 stage, scaled to fit any TV so nothing ever overlaps ----

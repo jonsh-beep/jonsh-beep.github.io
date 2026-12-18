@@ -81,14 +81,14 @@ export function Phone({ pub, me, send, t, err }) {
 export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players)
   return <>
-    <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>🀄 {t('已接', 'Chain')} {u.total}</div>
-    <div className="absolute cute text-4xl text-amber-300" style={{ left: 700, top: 66 }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
-    <div className="absolute flex flex-col gap-2 items-center" style={{ left: 40, width: 860, top: 130 }}>
+    <div className="absolute cute text-3xl" style={{ left: 40, top: 70, textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>🀄 {t('已接', 'Chain')} {u.total}</div>
+    <div className="absolute cute text-4xl text-amber-300" style={{ left: 700, top: 66, textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
+    <div className="absolute flex flex-col gap-1 items-center" style={{ left: 200, width: 700, top: 190, color: '#3b2a1a' }}>
       {u.chain.slice(0, -1).map((c, i) => <div key={i} className="cute text-3xl opacity-60">{c.w} {c.by && <span className="text-xl"><Avatar a={by[c.by]?.avatar} size="1.3em" />{!c.ok && '❓'}</span>}</div>)}
-      <div className="cute text-8xl pop mt-2">{u.chain[u.chain.length - 1].w}</div>
-      {u.phase === 'turn' && <div className="cute text-4xl mt-4"><Avatar a={by[u.turn]?.avatar} size="1.3em" /> {name(u.turn)}：{t('请以', 'start with')} <span className="text-amber-300 text-7xl align-middle">「{u.need}」</span></div>}
-      {u.note && <div className="text-2xl text-rose-300">{name(u.note.p)} {u.note.why === 'timeout' ? t('超时 💔', 'timed out 💔') : t('被跳过 💔', 'skipped 💔')}</div>}
-      {u.phase === 'over' && <div className="cute text-6xl text-amber-300 pop mt-6">🏆 {u.winner ? name(u.winner) : '—'}</div>}
+      <div className="cute text-7xl pop">{u.chain[u.chain.length - 1].w}</div>
+      {u.phase === 'turn' && <div className="cute text-3xl mt-2"><Avatar a={by[u.turn]?.avatar} size="1.3em" /> {name(u.turn)}：{t('请以', 'start with')} <span className="text-amber-700 text-6xl align-middle">「{u.need}」</span></div>}
+      {u.note && <div className="text-2xl text-rose-700">{name(u.note.p)} {u.note.why === 'timeout' ? t('超时 💔', 'timed out 💔') : t('被跳过 💔', 'skipped 💔')}</div>}
+      {u.phase === 'over' && <div className="cute text-6xl text-amber-700 pop mt-6">🏆 {u.winner ? name(u.winner) : '—'}</div>}
     </div>
     <TVPanel>
       <div className="cute text-2xl mb-2">❤️ {t('生命 / 积分', 'Lives / score')}</div>
