@@ -97,3 +97,8 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .ribbon > * { display: inline-block; transform: skewX(8deg); }
 .pulse-dots::after { content: '…'; animation: bob 1s ease-in-out infinite; display: inline-block; }
 @media (prefers-reduced-motion: reduce) { .nb-shape, .nb-spot, .qr-ring::before, .code-tile { animation: none } }
+@keyframes bm-spark { 0%,100% { transform: translate(196px,18px) scale(1) rotate(0) } 50% { transform: translate(196px,18px) scale(1.35) rotate(25deg) } }
+.bm-spark { animation: bm-spark .35s ease-in-out infinite; transform-box: fill-box; }
+@keyframes bm-pulse { 0%,100% { opacity: .15 } 50% { opacity: .55 } }
+.bm-pulse { animation: bm-pulse .6s ease-in-out infinite; }
+@keyframes bm-vig { 0%,100% { opacity: .0 } 50% { opacity: .55 } }

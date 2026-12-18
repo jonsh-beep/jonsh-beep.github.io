@@ -114,7 +114,7 @@ export function pub(st) {
   const now = Date.now(), done = st.phase === 'result' || st.phase === 'over'
   return {
     phase: st.phase, order: st.order, round: st.round, rounds: st.rounds, defuser: st.phase === 'over' ? null : defuser(st), deadline: st.deadline,
-    rem: Math.max(0, Math.round(st.rem)), speed: st.speed, strikes: st.strikes, stage: st.stage, total: st.stages.length,
+    rem: Math.max(0, Math.round(st.rem)), secTotal: st.seconds * 1000, speed: st.speed, strikes: st.strikes, stage: st.stage, total: st.stages.length,
     types: st.stages.map((s, i) => (i <= st.stage || done ? s.type : null)), frozen: st.frozenUntil > now, smoke: st.smokeUntil > now, strikeAt: st.strikeAt,
     outcome: st.outcome, defused: st.defused, history: st.history,
   }

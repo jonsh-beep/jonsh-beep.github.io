@@ -39,7 +39,7 @@ function Gun({ pull, dead }) {
 }
 export default function Revolver3D({ pull, dead }) {
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: [0, 0.2, 3.7], fov: 42 }} gl={{ antialias: true, alpha: true }} style={{ width: '100%', height: '100%' }}>
+    <Canvas resize={{ scroll: false, offsetSize: true }} dpr={[1, 2]} camera={{ position: [0, 0.2, 3.7], fov: 42 }} gl={{ antialias: true, alpha: true }} style={{ width: '100%', height: '100%' }}>
       <ambientLight intensity={0.9} /><directionalLight position={[3, 4, 5]} intensity={2.6} color="#fff1d6" /><directionalLight position={[-4, -1, 2]} intensity={0.8} color="#7aa8ff" />
       <Gun pull={pull} dead={dead} />
     </Canvas>
