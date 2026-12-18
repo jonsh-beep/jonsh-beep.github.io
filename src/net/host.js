@@ -1,6 +1,7 @@
 import Peer from 'peerjs'
 import * as P from '../poker/engine'
 import * as U from '../undercover/engine'
+import * as T from '../territory/engine'
 import { WORD_PAIRS } from '../data/undercoverWords'
 
 export const ICE = {
@@ -26,6 +27,10 @@ export class Host {
     this.uc = saved?.uc || null
     this.ucSettings = saved?.ucSettings || { spies: 1, white: false }
     this.custom = null // one-shot custom word pair
+    this.tr = saved?.tr || null
+    this.trSettings = saved?.trSettings || { rounds: 7 }
+    this.trKey = null
+    this.trDeadline = null
     this.speakKey = null
     this.speakDeadline = null
     this.ready = new Set()
@@ -60,7 +65,7 @@ export class Host {
     Object.entries(this.conns).forEach(([pid, c]) => { if (c.open) c.send({ type: 'state', pub: this.publicView(), me: this.privateView(pid) }) })
   }
   save() {
-    try { localStorage.setItem(SAVE, JSON.stringify({ room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings })) } catch {}
+    try { localStorage.setItem(SAVE, JSON.stringify({ room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings })) } catch {}
   }
   resetRoom() {
     localStorage.removeItem(SAVE)
@@ -106,10 +111,14 @@ export class Host {
       }
       case 'leave': P.leave(t, pid); break
       case 'hostSettings': if (this.isHost(pid) && t.phase === 'waiting') { t.sb = Math.max(1, Math.floor(m.sb) || 1); t.bb = Math.max(t.sb, Math.floor(m.bb) || 2) } break
-      case 'hostGame': if (this.isHost(pid) && this.stage === 'lobby' && ['poker', 'undercover'].includes(m.game)) this.game = m.game; break
+      case 'hostGame': if (this.isHost(pid) && this.stage === 'lobby' && ['poker', 'undercover', 'territory'].includes(m.game)) this.game = m.game; break
       case 'hostUcSettings': if (this.isHost(pid)) this.ucSettings = { spies: Math.max(1, Math.min(3, Math.floor(m.spies) || 1)), white: !!m.white }; break
       case 'hostUcCustom': if (this.isHost(pid)) { const a = String(m.a || '').trim().slice(0, 12), b = String(m.b || '').trim().slice(0, 12); this.custom = a && b && a !== b ? { a, b } : null; if (m.a || m.b) { if (!this.custom) err = 'need two different words' } } break
       case 'hostUcReset': if (this.isHost(pid)) { localStorage.removeItem(USED); this.usedNote = null } break
+      case 'hostTrSettings': if (this.isHost(pid)) this.trSettings = { rounds: Math.max(6, Math.min(8, Math.floor(m.rounds) || 7)) }; break
+      case 'tLock': if (this.tr) err = T.submit(this.tr, pid, m.bids, m.trap); break
+      case 'hostTrNext': if (this.isHost(pid) && this.tr) { if (this.tr.phase === 'plan') T.resolve(this.tr); else if (this.tr.phase === 'reveal') T.nextRound(this.tr) } break
+      case 'hostTrAgain': if (this.isHost(pid) && this.tr?.phase === 'over') this.trStart(); break
       case 'ucSeen': if (this.uc) U.seen(this.uc, pid); break
       case 'ucDone': if (this.uc && (U.speaker(this.uc) === pid || this.isHost(pid))) U.doneSpeaking(this.uc); break
       case 'ucVote': if (this.uc) err = U.vote(this.uc, pid, m.target); break
@@ -117,17 +126,19 @@ export class Host {
       case 'hostUcNext': if (this.isHost(pid) && this.uc) { const u = this.uc; if (u.phase === 'reveal') U.forceStart(u); else if (u.phase === 'speak') U.doneSpeaking(u); else if (u.phase === 'vote') U.forceTally(u); else if (u.phase === 'guess') U.skipGuess(u); else if (u.phase === 'result') U.nextRound(u) } break
       case 'hostUcAgain': if (this.isHost(pid) && this.uc?.phase === 'over') this.ucStart(); break
       case 'hostRules': if (this.isHost(pid) && this.canStart()) { this.stage = 'rules'; this.ready = new Set([pid]) } break
-      case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; if (this.game === 'undercover') this.ucStart(); else this.deal() } break
+      case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; if (this.game === 'undercover') this.ucStart(); else if (this.game === 'territory') this.trStart(); else this.deal() } break
       case 'hostNext': if (this.isHost(pid) && this.stage === 'game') this.deal(); break
       case 'hostDealNow': if (this.isHost(pid) && t.phase === 'cut') { P.dealHole(t); this.afterChange() } break
-      case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; this.uc = null; if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
+      case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; this.uc = null; this.tr = null; if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
       case 'hostKick': if (this.isHost(pid) && m.pid !== pid) { const c = this.conns[m.pid]; P.leave(t, m.pid); this.order = this.order.filter((x) => x !== m.pid); if (c) { c.send({ type: 'kicked' }); setTimeout(() => c.close(), 200); delete this.conns[m.pid] } } break
     }
     if (err) this.conns[pid]?.send({ type: 'error', msg: err })
     this.ucAfter()
+    this.trAfter()
     this.emit()
   }
   canStart() {
+    if (this.game === 'territory') { const n = Object.keys(this.table.players).length; return n >= 2 && n <= 8 }
     if (this.game === 'undercover') {
       const n = Object.keys(this.table.players).length
       return n >= 3 && this.ucSettings.spies + (this.ucSettings.white ? 1 : 0) <= U.maxBad(n)
@@ -169,6 +180,39 @@ export class Host {
     this.speakTimer = setTimeout(() => {
       if (this.uc && this.uc.phase === 'speak' && this.speakKey === key) { U.doneSpeaking(this.uc); this.ucAfter(); this.emit() }
     }, U.SPEAK_SECONDS * 1000)
+  }
+  trStart() {
+    const ids = this.order.filter((id) => this.table.players[id]).slice(0, 8)
+    this.tr = T.create(ids, this.trSettings)
+    this.trKey = null
+  }
+  trAfter() {
+    const s = this.tr
+    if (!s) { clearTimeout(this.trTimer); this.trKey = null; this.trDeadline = null; return }
+    const key = s.phase + '-' + s.round
+    if (key === this.trKey) return
+    this.trKey = key
+    clearTimeout(this.trTimer)
+    if (s.phase === 'plan') {
+      this.trDeadline = Date.now() + T.PLAN_SECONDS * 1000
+      this.trTimer = setTimeout(() => { if (this.tr && this.tr.phase === 'plan' && this.trKey === key) { T.resolve(this.tr); this.trAfter(); this.emit() } }, T.PLAN_SECONDS * 1000)
+    } else {
+      this.trDeadline = null
+      if (s.phase === 'reveal') {
+        const ms = Math.min(32000, (s.resolve.events.length + 1) * T.REVEAL_STEP_MS + 3500)
+        this.trTimer = setTimeout(() => { if (this.tr && this.tr.phase === 'reveal' && this.trKey === key) { T.nextRound(this.tr); this.trAfter(); this.emit() } }, ms)
+      }
+    }
+  }
+  trPublic() {
+    const s = this.tr
+    if (!s) return null
+    const over = s.phase === 'over'
+    return {
+      phase: s.phase, round: s.round, rounds: s.rounds, order: s.order, owners: s.zones.map((z) => z.owner),
+      locked: s.order.filter((id) => s.players[id].locked), deadline: this.trDeadline, resolve: s.resolve, winner: s.winner,
+      ranking: T.ranking(s).map((r) => ({ pid: r.pid, zones: r.zones, score: r.score, energy: over ? r.energy : null })),
+    }
   }
   ucPublic() {
     const u = this.uc
@@ -215,7 +259,7 @@ export class Host {
       dealer: t.dealer, sbId: t.sbId, bbId: t.bbId, board: t.board, pot: P.potTotal(t), currentBet: t.currentBet,
       toAct: t.toAct, handNo: t.handNo, results: t.results, cutDeadline: this.cutDeadline,
       canStart: this.canStart(), fx: this.fx,
-      game: this.game, ucSettings: this.ucSettings, uc: this.ucPublic(),
+      game: this.game, ucSettings: this.ucSettings, uc: this.ucPublic(), tr: this.trPublic(), trSettings: this.trSettings,
       ucUsed: (() => { try { return (JSON.parse(localStorage.getItem(USED)) || []).length } catch { return 0 } })(), ucTotal: WORD_PAIRS.length,
       ucNote: this.usedNote || null, ucCustom: !!this.custom,
     }
@@ -226,6 +270,10 @@ export class Host {
     return {
       pid, isHost: this.isHost(pid), hole: p?.hole || [], legal: P.legal(t, pid), canRebuy: P.canRebuy(t, pid),
       seated: p ? p.seat !== null : false,
+      tr: (() => {
+        const s = this.tr, q = s?.players[pid]
+        return q ? { energy: q.energy, locked: q.locked, bids: q.bids, trap: q.trap, trapZones: s.zones.filter((z) => z.trap === pid).map((z) => z.id), legal: T.legalZones(s, pid), income: T.income(s, pid) } : null
+      })(),
       uc: (() => {
         const q = this.uc?.players.find((x) => x.id === pid)
         return q ? { word: q.word, white: q.role === 'white', alive: q.alive, role: this.uc.phase === 'over' ? q.role : null } : null

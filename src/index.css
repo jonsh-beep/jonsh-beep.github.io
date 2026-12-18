@@ -64,3 +64,5 @@ h1, h2, h3, .cute { font-family: "ZCOOL KuaiLe", "Nunito", ui-rounded, "PingFang
 /* stop TV / WebView "force dark" from inverting the cards and table */
 :root { color-scheme: only light; }
 * { forced-color-adjust: none; }
+@keyframes zflash { 0% { filter: brightness(2) } 100% { filter: brightness(1) } }
+.zflash { animation: zflash .9s ease-out; }

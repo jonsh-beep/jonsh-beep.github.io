@@ -50,7 +50,20 @@ export function UndercoverRules({ big }) {
     </div>
   )
 }
-export function GameRules({ game, big }) { return game === 'undercover' ? <UndercoverRules big={big} /> : <PokerRules big={big} /> }
+export function TerritoryRules({ big }) {
+  const { t } = useT()
+  const cls = big ? 'text-2xl gap-4' : 'text-base gap-3'
+  return (
+    <div className={`flex flex-col ${cls}`}>
+      <div><b className="text-amber-300">{t('目标', 'Goal')}</b>：{t('在 6–8 轮里抢占地图上的领地，最后总分（每块地的分数，✨双倍）最高者获胜。', 'Capture zones over 6–8 rounds. Highest total zone points at the end wins (✨ zones count double).')}</div>
+      <div><b className="text-amber-300">{t('能量', 'Energy')}</b>：{t('每人开局 8 能量，每轮获得 4 + 领地数÷2 能量，⚡能量地每块再 +2。没花完的能量会留到下一轮。', 'Start with 8 energy; each round gain 4 + zones÷2, plus 2 per ⚡ zone. Unspent energy carries over.')}</div>
+      <div><b className="text-amber-300">{t('出价', 'Bidding')}</b>：{t('每轮在手机上秘密给「自己领地旁边」的区域出价，也可以给自己的地加固防守。所有人锁定后，电视同时揭晓。', 'Secretly bid energy on zones next to your territory, or reinforce your own. When everyone locks in, the TV reveals all bids at once.')}</div>
+      <div><b className="text-amber-300">{t('结算', 'Resolution')}</b>：{t('出价最高者占领，且只有赢的出价才会扣能量，输了不扣。守方平手算守住；进攻者平手，领地少的人赢，再平则抛硬币。🛡️护盾地守方额外 +2。', 'Highest bid takes the zone and only winning bids cost energy. Defender wins ties; tied attackers → fewer zones wins, then coin flip. 🛡️ zones give defenders +2.')}</div>
+      <div><b className="text-amber-300">{t('陷阱', 'Trap')}</b>：{t('花 2 能量在自己的地上埋一个隐藏陷阱🪤。这轮任何向它出价的人，每人损失 3 能量，陷阱随即消失。', 'Pay 2 energy to hide a 🪤 trap on your zone. Everyone who bids on it that round loses 3 energy, then the trap is used up.')}</div>
+    </div>
+  )
+}
+export function GameRules({ game, big }) { return game === 'undercover' ? <UndercoverRules big={big} /> : game === 'territory' ? <TerritoryRules big={big} /> : <PokerRules big={big} /> }
 
 export function RulesOverlay({ onClose, game }) {
   const { t } = useT()

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Client, loadProfile, saveProfile } from '../net/client'
 import { Card, LangToggle, GameRules, RulesOverlay, handName } from '../components'
 import { GamePicker, UCLobby, UCGame } from './UCPhone'
+import { TRLobby, TRGame } from './TRPhone'
 import { useT } from '../i18n'
 
 const AVATARS = ['😎', '🤠', '🦊', '🐯', '🐼', '🐸', '🦄', '🐙', '👻', '🤖', '🐵', '🦁', '🐲', '🍀', '🔥', '💎']
@@ -28,9 +29,9 @@ export default function Play({ room }) {
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
       {!pub || !me ? <div className="flex-1 flex items-center justify-center text-xl opacity-70">{t('连接中…', 'Connecting…')}</div>
-        : pub.stage === 'lobby' ? (pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />)
+        : pub.stage === 'lobby' ? (pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />)
         : pub.stage === 'rules' ? <Rules pub={pub} me={me} send={send} />
-        : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
+        : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
     </div>
   )
 }
@@ -121,7 +122,7 @@ function Rules({ pub, me, send }) {
       <h2 className="text-2xl font-black">📖 {t('游戏规则', 'How to Play')}</h2>
       <GameRules game={pub.game} />
       {me.isHost
-        ? <button onClick={() => send({ type: 'hostStart' })} className="btn bg-emerald-500 mt-auto">{t('开始游戏', 'Start Game')} ({pub.ready.length}/{pub.players.filter((p) => pub.game === 'undercover' || p.seat !== null).length} {t('已准备', 'ready')})</button>
+        ? <button onClick={() => send({ type: 'hostStart' })} className="btn bg-emerald-500 mt-auto">{t('开始游戏', 'Start Game')} ({pub.ready.length}/{pub.players.filter((p) => pub.game !== 'poker' || p.seat !== null).length} {t('已准备', 'ready')})</button>
         : <button disabled={ready} onClick={() => send({ type: 'ready' })} className="btn bg-emerald-500 mt-auto">{ready ? t('已准备 ✓', 'Ready ✓') : t('准备好了', 'Ready')}</button>}
     </div>
   )
