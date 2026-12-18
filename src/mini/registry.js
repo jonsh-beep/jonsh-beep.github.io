@@ -45,7 +45,10 @@ import * as wits from './wits/index.jsx'
 import * as stock from './stock/index.jsx'
 import * as thief from './thief/index.jsx'
 
-export const MINI = { telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief }
+import * as monopoly from './monopoly/index.jsx'
+import * as brawl from './brawl/index.jsx'
+
+export const MINI = { monopoly, brawl, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief }
 
 export const CORE = [
   { id: 'poker', icon: '🃏', zh: '德州扑克', en: "Hold'em" },

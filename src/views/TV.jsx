@@ -12,6 +12,8 @@ import { moodFor } from '../mini/mood'
 import { LobbyTV, RulesTV } from './LobbyTV'
 import { useT } from '../i18n'
 import { sfx, bgm, unlock, soundOn, isMuted, setMuted } from '../sfx'
+import { setBgm, stopBgm, unlockBgm, installDuck, bgmFor } from '../utils/bgmManager'
+import SoundPill from '../components/ui/SoundPill'
 
 export default function TV() {
   const host = useMemo(() => { const h = new Host(); if (import.meta.env.DEV) window.__host = h; return h }, [])
@@ -73,16 +75,16 @@ export default function TV() {
     if (!acted && v.toAct && v.toAct !== p.toAct && !v.results) sfx.turn()
   }, [v])
   useEffect(() => { // background music while a game is on
-    if (v.stage === 'game') { const m = moodFor(v.game, v.mg); bgm.set(m.mood, m.tempo) } else bgm.stop()
-  }, [v.stage, v.game, v.mg && v.mg.phase, v.mg && v.mg.speed, v.mg && v.mg.health <= 3, v.mg && v.mg.health <= 6])
-  useEffect(() => () => bgm.stop(), [])
+    setBgm(bgmFor(v.game, v.stage === 'game' ? 'game' : 'lobby'))
+  }, [v.stage, v.game])
+  useEffect(() => { installDuck(sfx); bgm.stop(); return () => stopBgm() }, [])
   useEffect(() => { // last-5-seconds ticking for any timed mini-game phase
     if (!MINI[v.game] || !v.mg) return
     const i = setInterval(() => countdownTick(v.mg, sfx), 1000)
     return () => clearInterval(i)
   }, [v.game, v.mg && v.mg.deadline])
   useEffect(() => {
-    const u = () => unlock()
+    const u = () => { unlock(); unlockBgm() }
     addEventListener('pointerdown', u); addEventListener('keydown', u); addEventListener('touchstart', u)
     return () => { removeEventListener('pointerdown', u); removeEventListener('keydown', u); removeEventListener('touchstart', u) }
   }, [])
@@ -96,7 +98,7 @@ export default function TV() {
       <div className="flex gap-2 items-center">
         {v.status !== 'ready' && <span className="text-amber-300 text-sm">{t('连接中…', 'Connecting…')} {v.status.startsWith('error') && v.status}</span>}
         <button onClick={() => host.resetRoom()} className="px-3 py-1 rounded-full bg-white/10 text-sm">{t('重置', 'Reset')}</button>
-        <button onClick={() => { if (!soundOn()) unlock(); else setMuted(!isMuted()) }} className={`px-3 py-1 rounded-full text-sm ${soundOn() && !isMuted() ? 'bg-white/10' : 'bg-amber-400 text-[#35165f] font-black'}`}>{!soundOn() ? t('🔊 点击开启声音', '🔊 Tap to enable sound') : isMuted() ? '🔇' : '🔊'}</button>
+        <SoundPill t={t} />
         <LangToggle />
       </div>
     </div>

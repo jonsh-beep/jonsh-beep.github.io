@@ -46,11 +46,13 @@ const M = {
 export const CHARS = [['c1', '小黑猫', 'Black Cat Spirit', '🐈‍⬛'], ['c2', '白发师父', 'Silver-Haired Mentor', '👴'], ['c3', '双丸子少女', 'Twin-Bun Girl', '👧'], ['c4', '树叶兔', 'Leaf Bunny', '🐇'], ['c5', '围巾狐', 'Scarf Fox', '🧣'], ['c6', '嫩芽精', 'Sprout Sprite', '🌱'], ['c7', '绿衣少年', 'Forest Youth', '🧑‍🌾'], ['c8', '云朵团', 'Cloud Pet', '☁️']]
 export const AVATAR_KEYS = CHARS.map((c) => c[3])
 const SPR = Object.fromEntries(CHARS.flatMap((c) => [[c[0], c[0]], [c[3], c[0]]]))
-export const charSrc = (a) => `${import.meta.env?.BASE_URL || './'}assets/char-${String(SPR[a] || a).slice(1)}.png`
+const hashKey = (a) => { let h = 0; for (const ch of String(a ?? '')) h = (h * 31 + ch.codePointAt(0)) >>> 0; return CHARS[h % CHARS.length][0] }
+export const normAvatar = (a) => (SPR[a] ? CHARS.find((c) => c[0] === SPR[a])[3] : CHARS.find((c) => c[0] === hashKey(a))[3])
+export const charSrc = (a) => `${import.meta.env?.BASE_URL || './'}assets/char-${String(SPR[a] || hashKey(a)).slice(1)}.png`
 
 export function Avatar({ a, size = 48, className = '', style }) {
   const u = 'av' + useId().replace(/[^a-z0-9]/gi, '')
-  if (SPR[a]) return <img src={charSrc(a)} alt={a} draggable={false} className={className} style={{ width: size, height: size, maxWidth: 'none', display: 'inline-block', verticalAlign: 'middle', objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 3px 2px rgba(20,40,20,.3))', ...style }} />
+  if (true) return <img src={charSrc(a)} alt={a} draggable={false} className={className} style={{ width: size, height: size, maxWidth: 'none', display: 'inline-block', verticalAlign: 'middle', objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 3px 2px rgba(20,40,20,.3))', ...style }} />
   const Art = M[a]
   if (!Art) return <span className={className} style={{ fontSize: size * 0.8, lineHeight: 1, display: 'inline-block', width: size, textAlign: 'center', ...style }}>{a}</span>
   return <svg viewBox="-4 -6 108 108" width={size} height={size} className={className} style={{ display: 'inline-block', flexShrink: 0, overflow: 'visible', filter: 'drop-shadow(0 3px 2px rgba(6,30,34,.35))', ...style }}><Art u={u} /></svg>

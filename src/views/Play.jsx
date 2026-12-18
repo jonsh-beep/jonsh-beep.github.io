@@ -78,7 +78,7 @@ function Lobby({ pub, me, send }) {
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <div className="flex justify-between items-center">
-        <div className="text-xl font-black flex items-center gap-2"><Avatar a=<Avatar a={mine?.avatar} size="1.3em" /> size={40} /> {mine?.name} {me.isHost && '👑'}</div><LangToggle />
+        <div className="text-xl font-black flex items-center gap-2"><Avatar a={mine?.avatar} size={40} /> {mine?.name} {me.isHost && '👑'}</div><LangToggle />
       </div>
       <GamePicker pub={pub} me={me} send={send} />
       {!seated ? (
@@ -103,7 +103,7 @@ function Lobby({ pub, me, send }) {
           <div className="opacity-70 mt-1">{t('等待房主开始…', 'Waiting for the host…')}</div>
         </div>
       )}
-      <div className="flex flex-wrap gap-2 text-sm">{pub.players.map((p) => <span key={p.id} className="flex items-center gap-1 rounded-full bg-white/15 pl-1 pr-3 py-0.5"><Avatar a=<Avatar a={p.avatar} size="1.3em" /> size={26} />{p.name}</span>)}</div>
+      <div className="flex flex-wrap gap-2 text-sm">{pub.players.map((p) => <span key={p.id} className="flex items-center gap-1 rounded-full bg-white/15 pl-1 pr-3 py-0.5"><Avatar a={p.avatar} size={26} />{p.name}</span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
           <button onClick={() => setDrawer(!drawer)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {drawer ? '▾' : '▴'}</button>

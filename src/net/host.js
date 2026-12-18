@@ -1,3 +1,4 @@
+import { normAvatar } from '../components/art/Avatars'
 import Peer from 'peerjs'
 import * as P from '../poker/engine'
 import * as U from '../undercover/engine'
@@ -89,11 +90,12 @@ export class Host {
         if (!this.order.includes(pid)) this.order.push(pid)
         if (!this.hostId || !this.table.players[this.hostId] && !this.order.includes(this.hostId)) this.hostId = pid
         this.world.ensure(pid)
-        P.addPlayer(this.table, { id: pid, name: String(m.name || '玩家').slice(0, 10), avatar: m.avatar || '🙂' })
+        P.addPlayer(this.table, { id: pid, name: String(m.name || '玩家').slice(0, 10), avatar: normAvatar(m.avatar) })
         this.emit()
         return
       }
       if (pid && (m.type === 'move' || m.type === 'dash' || m.type === 'emote')) { this.world.input(pid, m); return } // overworld input: high-rate, never re-broadcast state
+      if (pid && m.type === 'mg' && m.rt) { const G = MINI[this.game]; if (G?.rt && this.mg) G.rt(this.mg, pid, m); return } // realtime game input: never re-broadcast
       if (pid) this.handle(pid, m)
     })
     c.on('close', () => { if (pid && this.conns[pid] === c) { delete this.conns[pid]; this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
