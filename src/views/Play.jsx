@@ -6,8 +6,12 @@ import { TRLobby, TRGame } from './TRPhone'
 import MiniLobby, { MiniGame } from './MiniLobby'
 import { MINI } from '../mini/registry'
 import { useT } from '../i18n'
+import { Avatar, AVATAR_KEYS } from '../components/art/Avatars'
+import { Btn3D } from '../components/ui/Tactile'
+import NeonBackdrop from '../components/ui/NeonBackdrop'
+import { fx } from '../components/ui/ParticleOverlay'
 
-const AVATARS = ['😎', '🤠', '🦊', '🐯', '🐼', '🐸', '🦄', '🐙', '👻', '🤖', '🐵', '🦁', '🐲', '🍀', '🔥', '💎']
+const AVATARS = AVATAR_KEYS
 
 export default function Play({ room }) {
   const { t } = useT()
@@ -43,13 +47,15 @@ function Join({ onDone }) {
   const [name, setName] = useState('')
   const [av, setAv] = useState(AVATARS[0])
   return (
-    <div className="h-full p-6 flex flex-col gap-5">
-      <div className="flex justify-between items-center"><h1 className="text-4xl">🎉 小银</h1><LangToggle /></div>
-      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={10} placeholder={t('你的名字', 'Your name')} className="rounded-2xl bg-white/10 px-4 py-4 text-2xl" />
-      <div className="grid grid-cols-4 gap-3">
-        {AVATARS.map((a) => <button key={a} onClick={() => setAv(a)} className={`text-4xl rounded-2xl py-3 ${a === av ? 'bg-amber-400 scale-105' : 'bg-white/10'}`}>{a}</button>)}
+    <div className="h-full p-5 flex flex-col gap-4 relative overflow-hidden">
+      <NeonBackdrop count={7} />
+      <div className="relative z-[1] flex justify-between items-center"><h1 className="text-4xl neon-text text-amber-300">🎉 小银</h1><LangToggle /></div>
+      <div className="relative z-[1] flex justify-center"><div key={av} className="join-pop"><Avatar a={av} size={110} /></div></div>
+      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={10} placeholder={t('你的名字', 'Your name')} className="relative z-[1] rounded-2xl bg-white/10 px-4 py-3 text-2xl text-center" />
+      <div className="relative z-[1] grid grid-cols-4 gap-2">
+        {AVATARS.map((a) => <button key={a} onClick={() => setAv(a)} className={`rounded-2xl py-1.5 flex justify-center transition ${a === av ? 'bg-amber-400/90 scale-110 shadow-[0_0_18px_rgba(255,209,102,.9)]' : 'bg-white/10'}`}><Avatar a={a} size={52} /></button>)}
       </div>
-      <button disabled={!name.trim()} onClick={() => onDone(name.trim(), av)} className="btn bg-emerald-500 mt-auto">{t('加入游戏', 'Join')}</button>
+      <Btn3D tone="emerald" disabled={!name.trim()} onClick={() => onDone(name.trim(), av)} className="relative z-[1] mt-auto text-xl">{t('加入游戏', 'Join')} 🚀</Btn3D>
     </div>
   )
 }
@@ -66,7 +72,7 @@ function Lobby({ pub, me, send }) {
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <div className="flex justify-between items-center">
-        <div className="text-xl font-black">{mine?.avatar} {mine?.name} {me.isHost && '👑'}</div><LangToggle />
+        <div className="text-xl font-black flex items-center gap-2"><Avatar a={mine?.avatar} size={40} /> {mine?.name} {me.isHost && '👑'}</div><LangToggle />
       </div>
       <GamePicker pub={pub} me={me} send={send} />
       {!seated ? (
@@ -91,7 +97,7 @@ function Lobby({ pub, me, send }) {
           <div className="opacity-70 mt-1">{t('等待房主开始…', 'Waiting for the host…')}</div>
         </div>
       )}
-      <div className="opacity-70 text-sm">{t('已加入', 'Joined')}: {pub.players.map((p) => p.avatar + p.name).join('  ')}</div>
+      <div className="flex flex-wrap gap-2 text-sm">{pub.players.map((p) => <span key={p.id} className="flex items-center gap-1 rounded-full bg-white/15 pl-1 pr-3 py-0.5"><Avatar a={p.avatar} size={26} />{p.name}</span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
           <button onClick={() => setDrawer(!drawer)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {drawer ? '▾' : '▴'}</button>
@@ -121,11 +127,11 @@ function Rules({ pub, me, send }) {
   const ready = pub.ready.includes(me.pid)
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
-      <h2 className="text-2xl font-black">📖 {t('游戏规则', 'How to Play')}</h2>
-      <GameRules game={pub.game} />
+      <div><span className="ribbon"><span className="cute text-2xl">📖 {t('游戏规则', 'How to Play')}</span></span></div>
+      <div className="neon-card p-4 !rounded-3xl"><GameRules game={pub.game} /></div>
       {me.isHost
-        ? <button onClick={() => send({ type: 'hostStart' })} className="btn bg-emerald-500 mt-auto">{t('开始游戏', 'Start Game')} ({pub.ready.length}/{pub.players.filter((p) => pub.game !== 'poker' || p.seat !== null).length} {t('已准备', 'ready')})</button>
-        : <button disabled={ready} onClick={() => send({ type: 'ready' })} className="btn bg-emerald-500 mt-auto">{ready ? t('已准备 ✓', 'Ready ✓') : t('准备好了', 'Ready')}</button>}
+        ? <Btn3D tone="emerald" onClick={() => { send({ type: 'hostStart' }); fx.burst('confetti', { y: 0.8 }) }} className="mt-auto text-xl">{t('开始游戏', 'Start Game')} ({pub.ready.length}/{pub.players.filter((p) => pub.game !== 'poker' || p.seat !== null).length} {t('已准备', 'ready')})</Btn3D>
+        : <Btn3D tone="emerald" disabled={ready} onClick={() => send({ type: 'ready' })} className="mt-auto text-xl">{ready ? t('已准备 ✓', 'Ready ✓') : t('准备好了 👍', "I'm Ready 👍")}</Btn3D>}
     </div>
   )
 }

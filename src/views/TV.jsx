@@ -7,6 +7,7 @@ import TRTV from './TRTV'
 import { MINI, allGames } from '../mini/registry'
 import { miniSound, countdownTick } from '../mini/sound'
 import { moodFor } from '../mini/mood'
+import { LobbyTV, RulesTV } from './LobbyTV'
 import { useT } from '../i18n'
 import { sfx, bgm, unlock, soundOn, isMuted, setMuted } from '../sfx'
 
@@ -99,45 +100,9 @@ export default function TV() {
     </div>
   )
 
-  if (v.stage === 'lobby') return (
-    <div className="h-full p-8 pt-16 flex gap-10 items-center">
-      {header}
-      <div className="flex flex-col items-center gap-4 w-[34%]">
-        <div className="bg-white p-4 rounded-[2rem] border-8 border-pink-300 floaty"><QRCodeSVG value={url} size={300} /></div>
-        <div className="text-7xl cute tracking-[0.3em] text-amber-300 drop-shadow-lg">{v.room}</div>
-        <div className="opacity-70 text-center">{t('用手机扫码加入（建议同一个 Wi‑Fi）', 'Scan with your phone to join (same Wi‑Fi works best)')}</div>
-      </div>
-      <div className="flex-1">
-        <h2 className="text-3xl font-black mb-4">{t('玩家', 'Players')} ({v.players.length})</h2>
-        <div className="grid grid-cols-3 gap-4">
-          {v.players.map((p) => (
-            <div key={p.id} className={`p-4 bg-white/10 flex items-center gap-3 pop ${p.connected ? '' : 'opacity-40'}`}>
-              <span className="text-5xl">{p.avatar}</span>
-              <div>
-                <div className="text-xl font-bold">{p.name} {p.id === v.hostId && '👑'}</div>
-                <div className="opacity-70">{v.game !== 'poker' ? (p.connected ? t('在线', 'Online') : t('离线', 'Offline')) : p.seat !== null ? `${t('座位', 'Seat')} ${p.seat + 1} · ${p.stack}` : t('还没入座', 'Not seated')}</div>
-              </div>
-            </div>
-          ))}
-          {!v.players.length && <div className="opacity-50 text-xl">🐣 {t('等小伙伴们扫码啦…', 'Waiting for friends to scan…')}</div>}
-        </div>
-        <div className="mt-6 opacity-70 text-lg">{MINI[v.game] ? t(MINI[v.game].icon + ' 本局游戏：' + MINI[v.game].zh + '。房主在手机上设置并开始。', MINI[v.game].icon + ' Game: ' + MINI[v.game].en + '. The host sets up and starts from their phone.') : v.game === 'territory' ? t('🗺️ 本局游戏：领地争夺战。房主在手机上设置并开始。', '🗺️ Game: Territory. The host sets up and starts from their phone.') : v.game === 'undercover' ? t('🕵️ 本局游戏：谁是卧底。房主在手机上设置并开始。', '🕵️ Game: Undercover. The host sets up and starts from their phone.') : t('🃏 本局游戏：德州扑克。房主在手机上设置盲注并开始。', "🃏 Game: Texas Hold'em. The host sets blinds and starts from their phone.")}</div>
-      </div>
-    </div>
-  )
+  if (v.stage === 'lobby') return <Stage><LobbyTV v={v} t={t} url={url} header={header} /></Stage>
 
-  if (v.stage === 'rules') return (
-    <div className="h-full p-10 pt-16 flex gap-10">
-      {header}
-      <div className="flex-1"><h2 className="text-4xl font-black mb-5">📖 {t('游戏规则', 'How to Play')}</h2><GameRules game={v.game} big /></div>
-      <div className="w-72">
-        <h3 className="text-2xl font-bold mb-3">{t('准备状态', 'Ready')}</h3>
-        {v.players.filter((p) => v.game !== 'poker' || p.seat !== null).map((p) => (
-          <div key={p.id} className="flex items-center gap-2 text-xl mb-2"><span className="text-3xl">{p.avatar}</span>{p.name}<span className="ml-auto">{v.ready.includes(p.id) ? '✅' : '⏳'}</span></div>
-        ))}
-      </div>
-    </div>
-  )
+  if (v.stage === 'rules') return <Stage><RulesTV v={v} t={t} header={header} /></Stage>
 
   if (MINI[v.game] && v.mg) { const G = MINI[v.game]; return <Stage>{header}<G.TV v={v} t={t} name={name} /></Stage> }
   if (v.game === 'territory' && v.tr) return <Stage>{header}<TRTV v={v} t={t} name={name} /></Stage>
