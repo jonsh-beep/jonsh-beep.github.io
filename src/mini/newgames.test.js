@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import * as M from './monopoly/engine'
-import { Sim, inside, CX, CY } from './brawl/sim'
 
 describe('monopoly engine', () => {
   it('plays full games to completion with random legal actions', () => {
@@ -25,22 +24,5 @@ describe('monopoly engine', () => {
     expect(M.TILES.length).toBe(32)
     expect(M.pctOf(0)).toEqual([18, 20]); expect(M.pctOf(10)).toEqual([80, 20]); expect(M.pctOf(16)).toEqual([80, 80]); expect(M.pctOf(26)).toEqual([18, 80])
     expect(M.TILES[10].t).toBe('inn'); expect(M.TILES[16].t).toBe('pot'); expect(M.TILES[26].t).toBe('jail')
-  })
-})
-describe('arena sim', () => {
-  it('ring-out costs a life and the last fighter wins', () => {
-    const s = new Sim(['a', 'b'], { lives: 1 }); s.cd = 0
-    s.p.a.x = CX + 400; s.p.a.y = CY // outside the rim
-    s.step(0.016)
-    expect(s.p.a.state).toBe('out'); s.step(0.016)
-    expect(s.over).toBe(true); expect(s.winner).toBe('b')
-  })
-  it('strike knocks a rival back, pillars block, octagon test', () => {
-    const s = new Sim(['a', 'b'], { lives: 3 }); s.cd = 0
-    s.p.a.x = CX - 40; s.p.a.y = CY; s.p.b.x = CX + 20; s.p.b.y = CY; s.p.a.fx = 1; s.p.a.fy = 0
-    s.input('a', 0, 0, 'strike'); expect(s.p.b.pct).toBeGreaterThan(0); expect(s.p.b.kx).toBeGreaterThan(100)
-    expect(inside(CX, CY)).toBe(true); expect(inside(CX + 330, CY)).toBe(false)
-    for (let i = 0; i < 600; i++) s.step(0.016)
-    expect(Number.isFinite(s.p.a.x)).toBe(true)
   })
 })

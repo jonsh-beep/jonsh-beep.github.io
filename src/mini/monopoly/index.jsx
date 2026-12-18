@@ -70,9 +70,9 @@ export function TV({ v, t, name }) {
   const half = Math.ceil(u.order.length / 2)
   const Card = ({ p }) => {
     const i = u.order.indexOf(p), on = p === curId && u.phase !== 'over'
-    return <div className="flex items-center gap-2 rounded-2xl px-2 py-1" style={{ width: 178, height: 64, background: 'rgba(250,246,236,.96)', border: `3px solid ${on ? '#f4a261' : '#24292e'}`, boxShadow: on ? '0 0 0 3px rgba(244,162,97,.5)' : '0 3px 0 rgba(36,41,46,.3)', opacity: u.alive[p] ? 1 : .4, color: '#24292e' }}>
-      <div style={{ position: 'relative' }}><Avatar a={by[p]?.avatar} size={44} /><span style={{ position: 'absolute', left: -2, bottom: 0, width: 14, height: 14, borderRadius: '50%', background: COL[i % 8], border: '2px solid #24292e' }} /></div>
-      <div className="min-w-0 flex-1 leading-tight"><div className="font-black truncate text-sm">{by[p]?.name}{u.jailed[p] ? ' 🏮' : ''}</div><div className="text-sm font-black" style={{ color: '#a8620f' }}>🪙 {u.cash[p]}</div><div className="text-xs opacity-70">身家 {u.nw[p]}</div></div>
+    return <div className="flex items-center gap-2 rounded-2xl px-2 py-1" style={{ width: 144, height: 60, background: 'rgba(250,246,236,.96)', border: `3px solid ${on ? '#f4a261' : '#24292e'}`, boxShadow: on ? '0 0 0 3px rgba(244,162,97,.5)' : '0 3px 0 rgba(36,41,46,.3)', opacity: u.alive[p] ? 1 : .4, color: '#24292e' }}>
+      <div style={{ position: 'relative' }}><Avatar a={by[p]?.avatar} size={38} /><span style={{ position: 'absolute', left: -2, bottom: 0, width: 14, height: 14, borderRadius: '50%', background: COL[i % 8], border: '2px solid #24292e' }} /></div>
+      <div className="min-w-0 flex-1 leading-tight"><div className="font-black truncate text-sm">{by[p]?.name}{u.jailed[p] ? ' 🏮' : ''}</div><div className="text-sm font-black" style={{ color: '#a8620f' }}>🪙 {u.cash[p]}</div><div className="text-[10px] opacity-70">身家 {u.nw[p]}</div></div>
     </div>
   }
   return (
@@ -84,7 +84,7 @@ export function TV({ v, t, name }) {
       {/* HUD */}
       <div className="absolute flex flex-col gap-1.5" style={{ left: 8, top: 58, zIndex: 9 }}>{u.order.slice(0, half).map((p) => <Card key={p} p={p} />)}</div>
       <div className="absolute flex flex-col gap-1.5" style={{ right: 8, top: 58, zIndex: 9 }}>{u.order.slice(half).map((p) => <Card key={p} p={p} />)}</div>
-      <div className="absolute px-4 py-1 rounded-full font-black" style={{ left: '50%', top: 54, transform: 'translateX(-50%)', background: 'rgba(250,246,236,.96)', border: '3px solid #24292e', color: '#24292e', zIndex: 9 }}>{u.rounds ? `第 ${u.round}/${u.rounds} 回合` : `第 ${u.round} 回合`} · ⛲ {u.pot}{u.deadline && u.phase !== 'after' && u.phase !== 'moving' ? ` · ⏱ ${secs(u.deadline)}s` : ''}</div>
+      <div className="absolute px-4 py-1 rounded-full font-black" style={{ left: '50%', top: 188, transform: 'translateX(-50%)', background: 'rgba(250,246,236,.96)', border: '3px solid #24292e', color: '#24292e', zIndex: 9 }}>{u.rounds ? `第 ${u.round}/${u.rounds} 回合` : `第 ${u.round} 回合`} · ⛲ {u.pot}{u.deadline && u.phase !== 'after' && u.phase !== 'moving' ? ` · ⏱ ${secs(u.deadline)}s` : ''}</div>
       {/* centre island */}
       <div className="absolute flex flex-col items-center gap-3" style={{ left: '50%', top: '50%', transform: 'translate(-50%,-50%)', zIndex: 8, width: 420 }}>
         {u.phase !== 'over' && <div className={`flex gap-3 ${rolling ? 'dice-roll' : ''}`}><Die n={u.dice[0]} size={62} /><Die n={u.dice[1]} size={62} /></div>}
