@@ -163,6 +163,18 @@ function Game({ pub, me, send }) {
         <div><div className="font-bold">{mine?.name}</div><div className="text-3xl font-black text-amber-300 leading-none">💰{mine?.stack}</div></div>
         <div className="ml-auto mr-10 text-right text-sm opacity-80">{t('底池', 'Pot')} {pub.pot}<br />{t('需跟', 'To call')} {L ? L.toCall : '-'}</div>
       </div>
+      {mine && pub.phase !== 'waiting' && pub.phase !== 'showdown' && mine.inHand && (
+        <div className="rounded-3xl bg-white/10 px-3 py-2 flex items-center gap-2 flex-wrap">
+          {pub.dealer === mine.seat && <span className="px-3 py-1 rounded-full bg-white text-[#35165f] font-black">🔘 {t('庄家 (D)', 'Dealer (D)')}</span>}
+          {pub.sbId === mine.id && <span className="px-3 py-1 rounded-full bg-sky-600 text-[#35165f] font-black">{t('小盲 SB', 'Small Blind')} {pub.sb}</span>}
+          {pub.bbId === mine.id && <span className="px-3 py-1 rounded-full bg-rose-600 text-[#35165f] font-black">{t('大盲 BB', 'Big Blind')} {pub.bb}</span>}
+          {pub.dealer !== mine.seat && pub.sbId !== mine.id && pub.bbId !== mine.id && <span className="opacity-70 text-sm">{t('普通位置', 'Regular seat')}</span>}
+          <div className="ml-auto text-right text-sm leading-tight">
+            <div>{t('本轮已下注', 'This round')} <b className="text-amber-300 text-base">{mine.bet}</b></div>
+            <div className="opacity-80">{t('本手共投入', 'In this hand')} <b>{mine.total}</b></div>
+          </div>
+        </div>
+      )}
       <div className="flex gap-1 justify-center">{pub.board.map((c) => <Card key={c} c={c} small />)}</div>
 
       <button {...peekProps} className="rounded-[2rem] bg-white/15 border-4 border-dashed border-white/40 py-4 flex flex-col items-center gap-2 touch-none">
