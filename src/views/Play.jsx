@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Client, loadProfile, saveProfile } from '../net/client'
-import { Card, LangToggle, PokerRules, RulesOverlay, handName } from '../components'
+import { Card, LangToggle, GameRules, RulesOverlay, handName } from '../components'
+import { GamePicker, UCLobby, UCGame } from './UCPhone'
 import { useT } from '../i18n'
 
 const AVATARS = ['😎', '🤠', '🦊', '🐯', '🐼', '🐸', '🦄', '🐙', '👻', '🤖', '🐵', '🦁', '🐲', '🍀', '🔥', '💎']
@@ -27,9 +28,9 @@ export default function Play({ room }) {
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
       {!pub || !me ? <div className="flex-1 flex items-center justify-center text-xl opacity-70">{t('连接中…', 'Connecting…')}</div>
-        : pub.stage === 'lobby' ? <Lobby pub={pub} me={me} send={send} />
+        : pub.stage === 'lobby' ? (pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />)
         : pub.stage === 'rules' ? <Rules pub={pub} me={me} send={send} />
-        : <Game pub={pub} me={me} send={send} />}
+        : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
     </div>
   )
 }
@@ -64,6 +65,7 @@ function Lobby({ pub, me, send }) {
       <div className="flex justify-between items-center">
         <div className="text-xl font-black">{mine?.avatar} {mine?.name} {me.isHost && '👑'}</div><LangToggle />
       </div>
+      <GamePicker pub={pub} me={me} send={send} />
       {!seated ? (
         <>
           <div className="font-bold">{t('选择座位（顺时针编号）', 'Pick a seat (numbered clockwise)')}</div>
@@ -117,9 +119,9 @@ function Rules({ pub, me, send }) {
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <h2 className="text-2xl font-black">📖 {t('游戏规则', 'How to Play')}</h2>
-      <PokerRules />
+      <GameRules game={pub.game} />
       {me.isHost
-        ? <button onClick={() => send({ type: 'hostStart' })} className="btn bg-emerald-500 mt-auto">{t('开始游戏', 'Start Game')} ({pub.ready.length}/{pub.players.filter((p) => p.seat !== null).length} {t('已准备', 'ready')})</button>
+        ? <button onClick={() => send({ type: 'hostStart' })} className="btn bg-emerald-500 mt-auto">{t('开始游戏', 'Start Game')} ({pub.ready.length}/{pub.players.filter((p) => pub.game === 'undercover' || p.seat !== null).length} {t('已准备', 'ready')})</button>
         : <button disabled={ready} onClick={() => send({ type: 'ready' })} className="btn bg-emerald-500 mt-auto">{ready ? t('已准备 ✓', 'Ready ✓') : t('准备好了', 'Ready')}</button>}
     </div>
   )
@@ -157,7 +159,7 @@ function Game({ pub, me, send }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-3 overflow-auto relative">
       <button onClick={() => setShowRules(true)} className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/15 font-black z-10">?</button>
-      {showRules && <RulesOverlay onClose={() => setShowRules(false)} />}
+      {showRules && <RulesOverlay game="poker" onClose={() => setShowRules(false)} />}
       <div className="flex items-center gap-3">
         <span className="text-5xl bob">{mine?.avatar}</span>
         <div><div className="font-bold">{mine?.name}</div><div className="text-3xl font-black text-amber-300 leading-none">💰{mine?.stack}</div></div>

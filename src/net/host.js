@@ -1,5 +1,7 @@
 import Peer from 'peerjs'
 import * as P from '../poker/engine'
+import * as U from '../undercover/engine'
+import { WORD_PAIRS } from '../data/undercoverWords'
 
 export const ICE = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }],
@@ -8,6 +10,7 @@ export const peerIdFor = (room) => 'partyhub-' + room
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
 const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('')
 const SAVE = 'ph_tv_state'
+const USED = 'ph_uc_used'
 
 // The TV is the authoritative server. Private data (hole cards) is only ever sent
 // down the one DataConnection that belongs to that player.
@@ -19,6 +22,12 @@ export class Host {
     this.stage = saved?.stage || 'lobby' // lobby | rules | game
     this.hostId = saved?.hostId || null
     this.order = saved?.order || [] // join order
+    this.game = saved?.game || 'poker' // poker | undercover
+    this.uc = saved?.uc || null
+    this.ucSettings = saved?.ucSettings || { spies: 1, white: false }
+    this.custom = null // one-shot custom word pair
+    this.speakKey = null
+    this.speakDeadline = null
     this.ready = new Set()
     this.conns = {} // pid -> DataConnection
     this.cutDeadline = null
@@ -51,7 +60,7 @@ export class Host {
     Object.entries(this.conns).forEach(([pid, c]) => { if (c.open) c.send({ type: 'state', pub: this.publicView(), me: this.privateView(pid) }) })
   }
   save() {
-    try { localStorage.setItem(SAVE, JSON.stringify({ room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order })) } catch {}
+    try { localStorage.setItem(SAVE, JSON.stringify({ room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings })) } catch {}
   }
   resetRoom() {
     localStorage.removeItem(SAVE)
@@ -97,15 +106,82 @@ export class Host {
       }
       case 'leave': P.leave(t, pid); break
       case 'hostSettings': if (this.isHost(pid) && t.phase === 'waiting') { t.sb = Math.max(1, Math.floor(m.sb) || 1); t.bb = Math.max(t.sb, Math.floor(m.bb) || 2) } break
-      case 'hostRules': if (this.isHost(pid) && P.canStart(t)) { this.stage = 'rules'; this.ready = new Set([pid]) } break
-      case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; this.deal() } break
+      case 'hostGame': if (this.isHost(pid) && this.stage === 'lobby' && ['poker', 'undercover'].includes(m.game)) this.game = m.game; break
+      case 'hostUcSettings': if (this.isHost(pid)) this.ucSettings = { spies: Math.max(1, Math.min(3, Math.floor(m.spies) || 1)), white: !!m.white }; break
+      case 'hostUcCustom': if (this.isHost(pid)) { const a = String(m.a || '').trim().slice(0, 12), b = String(m.b || '').trim().slice(0, 12); this.custom = a && b && a !== b ? { a, b } : null; if (m.a || m.b) { if (!this.custom) err = 'need two different words' } } break
+      case 'hostUcReset': if (this.isHost(pid)) { localStorage.removeItem(USED); this.usedNote = null } break
+      case 'ucSeen': if (this.uc) U.seen(this.uc, pid); break
+      case 'ucDone': if (this.uc && (U.speaker(this.uc) === pid || this.isHost(pid))) U.doneSpeaking(this.uc); break
+      case 'ucVote': if (this.uc) err = U.vote(this.uc, pid, m.target); break
+      case 'ucGuess': if (this.uc) err = U.guess(this.uc, pid, m.text); break
+      case 'hostUcNext': if (this.isHost(pid) && this.uc) { const u = this.uc; if (u.phase === 'reveal') U.forceStart(u); else if (u.phase === 'speak') U.doneSpeaking(u); else if (u.phase === 'vote') U.forceTally(u); else if (u.phase === 'guess') U.skipGuess(u); else if (u.phase === 'result') U.nextRound(u) } break
+      case 'hostUcAgain': if (this.isHost(pid) && this.uc?.phase === 'over') this.ucStart(); break
+      case 'hostRules': if (this.isHost(pid) && this.canStart()) { this.stage = 'rules'; this.ready = new Set([pid]) } break
+      case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; if (this.game === 'undercover') this.ucStart(); else this.deal() } break
       case 'hostNext': if (this.isHost(pid) && this.stage === 'game') this.deal(); break
       case 'hostDealNow': if (this.isHost(pid) && t.phase === 'cut') { P.dealHole(t); this.afterChange() } break
-      case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
+      case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; this.uc = null; if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
       case 'hostKick': if (this.isHost(pid) && m.pid !== pid) { const c = this.conns[m.pid]; P.leave(t, m.pid); this.order = this.order.filter((x) => x !== m.pid); if (c) { c.send({ type: 'kicked' }); setTimeout(() => c.close(), 200); delete this.conns[m.pid] } } break
     }
     if (err) this.conns[pid]?.send({ type: 'error', msg: err })
+    this.ucAfter()
     this.emit()
+  }
+  canStart() {
+    if (this.game === 'undercover') {
+      const n = Object.keys(this.table.players).length
+      return n >= 3 && this.ucSettings.spies + (this.ucSettings.white ? 1 : 0) <= U.maxBad(n)
+    }
+    return P.canStart(this.table)
+  }
+  pickPair() {
+    let used = []
+    try { used = JSON.parse(localStorage.getItem(USED)) || [] } catch {}
+    let a, b, id = null
+    this.usedNote = null
+    if (this.custom) { ;({ a, b } = this.custom); this.custom = null } else {
+      let pool = WORD_PAIRS.filter((p) => !used.includes(p.id))
+      if (!pool.length) { used = []; pool = WORD_PAIRS; this.usedNote = 'reset' }
+      const pick = pool[Math.floor(Math.random() * pool.length)]
+      ;({ a, b, id } = pick)
+      used.push(id)
+      try { localStorage.setItem(USED, JSON.stringify(used)) } catch {}
+    }
+    return { pair: Math.random() < 0.5 ? [a, b] : [b, a], id } // random swap of civilian / undercover word
+  }
+  ucStart() {
+    const ids = this.order.filter((id) => this.table.players[id])
+    const { pair, id } = this.pickPair()
+    const st = U.create(ids, this.ucSettings, pair, id)
+    if (st.error) { this.stage = 'lobby'; this.conns[this.hostId]?.send({ type: 'error', msg: st.error }); return }
+    this.uc = st
+    this.speakKey = null
+  }
+  ucAfter() {
+    // per-speaker countdown; auto-advance when time runs out
+    const u = this.uc
+    if (!u || u.phase !== 'speak') { clearTimeout(this.speakTimer); this.speakKey = null; this.speakDeadline = null; return }
+    const key = u.round + '-' + u.turn
+    if (key === this.speakKey) return
+    this.speakKey = key
+    this.speakDeadline = Date.now() + U.SPEAK_SECONDS * 1000
+    clearTimeout(this.speakTimer)
+    this.speakTimer = setTimeout(() => {
+      if (this.uc && this.uc.phase === 'speak' && this.speakKey === key) { U.doneSpeaking(this.uc); this.ucAfter(); this.emit() }
+    }, U.SPEAK_SECONDS * 1000)
+  }
+  ucPublic() {
+    const u = this.uc
+    if (!u) return null
+    const over = u.phase === 'over'
+    const showVotes = u.phase === 'result' || over
+    return {
+      phase: u.phase, round: u.round, seen: u.seen, order: u.order, turn: u.turn, speaker: U.speaker(u),
+      speakDeadline: this.speakDeadline, voted: Object.keys(u.votes), candidates: u.candidates, note: u.note, elim: u.elim,
+      winner: u.winner, guess: u.guess, lastVotes: showVotes ? u.lastVotes : null,
+      pair: over ? u.pair : null, spyCount: u.players.filter((p) => p.role === 'spy').length, hasWhite: u.players.some((p) => p.role === 'white'),
+      players: u.players.map((p) => ({ id: p.id, alive: p.alive, role: !p.alive || over ? p.role : null, word: over ? p.word : null })),
+    }
   }
   deal() {
     const t = this.table
@@ -138,7 +214,10 @@ export class Host {
       ready: [...this.ready], players, seats: t.seats, sb: t.sb, bb: t.bb, phase: t.phase,
       dealer: t.dealer, sbId: t.sbId, bbId: t.bbId, board: t.board, pot: P.potTotal(t), currentBet: t.currentBet,
       toAct: t.toAct, handNo: t.handNo, results: t.results, cutDeadline: this.cutDeadline,
-      canStart: P.canStart(t), fx: this.fx,
+      canStart: this.canStart(), fx: this.fx,
+      game: this.game, ucSettings: this.ucSettings, uc: this.ucPublic(),
+      ucUsed: (() => { try { return (JSON.parse(localStorage.getItem(USED)) || []).length } catch { return 0 } })(), ucTotal: WORD_PAIRS.length,
+      ucNote: this.usedNote || null, ucCustom: !!this.custom,
     }
   }
   privateView(pid) {
@@ -147,6 +226,10 @@ export class Host {
     return {
       pid, isHost: this.isHost(pid), hole: p?.hole || [], legal: P.legal(t, pid), canRebuy: P.canRebuy(t, pid),
       seated: p ? p.seat !== null : false,
+      uc: (() => {
+        const q = this.uc?.players.find((x) => x.id === pid)
+        return q ? { word: q.word, white: q.role === 'white', alive: q.alive, role: this.uc.phase === 'over' ? q.role : null } : null
+      })(),
     }
   }
   destroy() { clearTimeout(this.cutTimer); try { this.peer.destroy() } catch {} }

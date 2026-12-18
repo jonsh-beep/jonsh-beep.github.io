@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Host } from '../net/host'
-import { Card, LangToggle, PokerRules, handName } from '../components'
+import { Card, LangToggle, GameRules, handName } from '../components'
+import UCTV from './UCTV'
 import { useT } from '../i18n'
 import { sfx, unlock, soundOn, isMuted, setMuted } from '../sfx'
 
@@ -28,7 +29,20 @@ export default function TV() {
   useEffect(() => {
     const p = prev.current
     prev.current = v
-    if (!p || v.stage !== 'game' || v.game === 'undercover') return
+    if (!p || v.stage !== 'game') return
+    if (v.game === 'undercover') {
+      const a = p.uc, b = v.uc
+      if (a && b) {
+        if (b.voted.length > a.voted.length) sfx.vote()
+        if (b.phase === 'speak' && a.speaker !== b.speaker) sfx.turn()
+        if (a.phase !== b.phase) {
+          if (b.phase === 'result' || b.phase === 'guess') sfx.boom()
+          if (b.phase === 'over') setTimeout(() => sfx.win(), 400)
+          if (b.phase === 'speak' && a.phase === 'reveal') sfx.turn()
+        }
+      }
+      return
+    }
     const old = Object.fromEntries(p.players.map((x) => [x.id, x]))
     let acted = false
     v.players.forEach((x) => {
@@ -60,7 +74,7 @@ export default function TV() {
 
   const header = (
     <div className="absolute top-3 left-4 right-4 flex justify-between items-center z-10">
-      <div className="font-black text-xl">🃏 <span className="cute text-amber-300 text-3xl">小银</span> <span className="cute">{t('德州扑克', "Texas Hold'em")}</span> <span className="opacity-60 text-base ml-2">{v.room} · {t('盲注', 'Blinds')} {v.sb}/{v.bb}</span></div>
+      <div className="font-black text-xl">{v.game === 'undercover' ? '🕵️' : '🃏'} <span className="cute text-amber-300 text-3xl">小银</span> <span className="cute">{v.game === 'undercover' ? t('谁是卧底', 'Undercover') : t('德州扑克', "Texas Hold'em")}</span> <span className="opacity-60 text-base ml-2">{v.room}{v.game === 'poker' && <> · {t('盲注', 'Blinds')} {v.sb}/{v.bb}</>}</span></div>
       <div className="flex gap-2 items-center">
         {v.status !== 'ready' && <span className="text-amber-300 text-sm">{t('连接中…', 'Connecting…')} {v.status.startsWith('error') && v.status}</span>}
         <button onClick={() => confirm(t('重置房间？所有人需要重新加入。', 'Reset room? Everyone must rejoin.')) && host.resetRoom()} className="px-3 py-1 rounded-full bg-white/10 text-sm">{t('重置', 'Reset')}</button>
@@ -86,13 +100,13 @@ export default function TV() {
               <span className="text-5xl">{p.avatar}</span>
               <div>
                 <div className="text-xl font-bold">{p.name} {p.id === v.hostId && '👑'}</div>
-                <div className="opacity-70">{p.seat !== null ? `${t('座位', 'Seat')} ${p.seat + 1} · ${p.stack}` : t('还没入座', 'Not seated')}</div>
+                <div className="opacity-70">{v.game === 'undercover' ? (p.connected ? t('在线', 'Online') : t('离线', 'Offline')) : p.seat !== null ? `${t('座位', 'Seat')} ${p.seat + 1} · ${p.stack}` : t('还没入座', 'Not seated')}</div>
               </div>
             </div>
           ))}
           {!v.players.length && <div className="opacity-50 text-xl">🐣 {t('等小伙伴们扫码啦…', 'Waiting for friends to scan…')}</div>}
         </div>
-        <div className="mt-6 opacity-70 text-lg">{t('房主在手机上设置盲注并开始游戏。', 'The host sets blinds and starts the game from their phone.')}</div>
+        <div className="mt-6 opacity-70 text-lg">{v.game === 'undercover' ? t('🕵️ 本局游戏：谁是卧底。房主在手机上设置并开始。', '🕵️ Game: Undercover. The host sets up and starts from their phone.') : t('🃏 本局游戏：德州扑克。房主在手机上设置盲注并开始。', "🃏 Game: Texas Hold'em. The host sets blinds and starts from their phone.")}</div>
       </div>
     </div>
   )
@@ -100,16 +114,17 @@ export default function TV() {
   if (v.stage === 'rules') return (
     <div className="h-full p-10 pt-16 flex gap-10">
       {header}
-      <div className="flex-1"><h2 className="text-4xl font-black mb-5">📖 {t('游戏规则', 'How to Play')}</h2><PokerRules big /></div>
+      <div className="flex-1"><h2 className="text-4xl font-black mb-5">📖 {t('游戏规则', 'How to Play')}</h2><GameRules game={v.game} big /></div>
       <div className="w-72">
         <h3 className="text-2xl font-bold mb-3">{t('准备状态', 'Ready')}</h3>
-        {v.players.filter((p) => p.seat !== null).map((p) => (
+        {v.players.filter((p) => v.game === 'undercover' || p.seat !== null).map((p) => (
           <div key={p.id} className="flex items-center gap-2 text-xl mb-2"><span className="text-3xl">{p.avatar}</span>{p.name}<span className="ml-auto">{v.ready.includes(p.id) ? '✅' : '⏳'}</span></div>
         ))}
       </div>
     </div>
   )
 
+  if (v.game === 'undercover' && v.uc) return <Stage>{header}<UCTV v={v} t={t} name={name} /></Stage>
   return <Stage>{header}<Table v={v} t={t} lang={lang} name={name} eggs={eggs} /></Stage>
 }
 

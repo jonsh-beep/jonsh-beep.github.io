@@ -36,12 +36,28 @@ export function PokerRules({ big }) {
   )
 }
 
-export function RulesOverlay({ onClose }) {
+export function UndercoverRules({ big }) {
+  const { t } = useT()
+  const cls = big ? 'text-2xl gap-4' : 'text-base gap-3'
+  return (
+    <div className={`flex flex-col ${cls}`}>
+      <div><b className="text-amber-300">{t('目标', 'Goal')}</b>：{t('大多数人（平民）拿到同一个词，卧底拿到相近但不同的词。平民要找出所有卧底，卧底要隐藏身份活到最后。', 'Most players (civilians) get the same word; undercover players get a similar but different word. Civilians must find every undercover; undercovers must blend in.')}</div>
+      <div><b className="text-amber-300">{t('看词', 'Your word')}</b>：{t('在手机上「按住看词」，别让别人看到！你不知道自己是不是卧底。', 'Hold the Peek button on your phone – keep it secret! You do not know if you are the undercover.')}</div>
+      <div><b className="text-amber-300">{t('发言', 'Speaking')}</b>：{t('按电视上的顺序，每人用一句话描述自己的词，不能直接说出词，也不能说得太明显。', 'In the order shown on the TV, each player describes their word in one sentence – no saying the word itself, and do not be too obvious.')}</div>
+      <div><b className="text-amber-300">{t('投票', 'Voting')}</b>：{t('所有人发言后，在手机上秘密投票。票数最多的人出局并公布身份；平票的人再投一次，再平则无人出局。', 'After everyone speaks, vote secretly on your phone. The player with most votes is out and their identity is revealed. Ties re-vote; a second tie means nobody is out.')}</div>
+      <div><b className="text-amber-300">{t('白板', 'Mr. White')}</b>：{t('白板没有词。如果白板被投出，可以猜平民的词，猜对就直接获胜！', 'Mr. White has no word. If voted out, they can guess the civilians’ word – a correct guess wins instantly!')}</div>
+      <div><b className="text-amber-300">{t('胜负', 'Win')}</b>：{t('卧底和白板全部出局 → 平民胜；卧底方人数 ≥ 平民 → 卧底方胜。', 'All undercover & Mr. White out → civilians win. Bad side count ≥ civilians → undercover side wins.')}</div>
+    </div>
+  )
+}
+export function GameRules({ game, big }) { return game === 'undercover' ? <UndercoverRules big={big} /> : <PokerRules big={big} /> }
+
+export function RulesOverlay({ onClose, game }) {
   const { t } = useT()
   return (
     <div className="fixed inset-0 z-50 bg-black/90 p-5 overflow-auto" onClick={onClose}>
       <h2 className="text-2xl font-black mb-3">{t('游戏规则', 'How to Play')}</h2>
-      <PokerRules />
+      <GameRules game={game} />
       <button className="btn bg-white/15 w-full mt-5">{t('关闭', 'Close')}</button>
     </div>
   )
