@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
-import { secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
+import { CardImg, secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'avalon', icon = '🏰', zh = '阿瓦隆', en = 'Avalon', min = 5, max = 10
 export { defaults } from './engine'
@@ -34,7 +34,7 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <button {...pk} className="rounded-3xl bg-white/15 border-4 border-dashed border-white/40 py-2 touch-none">
-        {peek ? <div className="pop"><div className="text-4xl">{r[0]}</div><div className="cute text-2xl text-amber-300">{t(r[1], r[2])}</div><div className="text-xs px-2 opacity-90">{t(r[3], r[4])}</div>
+        {peek ? <div className="pop"><CardImg n={'av-' + m.role} w={140} style={{ margin: '0 auto' }} /><div className="cute text-2xl text-amber-300 mt-1">{t(r[1], r[2])}</div><div className="text-xs px-2 opacity-90">{t(r[3], r[4])}</div>
           {m.seen.length > 0 && <div className="text-sm mt-1">{m.seen.map((s) => `${s.k === 'evil' ? '😈' : s.k === 'wizard' ? '🧙' : '🤝'} ${by[s.p]?.name}`).join('  ')}</div>}</div>
           : <div className="cute text-xl opacity-70">🙈 {t('按住查看身份', 'Hold to see your role')}</div>}
       </button>
@@ -67,17 +67,17 @@ export function TV({ v, t, name }) {
   const title = { team: t('队长组队', 'Team building'), vote: t('全员投票', 'Team vote'), votereveal: t('投票结果：否决', 'Vote result: rejected'), quest: t('任务进行中', 'Quest in progress'), questresult: t('任务结果', 'Quest result'), snipe: t('刺客出手！', 'Assassin strikes!'), over: t('游戏结束', 'Game over') }[u.phase]
   const lq = [...u.quests].reverse().find((q) => q.result)
   return <>
-    <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>🏰 {title}</div>
-    <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 66 }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
-    <div className="absolute flex gap-5 justify-center" style={{ left: 40, width: 860, top: 120 }}>{u.quests.map((q, i) => <div key={i} className={`w-24 h-24 rounded-full flex flex-col items-center justify-center cute border-8 ${q.result === 'success' ? 'bg-sky-500 border-sky-200' : q.result === 'fail' ? 'bg-rose-600 border-rose-300' : i === u.q && u.phase !== 'over' ? 'bg-amber-400/30 border-amber-300 bob' : 'bg-white/10 border-white/20'}`}><div className="text-4xl">{q.result === 'success' ? '✔' : q.result === 'fail' ? '✖' : q.size}</div>{q.needFails > 1 && !q.result && <div className="text-xs">{t('需2张破坏', '2 fails')}</div>}</div>)}</div>
-    <div className="absolute flex gap-3 justify-center" style={{ left: 40, width: 860, top: 240 }}>{[1, 2, 3, 4, 5].map((i) => <div key={i} className={`w-8 h-8 rounded-full text-center font-black ${i <= u.rejects ? 'bg-rose-500' : 'bg-white/10'}`}>{i}</div>)}<span className="ml-2 opacity-70">{t('连续否决', 'rejected teams')}</span></div>
-    <div className="absolute grid grid-cols-5 gap-3" style={{ left: 40, width: 860, top: 300 }}>
-      {u.order.map((id) => <div key={id} className={`rounded-3xl py-2 text-center border-4 ${u.team.includes(id) ? 'border-amber-300 bg-amber-300/20' : 'border-white/20 bg-white/10'} ${u.leader === id ? 'ring-4 ring-sky-300' : ''}`}>
+    <div className="absolute cute text-3xl" style={{ left: 40, top: 66, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>🏰 {title}</div>
+    <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 66, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
+    <div className="absolute" style={{ left: 0, top: 0 }}>{u.quests.map((q, i) => <div key={i} style={{ position: 'absolute', left: [211, 429, 650, 867, 1088][i] - 48, top: 372 }} className={`w-24 h-24 rounded-full flex flex-col items-center justify-center cute border-8 ${q.result === 'success' ? 'bg-sky-500 border-sky-200' : q.result === 'fail' ? 'bg-rose-600 border-rose-300' : i === u.q && u.phase !== 'over' ? 'bg-amber-400/30 border-amber-300 bob' : 'bg-white/10 border-white/20'}`}><div className="text-4xl">{q.result === 'success' ? '✔' : q.result === 'fail' ? '✖' : q.size}</div>{q.needFails > 1 && !q.result && <div className="text-xs">{t('需2张破坏', '2 fails')}</div>}</div>)}</div>
+    <div className="absolute flex gap-2 items-center rounded-full px-3 py-1 tvpanel" style={{ left: 40, top: 108 }}>{[1, 2, 3, 4, 5].map((i) => <div key={i} className={`w-8 h-8 rounded-full text-center font-black ${i <= u.rejects ? 'bg-rose-500' : 'bg-white/10'}`}>{i}</div>)}<span className="ml-2 opacity-70">{t('连续否决', 'rejected teams')}</span></div>
+    <div className="absolute flex gap-3 justify-center" style={{ left: 40, width: 1200, top: 520 }}>
+      {u.order.map((id) => <div key={id} style={{ width: 120 }} className={`rounded-3xl py-1 text-center border-4 ${u.team.includes(id) ? 'border-amber-300 bg-amber-300/20' : 'border-white/20 bg-white/10'} ${u.leader === id ? 'ring-4 ring-sky-300' : ''}`}>
         <div className="text-4xl"><Avatar a={by[id]?.avatar} size="1.3em" />{u.leader === id && '👑'}</div><div className="font-bold truncate text-sm px-1">{by[id]?.name}</div>
         <div className="text-xl">{u.votes && u.votes[id] ? (u.votes[id] === 'yes' ? '👍' : '👎') : u.phase === 'vote' ? (u.voted.includes(id) ? '🗳️' : '🤔') : ''}{u.roles && ` ${{ merlin: '🧙', percival: '🛡️', servant: '⚔️', assassin: '🗡️', morgana: '🧙‍♀️', minion: '😈' }[u.roles[id]]}`}{u.sniped === id && '🎯'}</div>
       </div>)}
     </div>
-    <div className="absolute text-center cute pop" style={{ left: 40, width: 860, top: 560 }}>
+    <div className="absolute text-center cute pop" style={{ left: 40, width: 1200, top: 648, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>
       {u.phase === 'team' && <div className="text-3xl">👑 {name(u.leader)}：{t('请选择', 'pick')} {u.size} {t('人出任务', 'for the quest')}</div>}
       {u.phase === 'vote' && <div className="text-3xl">🗳️ {u.voted.length}/{u.order.length}</div>}
       {u.phase === 'quest' && <div className="text-3xl">🛡️ {t('队员正在秘密选择…', 'Team is choosing secretly…')} {u.played}/{u.team.length}</div>}
@@ -85,6 +85,6 @@ export function TV({ v, t, name }) {
       {u.phase === 'snipe' && <div className="text-4xl text-rose-300">🗡️ {t('刺客正在指认梅林…', 'The Assassin chooses…')}</div>}
       {u.phase === 'over' && <div className="text-5xl text-amber-300">{u.winner === 'good' ? t('🎉 好人获胜！', '🎉 Good wins!') : t('😈 坏人获胜！', '😈 Evil wins!')}<div className="text-xl mt-2 opacity-80">{u.why === 'merlin' ? t('刺客找到了梅林', 'The Assassin found Merlin') : u.why === 'rejects' ? t('5 次组队被否决', '5 rejected teams') : u.why === 'quests' ? t('3 次任务失败', '3 failed quests') : t('刺客没有找到梅林', 'Merlin survived')}</div></div>}
     </div>
-    <TVPanel><div className="cute text-2xl mb-2">🏰 {t('本局配置', 'Setup')}</div><div className="text-lg opacity-90">{u.order.length}{t('人', ' players')}<br />🧙 {t('梅林', 'Merlin')} · 🛡️ {t('派西维尔', 'Percival')} · 🗡️ {t('刺客', 'Assassin')} · 🧙‍♀️ {t('莫甘娜', 'Morgana')}</div></TVPanel>
+    <div className="absolute rounded-xl px-3 py-1 tvpanel text-xs" style={{ right: 20, top: 108, maxWidth: 360 }}>🏰 {u.order.length}{t('人', ' players')} · 🧙{t('梅林', 'Merlin')} 🛡️{t('派西维尔', 'Percival')} 🗡️{t('刺客', 'Assassin')} 🧙‍♀️{t('莫甘娜', 'Morgana')}</div>
   </>
 }

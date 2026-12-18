@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
-import { secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
+import { CardImg, secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'coup', icon = '🗡️', zh = '政变', en = 'Coup', min = 3, max = 8
 export { defaults } from './engine'
@@ -19,8 +19,7 @@ export function Rules({ big }) {
     <R k="阻挡 Block">外援可被公爵挡；刺杀可被女伯爵挡；偷窃可被队长/大使挡（阻挡也可以被质疑）。 / Duke blocks aid, Contessa blocks assassination, Captain/Ambassador block stealing (blocks can be challenged too).</R>
   </RulesBox>
 }
-const CardFace = ({ c, dead, hidden }) => hidden ? <div className="w-14 h-20 rounded-lg bg-indigo-900 border-2 border-white/30 flex items-center justify-center text-2xl">🂠</div>
-  : <div className={`w-14 h-20 rounded-lg border-2 flex flex-col items-center justify-center ${dead ? 'bg-black/40 border-rose-500/60 opacity-70' : 'bg-white text-[#35165f] border-amber-400'}`}><div className="text-2xl">{N[c][2]}</div><div className="text-[11px] font-black">{N[c][0]}</div></div>
+const CardFace = ({ c, dead, hidden }) => <CardImg n={hidden || !c ? 'coup-back' : 'coup-' + c} w={64} h={90} dead={dead} />
 
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg
@@ -71,7 +70,7 @@ export function Phone({ pub, me, send, t }) {
       {u.phase === 'exchange' && m.exch && <div className="rounded-2xl bg-amber-400/20 border-2 border-amber-300 p-3"><div className="text-center cute text-lg mb-2">{t(`保留 ${m.exch.keep} 张`, `Keep ${m.exch.keep}`)}</div><div className="flex gap-2 justify-center flex-wrap">{m.exch.options.map((c, i) => <button key={i} onClick={() => setKeep(keep.includes(i) ? keep.filter((x) => x !== i) : [...keep, i])} className={keep.includes(i) ? 'ring-4 ring-amber-300 rounded-lg' : ''}><CardFace c={c} /></button>)}</div><button disabled={keep.length !== m.exch.keep} onClick={() => send({ a: 'keep', idx: keep })} className="btn bg-emerald-500 w-full mt-2 !py-2">{t('确认', 'Confirm')}</button></div>}
       {u.phase === 'exchange' && !m.exch && <div className="text-center opacity-80">{nm(u.exch)} {t('正在换牌…', 'is exchanging…')}</div>}
       {u.phase === 'over' && <div className="rounded-2xl bg-amber-400/20 border-4 border-amber-400 p-3 text-center cute text-2xl text-amber-300 pop">🏆 {nm(u.winner)}</div>}
-      <div className="text-xs opacity-70">{u.order.map((p) => `$<Avatar a={by[p]?.avatar} size="1.3em" />🪙${u.coins[p]}${u.alive.includes(p) ? '' : '💀'}`).join('  ')}</div>
+      <div className="text-xs opacity-70">{u.order.map((p) => <span key={p} className="mr-2 inline-flex items-center"><Avatar a={by[p]?.avatar} size="1.2em" />🪙{u.coins[p]}{u.alive.includes(p) ? '' : '💀'}</span>)}</div>
     </div>
   )
 }
@@ -87,13 +86,13 @@ export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players), ac = u.act
   const win = { challenge: t('质疑窗口：有人想质疑吗？', 'Challenge window!'), block: t('阻挡窗口', 'Block window'), challengeblock: t('质疑这次阻挡吗？', 'Challenge the block?'), lose: t('选择弃牌', 'Choosing a card to lose'), exchange: t('换牌中', 'Exchanging'), action: t('选择行动', 'Choosing an action'), over: '' }[u.phase]
   return <>
-    <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>🗡️ {u.turn ? `$<Avatar a={by[u.turn]?.avatar} size="1.3em" /> ${name(u.turn)}` : ''} · {win}</div>
+    <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>🗡️ {u.turn ? <><Avatar a={by[u.turn]?.avatar} size="1.3em" /> {name(u.turn)}</> : ''} · {win}</div>
     <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
     <div className="absolute grid grid-cols-4 gap-3" style={{ left: 40, width: 860, top: 125 }}>
       {u.order.map((id) => <div key={id} className={`rounded-3xl p-2 text-center border-4 ${u.turn === id ? 'border-amber-300 bg-amber-300/15' : 'border-white/20 bg-white/10'} ${!u.alive.includes(id) ? 'opacity-50' : ''} ${ac && (ac.target === id) && u.phase !== 'action' ? 'ring-4 ring-rose-400' : ''}`}>
         <div className="text-4xl"><Avatar a={by[id]?.avatar} size="1.3em" /></div><div className="font-bold truncate text-sm">{by[id]?.name}</div>
         <div className="cute text-2xl text-amber-300">🪙 {u.coins[id]}</div>
-        <div className="flex gap-1 justify-center mt-1">{u.cards[id].map((k, i) => <div key={i} className={`w-9 h-12 rounded-md flex items-center justify-center text-lg ${k.c ? (k.dead ? 'bg-black/50 border border-rose-500/60' : 'bg-white') : 'bg-indigo-900 border border-white/30'}`}>{k.c ? N[k.c][2] : '🂠'}</div>)}</div>
+        <div className="flex gap-1 justify-center mt-1">{u.cards[id].map((k, i) => <CardImg key={i} n={k.c ? 'coup-' + k.c : 'coup-back'} w={40} h={56} dead={k.dead} />)}</div>
         {u.phase !== 'action' && u.phase !== 'lose' && u.phase !== 'exchange' && u.phase !== 'over' && ac && ac.actor !== id && u.alive.includes(id) && <div className="text-xs mt-1">{u.passed.includes(id) ? '✓' : '🤔'}</div>}
       </div>)}
     </div>

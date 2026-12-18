@@ -80,34 +80,30 @@ export function TV({ v, t, name }) {
   const byId = Object.fromEntries(v.players.map((p) => [p.id, p]))
   return (
     <>
-      <div className="absolute grid grid-cols-5 gap-3" style={{ left: 30, top: 70, width: 880, height: 640 }}>
+      <div className="absolute grid grid-cols-5 gap-2" style={{ left: 246, top: 120, width: 788, height: 478 }}>
         {u.words.map((w, i) => {
           const c = u.colors[i], rev = u.revealed[i]
           return (
-            <div key={i} className={`rounded-2xl flex items-center justify-center text-center cute text-[34px] border-4 leading-tight ${rev ? BG[c] + ' text-white border-white/60 pop' : c ? (c === 'neutral' ? 'bg-white/15' : '') + ' border-white/20 ' + (c === 'assassin' ? 'bg-black/50' : c === 'red' ? 'bg-rose-500/40' : c === 'blue' ? 'bg-sky-500/40' : '') : 'bg-white/90 text-[#35165f] border-white'}`}>
+            <div key={i} className={`rounded-2xl flex items-center justify-center text-center cute text-[30px] border-4 leading-tight ${rev ? BG[c] + ' text-white border-white/60 pop' : c ? (c === 'neutral' ? 'bg-white/15' : '') + ' border-white/20 ' + (c === 'assassin' ? 'bg-black/50' : c === 'red' ? 'bg-rose-500/40' : c === 'blue' ? 'bg-sky-500/40' : '') : 'bg-white/90 text-[#35165f] border-white'}`}>
               <span className={rev && c === 'assassin' ? '' : ''}>{w}{rev && c === 'assassin' && ' 💀'}</span>
             </div>
           )
         })}
       </div>
-      <div className="absolute rounded-[2rem] p-4 flex flex-col gap-2" style={{ left: 930, top: 64, width: 335, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>
+      <div className="absolute rounded-2xl px-3 py-2 flex items-center gap-3 tvpanel" style={{ left: 236, top: 612, width: 808, height: 96 }}>
         <div className="flex gap-2">
-          {['red', 'blue'].map((k) => <div key={k} className={`flex-1 rounded-2xl text-center py-2 border-4 ${u.turn === k && u.phase !== 'over' ? 'border-amber-300' : 'border-transparent'} ${k === 'red' ? 'bg-rose-500' : 'bg-sky-500'}`}><div className="cute text-4xl">{u.remain[k]}</div><div className="text-sm font-black">{teamName(t, k)}</div></div>)}
+          {['red', 'blue'].map((k) => <div key={k} className={`rounded-xl text-center px-3 py-1 border-4 ${u.turn === k && u.phase !== 'over' ? 'border-amber-300' : 'border-transparent'} ${k === 'red' ? 'bg-rose-500' : 'bg-sky-500'}`}><div className="cute text-3xl text-white leading-none">{u.remain[k]}</div><div className="text-xs font-black text-white">{teamName(t, k)}</div></div>)}
         </div>
         {u.phase === 'over' ? (
-          <div className="pop text-center"><div className="cute text-4xl text-amber-300">🏆 {teamName(t, u.winner)}</div><div className="opacity-80">{u.why === 'assassin' ? t('对方踩到刺客 💀', 'Assassin hit 💀') : t('找齐所有词！', 'All words found!')}</div></div>
+          <div className="pop flex-1 text-center"><div className="cute text-3xl text-amber-600">🏆 {teamName(t, u.winner)}</div><div className="text-sm opacity-80">{u.why === 'assassin' ? t('对方踩到刺客 💀', 'Assassin hit 💀') : t('找齐所有词！', 'All words found!')}</div></div>
         ) : (
-          <div className="text-center">
-            <div className="cute text-2xl">{teamName(t, u.turn)}{t('的回合', "'s turn")}</div>
-            {u.clue ? <div className="cute text-4xl text-amber-300 pop">「{u.clue.word}」{u.clue.num}</div> : <div className="opacity-80">🕵️ {name(u.spy[u.turn])} {t('正在想线索…', 'is thinking of a clue…')}</div>}
-            {u.clue && <div className="text-lg opacity-80">{t('还能猜', 'Guesses left')}: {u.left}</div>}
+          <div className="flex-1 text-center">
+            <div className="cute text-xl">{teamName(t, u.turn)}{t('的回合', "'s turn")}</div>
+            {u.clue ? <div className="cute text-3xl text-amber-600 pop leading-none">「{u.clue.word}」{u.clue.num} <span className="text-base opacity-80">· {t('还能猜', 'Left')} {u.left}</span></div> : <div className="text-sm opacity-80">🕵️ {name(u.spy[u.turn])} {t('正在想线索…', 'is thinking of a clue…')}</div>}
           </div>
         )}
-        {['red', 'blue'].map((k) => (
-          <div key={k} className="text-sm"><b>{k === 'red' ? '🔴' : '🔵'} {teamName(t, k)}</b>：{u.teams[k].map((p) => (u.spy[k] === p ? '🕵️' : '') + (byId[p]?.avatar || '') + name(p)).join('  ')}</div>
-        ))}
-        <div className="mt-auto text-sm opacity-80">
-          {u.log.slice().reverse().map((l, i) => <div key={i}>{l.team === 'red' ? '🔴' : '🔵'} {l.ev === 'clue' ? `「${l.word}」${l.num}` : l.ev === 'skip' ? t('跳过', 'skipped') : `${l.word} → ${l.color === 'assassin' ? '💀' : l.color === 'neutral' ? '⚪' : l.color === 'red' ? '🔴' : '🔵'}`}</div>)}
+        <div className="text-xs leading-snug" style={{ maxWidth: 250 }}>
+          {['red', 'blue'].map((k) => <div key={k}><b>{k === 'red' ? '🔴' : '🔵'}</b> {u.teams[k].map((p) => (u.spy[k] === p ? '🕵️' : '') + name(p)).join(' ')}</div>)}
         </div>
       </div>
     </>

@@ -119,22 +119,28 @@ export function Phone({ pub, me, send, t }) {
   )
 }
 
+const CAMIMG = (c) => `${import.meta.env?.BASE_URL || './'}assets/cards/camel-${c}.webp`
+const CamSprite = ({ c, w = 84, flip }) => <img src={CAMIMG(c)} alt="" draggable={false} style={{ width: w, maxWidth: 'none', display: 'block', transform: flip ? 'scaleX(-1)' : 'none', filter: 'drop-shadow(0 3px 2px rgba(60,30,0,.35))' }} />
+const OUT = { textShadow: '0 2px 0 #24292e, 0 0 6px rgba(36,41,46,.9)', color: '#fff' }
 export function TV({ v, t, name }) {
-  const u = v.mg, by = byIdOf(v.players), W = 860, cw = W / (u.track + 1)
+  const u = v.mg, by = byIdOf(v.players)
   const rank = u.final ? u.final.rank : null
+  const CX = 640, CY = 392, RX = 444, RY = 206
+  const posOf = (i) => { const a = (100 + 340 * (i / u.track)) * Math.PI / 180; return { x: CX + RX * Math.cos(a), y: CY + RY * Math.sin(a), flip: Math.sin(a) > 0 } }
   return <>
-    <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>🐪 {t('第', 'Leg ')}{u.leg}{t('段', '')} · {u.phase === 'play' ? <>{t('轮到', 'Turn')} <Avatar a={by[u.turn]?.avatar} size="1.3em" />{name(u.turn)} <span className="text-amber-300 text-xl">⏱ {secs(u.deadline)}s</span></> : '🏁'}</div>
-    <div className="absolute flex gap-2 items-center" style={{ left: 40, top: 118 }}><span className="opacity-80">🎲 {t('剩余骰子', 'Dice left')}</span>{CAMELS.map((c) => <div key={c} style={{ opacity: u.dice.includes(c) ? 1 : 0.2 }}><Cam c={c} size={34} /></div>)}{u.lastMove && <span className="ml-3 cute text-xl">{t('刚刚', 'Last')}: <span style={{ color: COL[u.lastMove.c] }}>●</span> +{u.lastMove.d}</span>}</div>
-    <div className="absolute rounded-3xl bg-amber-200/10 border-2 border-white/20" style={{ left: 40, top: 170, width: W, height: 400 }}>
-      {Array.from({ length: u.track + 1 }).map((_, i) => <div key={i} className="absolute bottom-0 border-r border-white/10 text-center" style={{ left: i * cw, width: cw, height: 400 }}>
-        <div className="absolute bottom-0 w-full text-xs opacity-60 pb-1">{i === 0 ? '🚩' : i === u.track ? '🏁' : i}</div>
-        {u.tiles[i] && <div className={`absolute bottom-6 left-1 right-1 rounded-md font-black text-sm ${u.tiles[i].v > 0 ? 'bg-emerald-500' : 'bg-rose-500'}`}>{u.tiles[i].v > 0 ? '+1' : '-1'}</div>}
-        <div className="absolute w-full flex flex-col-reverse items-center" style={{ bottom: 50 }}>{u.stacks[i].map((c) => <div key={c} style={{ marginBottom: -4, transition: 'all .5s' }}><Cam c={c} size={Math.min(46, cw - 8)} /></div>)}</div>
-      </div>)}
+    <div className="absolute cute text-3xl" style={{ left: 40, top: 66, ...OUT }}>🐪 {t('第', 'Leg ')}{u.leg}{t('段', '')} · {u.phase === 'play' ? <>{t('轮到', 'Turn')} <Avatar a={by[u.turn]?.avatar} size="1.3em" />{name(u.turn)} <span className="text-xl" style={{ color: '#fde047' }}>⏱ {secs(u.deadline)}s</span></> : '🏁'}</div>
+    <div className="absolute flex gap-2 items-center rounded-2xl px-3 py-1 tvpanel" style={{ left: 40, top: 112 }}><span className="opacity-80">🎲 {t('剩余骰子', 'Dice left')}</span>{CAMELS.map((c) => <div key={c} style={{ opacity: u.dice.includes(c) ? 1 : 0.2 }}><Cam c={c} size={30} /></div>)}{u.lastMove && <span className="ml-3 cute text-lg">{t('刚刚', 'Last')}: <span style={{ color: COL[u.lastMove.c] }}>●</span> +{u.lastMove.d}</span>}</div>
+    {Array.from({ length: u.track + 1 }).map((_, i) => { const p = posOf(i); const st = u.stacks[i]
+      return <div key={i}>
+        <div className="absolute text-center font-black" style={{ left: p.x - 14, top: p.y + 6, width: 28, fontSize: 13, color: '#6b4a1f' }}>{i === 0 ? '🚩' : i === u.track ? '🏁' : i}</div>
+        {u.tiles[i] && <div className={`absolute rounded-md font-black text-sm text-white px-1.5 ${u.tiles[i].v > 0 ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ left: p.x - 16, top: p.y + 22, border: '2px solid #24292e' }}>{u.tiles[i].v > 0 ? '+1' : '-1'}</div>}
+        {st.map((c, k) => <div key={c} className="absolute" style={{ left: p.x - 42 + (k % 2 ? 6 : -6), top: p.y - 52 - k * 24, zIndex: 10 + k + Math.round(p.y / 10), transition: 'all .6s' }}><CamSprite c={c} flip={p.flip} /></div>)}
+      </div> })}
+    <div className="absolute flex gap-2 text-center" style={{ left: 560, top: 112, width: 680 }}>{CAMELS.map((c) => <div key={c} className="flex-1 rounded-xl py-1 tvpanel"><span style={{ color: COL[c] }} className="font-black">●</span> 🎫 {u.tickets[c] || '—'}<div className="text-xs opacity-70" style={{ minHeight: 14 }}>{u.legBets.filter((b) => b.camel === c).map((b) => by[b.pid]?.avatar && <Avatar key={b.pid} a={by[b.pid]?.avatar} size="1em" />)}</div></div>)}</div>
+    <div className="absolute rounded-2xl p-3 tvpanel" style={{ left: 450, top: 282, width: 380 }}>
+      {u.phase === 'over' ? <div className="text-center"><div className="cute text-3xl" style={{ color: '#b45309' }}>🏆 {u.final.winners.map((p) => name(p)).join('、')}</div><div className="flex gap-1 mt-1 justify-center">{rank.map((c, i) => <div key={c} className="text-center"><Cam c={c} size={30} /><div className="text-xs">{i + 1}</div></div>)}</div></div>
+        : <div className="text-sm opacity-90">{[...u.log].reverse().slice(0, 4).map((l, i) => <div key={i}>{l.k === 'roll' ? `🎲 ${name(l.pid)} → ${t(...NAME[l.camel])} +${l.d}` : l.k === 'tile' ? `🏗 ${name(l.pid)} +1🪙` : l.k === 'leg' ? `🔔 ${t('一段结束', 'Leg over')}` : ''}</div>)}{!u.log.length && <div className="text-center cute text-xl">🐪 {t('比赛开始！', 'Race on!')}</div>}</div>}
     </div>
-    <div className="absolute flex gap-2 text-center" style={{ left: 40, top: 585, width: W }}>{CAMELS.map((c) => <div key={c} className="flex-1 rounded-2xl bg-white/10 py-1"><span style={{ color: COL[c] }} className="font-black">●</span> 🎫 {u.tickets[c] || '—'}<div className="text-xs opacity-70">{u.legBets.filter((b) => b.camel === c).map((b) => by[b.pid]?.avatar).join('')}</div></div>)}</div>
-    <TVPanel><div className="cute text-2xl mb-2">🪙 {t('金币', 'Coins')}</div>{[...u.order].sort((a, b) => u.coins[b] - u.coins[a]).map((p) => <div key={p} className={`text-lg ${p === u.turn && u.phase === 'play' ? 'bg-amber-300/20 rounded-xl' : ''}`}><Avatar a={by[p]?.avatar} size="1.3em" />{name(p)} <span className="text-xs opacity-70">🔒{u.raceCount[p]}</span><b className="float-right">{u.coins[p]}</b></div>)}
-      {u.phase === 'over' && <div className="mt-3"><div className="cute text-2xl text-amber-300">🏆 {u.final.winners.map((p) => name(p)).join('、')}</div><div className="flex gap-1 mt-1">{rank.map((c, i) => <div key={c} className="text-center"><Cam c={c} size={34} /><div className="text-xs">{i + 1}</div></div>)}</div></div>}
-      {u.phase === 'play' && <div className="mt-3 text-sm opacity-80">{[...u.log].reverse().map((l, i) => <div key={i}>{l.k === 'roll' ? `🎲 ${name(l.pid)} → ${t(...NAME[l.camel])} +${l.d}` : l.k === 'tile' ? `🏗 ${name(l.pid)} +1🪙` : l.k === 'leg' ? `🔔 ${t('一段结束', 'Leg over')}` : l.k === 'bet' ? `📈 ${name(l.pid)} ${t('押了', 'bet')} ${t(...NAME[l.camel])}` : l.k === 'race' ? `🔒 ${name(l.pid)} ${t('秘密押注', 'secret bet')}` : `🏗 ${name(l.pid)} ${l.v > 0 ? '+1' : '-1'}`}</div>)}</div>}</TVPanel>
+    <div className="absolute flex gap-2 justify-center" style={{ left: 40, top: 650, width: 1200 }}>{[...u.order].sort((a, b) => u.coins[b] - u.coins[a]).map((p) => <div key={p} className={`rounded-xl px-3 py-1 tvpanel flex items-center gap-1 ${p === u.turn && u.phase === 'play' ? 'ring-4 ring-amber-300' : ''}`}><Avatar a={by[p]?.avatar} size="1.4em" /><span className="font-black">{name(p)}</span> 🪙{u.coins[p]}</div>)}</div>
   </>
 }

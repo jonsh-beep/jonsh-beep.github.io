@@ -68,6 +68,13 @@ export function duckBgm() {
   clearTimeout(duckTimer)
   duckTimer = setTimeout(() => { duck.gain.cancelScheduledValues(ctx.currentTime); duck.gain.setTargetAtTime(1, ctx.currentTime, 0.45) }, DUCK_MS)
 }
+// sustained duck while the TV voice moderator is talking (25%)
+export function holdDuck(on) {
+  if (!ctx || !duck) return
+  const t = ctx.currentTime
+  clearTimeout(duckTimer); duck.gain.cancelScheduledValues(t)
+  duck.gain.setTargetAtTime(on ? 0.25 : 1, t, on ? 0.08 : 0.5)
+}
 // make the big SFX duck the music (works on the shared `sfx` object)
 export function installDuck(sfx, names = ['boom', 'bang', 'fanfare', 'win', 'lose', 'allin', 'ko']) {
   if (sfx.__ducked) return

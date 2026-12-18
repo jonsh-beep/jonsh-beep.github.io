@@ -12,7 +12,10 @@ import { moodFor } from '../mini/mood'
 import { LobbyTV, RulesTV } from './LobbyTV'
 import { useT } from '../i18n'
 import { sfx, bgm, unlock, soundOn, isMuted, setMuted } from '../sfx'
+import { setLang as setVoiceLang, unlockVoice, say, cancelAll } from '../utils/voiceModerator'
+import Subtitle from '../components/ui/Subtitle'
 import { setBgm, stopBgm, unlockBgm, installDuck, bgmFor } from '../utils/bgmManager'
+import MapStage from '../mini/MapStage.jsx'
 import SoundPill from '../components/ui/SoundPill'
 
 export default function TV() {
@@ -23,6 +26,32 @@ export default function TV() {
   useEffect(() => () => host.destroy(), [host])
   const [, tick] = useState(0)
   useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 500); return () => clearInterval(i) }, [])
+  // ---- global voice announcer (generic moments; Werewolf narrates itself) ----
+  useEffect(() => { setVoiceLang(lang) }, [lang])
+  const gName = (allGames().find((x) => x.id === v.game) || {})[lang === 'en' ? 'en' : 'zh']
+  useEffect(() => {
+    if (v.stage === 'game' && v.game !== 'werewolf') say(`${gName}，开始！`, `${gName} — let's play!`, { priority: 2 })
+    if (v.stage === 'lobby') cancelAll()
+  }, [v.stage, v.game]) // eslint-disable-line
+  const mgPhase = v.mg?.phase, ucPhase = v.uc?.phase, mgWinner = v.mg?.winner
+  useEffect(() => {
+    if (v.stage !== 'game' || !v.mg || v.game === 'werewolf') return
+    if (mgPhase === 'over') {
+      const sc = v.mg.scores || v.mg.nw
+      const top = sc && v.mg.order ? [...v.mg.order].sort((a, b) => sc[b] - sc[a])[0] : null
+      const nm = top ? (v.players.find((p) => p.id === top) || {}).name : null
+      const side = v.game === 'avalon' ? (v.mg.winner === 'good' ? ['好人阵营获胜！', 'Good wins!'] : ['坏人阵营获胜！', 'Evil wins!']) : null
+      say(side ? side[0] : nm ? `游戏结束，恭喜${nm}获胜！` : '游戏结束！', side ? side[1] : nm ? `Game over! Congratulations, ${nm}!` : 'Game over!', { priority: 4 })
+    }
+    if (v.game === 'avalon' && mgPhase === 'questresult') {
+      const q = [...(v.mg.quests || [])].reverse().find((x) => x.result)
+      if (q) say(q.result === 'success' ? '任务成功！' : `任务失败！有${q.fails}张破坏牌。`, q.result === 'success' ? 'The quest succeeds!' : `The quest fails! ${q.fails} sabotage.`, { priority: 3 })
+    }
+    if (v.game === 'avalon' && mgPhase === 'vote') say('请全员对队伍投票。', 'Everyone, vote on the team.', { priority: 1 })
+  }, [mgPhase]) // eslint-disable-line
+  const bn = v.mg?.banner?.n
+  useEffect(() => { if (v.game === 'monopoly' && v.mg?.banner?.text) say(v.mg.banner.text, v.mg.banner.text, { priority: 1, lang: 'zh' }) }, [bn]) // eslint-disable-line
+  useEffect(() => { if (v.game === 'undercover' && ucPhase === 'vote') say('发言结束，开始投票！', 'Discussion over — time to vote!', { priority: 2 }) }, [ucPhase]) // eslint-disable-line
   const [eggs, setEggs] = useState([])
   const lastEgg = useRef(v.fx?.n ?? 0)
   useEffect(() => {
@@ -84,7 +113,7 @@ export default function TV() {
     return () => clearInterval(i)
   }, [v.game, v.mg && v.mg.deadline])
   useEffect(() => {
-    const u = () => { unlock(); unlockBgm() }
+    const u = () => { unlock(); unlockBgm(); unlockVoice() }
     addEventListener('pointerdown', u); addEventListener('keydown', u); addEventListener('touchstart', u)
     return () => { removeEventListener('pointerdown', u); removeEventListener('keydown', u); removeEventListener('touchstart', u) }
   }, [])
@@ -99,6 +128,7 @@ export default function TV() {
         {v.status !== 'ready' && <span className="text-amber-300 text-sm">{t('连接中…', 'Connecting…')} {v.status.startsWith('error') && v.status}</span>}
         <button onClick={() => host.resetRoom()} className="px-3 py-1 rounded-full bg-white/10 text-sm">{t('重置', 'Reset')}</button>
         <SoundPill t={t} />
+        <Subtitle />
         <LangToggle />
       </div>
     </div>
@@ -108,11 +138,15 @@ export default function TV() {
 
   if (v.stage === 'rules') return <Stage><RulesTV v={v} t={t} header={header} /></Stage>
 
-  if (MINI[v.game] && v.mg) { const G = MINI[v.game]; return <Stage bg>{header}<G.TV v={v} t={t} name={name} /></Stage> }
+  if (MINI[v.game] && v.mg) { const G = MINI[v.game]; const bgf = gameBg(v.game, v.mg); return <Stage bg>{bgf && <MapStage src={bgf} />}{header}<G.TV v={v} t={t} name={name} /></Stage> }
   if (v.game === 'territory' && v.tr) return <Stage bg>{header}<TRTV v={v} t={t} name={name} /></Stage>
   if (v.game === 'undercover' && v.uc) return <Stage bg>{header}<UCTV v={v} t={t} name={name} /></Stage>
   return <Stage bg>{header}<Table v={v} t={t} lang={lang} name={name} eggs={eggs} /></Stage>
 }
+
+// painted TV backdrops (public/assets) per game
+export const GAME_BG = { werewolf: (u) => (u.phase === 'night' ? 'werewolf-night.jpg' : 'werewolf-day.jpg'), avalon: 'avalon-board.jpg', camel: 'camel-track.jpg', auction: 'auction-hall.jpg', take5: 'take5-board.jpg', codenames: 'codenames-table.jpg', wavelength: 'wavelength-stage.jpg' }
+export function gameBg(g, u) { const b = GAME_BG[g]; return typeof b === 'function' ? b(u) : b }
 
 // ---- fixed 1280x720 stage, scaled to fit any TV so nothing ever overlaps ----
 function Stage({ children, bg }) {
@@ -175,8 +209,7 @@ function Table({ v, t, lang, name, eggs }) {
   return (
     <>
       {/* pro stadium table */}
-      <div className="absolute felt" style={{ left: CX - 380, top: CY - 190, width: 760, height: 380, borderRadius: 190, border: '12px solid #fff3c9' }} />
-      <div className="absolute" style={{ left: CX - 340, top: CY - 150, width: 680, height: 300, borderRadius: 150, border: '3px dashed rgba(255,255,255,.35)' }} />
+      <div className="absolute" style={{ left: CX - 410, top: CY - 232, width: 820, height: 460, borderRadius: 28, border: '4px solid #24292e', overflow: 'hidden', backgroundImage: `url(${import.meta.env.BASE_URL}assets/poker-table.jpg)`, backgroundSize: '934px auto', backgroundPosition: '-44px -35px' }} />
       <div className="absolute text-center" style={{ left: CX - 200, top: CY - 135, width: 400 }}>
         <div className="inline-flex items-center gap-2 bg-black/25 rounded-full px-5 py-1 cute text-2xl">{t('底池', 'Pot')} <span className="text-amber-300">{v.pot}</span></div>
       </div>

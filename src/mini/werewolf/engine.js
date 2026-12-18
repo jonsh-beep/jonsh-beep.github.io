@@ -3,6 +3,8 @@ import { shuffle } from '../../poker/engine'
 
 export const defaults = {}
 export const NIGHT_MS = 45000, DAY_MS = 120000, VOTE_MS = 45000, RESULT_MS = 9000
+// the night never ends faster than the TV narration, so nobody can tell who is dead / a bot by how fast it ends
+export const nightMin = (n) => (n >= 6 ? 31000 : 23000)
 export const wolfCount = (n) => (n <= 7 ? 1 : n <= 9 ? 2 : 3)
 
 export function create(ids, _s, ctx) {
@@ -11,6 +13,7 @@ export function create(ids, _s, ctx) {
   const wc = wolfCount(n)
   order.forEach((id, i) => { roles[id] = i < wc ? 'wolf' : i === wc ? 'seer' : i === wc + 1 && n >= 6 ? 'guard' : 'villager' })
   const st = { phase: 'night', round: 1, order: ids.slice(), roles, alive: Object.fromEntries(ids.map((i) => [i, true])), wolfVotes: {}, seerPick: null, guardPick: null, lastGuard: null, seerLog: [], deaths: [], eliminated: null, votes: {}, lastVotes: null, winner: null, deadline: null }
+  st.nightAt = Date.now()
   arm(st, NIGHT_MS, ctx); return st
 }
 const arm = (st, ms, ctx) => { st.deadline = ms ? Date.now() + ms : null; ctx?.timer('t', ms || null) }
@@ -50,7 +53,7 @@ function tally(st, ctx) {
   if (w) return endGame(st, w, ctx)
   st.phase = 'result'; arm(st, RESULT_MS, ctx)
 }
-function toNight(st, ctx) { st.round++; st.phase = 'night'; st.wolfVotes = {}; st.seerPick = null; st.guardPick = null; st.deaths = []; st.eliminated = null; arm(st, NIGHT_MS, ctx) }
+function toNight(st, ctx) { st.nightAt = Date.now(); st.round++; st.phase = 'night'; st.wolfVotes = {}; st.seerPick = null; st.guardPick = null; st.deaths = []; st.eliminated = null; arm(st, NIGHT_MS, ctx) }
 
 export function handle(st, pid, m, ctx) {
   if (m.a === 'next' && ctx.isHost) {
@@ -65,7 +68,7 @@ export function handle(st, pid, m, ctx) {
     if (r === 'wolf') st.wolfVotes[pid] = t
     else if (r === 'seer') { if (t === pid) return 'invalid target'; st.seerPick = t }
     else if (r === 'guard') { if (t === st.lastGuard) return '不能连续两晚守护同一个人 / cannot guard the same player twice in a row'; st.guardPick = t }
-    if (nightDone(st)) resolveNight(st, ctx)
+    if (nightDone(st)) { const left = st.nightAt + nightMin(st.order.length) - Date.now(); if (left > 300) arm(st, left, ctx); else resolveNight(st, ctx) }
   }
   if (m.a === 'vote' && st.phase === 'vote') {
     if (m.target !== 'skip' && (!st.alive[m.target] || m.target === pid)) return 'invalid vote'

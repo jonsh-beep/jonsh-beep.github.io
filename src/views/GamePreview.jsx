@@ -1,6 +1,8 @@
 // Dev/QA route: #/pv?g=<gameId>&s=<steps>  — renders a game's TV + two phones from a locally stepped state (no network).
 import { useMemo } from 'react'
 import { MINI } from '../mini/registry'
+import MapStage from '../mini/MapStage.jsx'
+import { gameBg } from './TV.jsx'
 import NeonBackdrop from '../components/ui/NeonBackdrop'
 
 const AV = ['🐈‍⬛', '👴', '👧', '🐇', '🧣', '🌱', '🧑‍🌾', '☁️']
@@ -32,7 +34,7 @@ export default function GamePreview() {
   const phone = (pid) => <div key={pid} style={{ width: 390, height: 780, position: 'relative', overflow: 'hidden', borderRadius: 28, border: '4px solid #24292e' }} className="phone-shell"><div className="h-full flex flex-col phone-theme"><G.Phone pub={{ players, mg: pub, game: g, stage: 'game' }} me={{ pid, mg: G.priv(st, pid), isHost: pid === 'a' }} send={() => {}} t={t} /></div></div>
   return (
     <div className="min-h-screen p-4 flex gap-5 items-start" style={{ width: 'max-content', zoom: Number(q.get('z') || 0.5) }}>
-      <div style={{ width: 1280, height: 720, position: 'relative', overflow: 'hidden', borderRadius: 18, border: '4px solid #24292e' }}><NeonBackdrop count={8} /><div className="tvroot" style={{ position: 'absolute', inset: 0 }}><G.TV v={v} t={t} name={name} /></div></div>
+      <div style={{ width: 1280, height: 720, position: 'relative', overflow: 'hidden', borderRadius: 18, border: '4px solid #24292e' }}><NeonBackdrop count={8} /><div className="tvroot" style={{ position: 'absolute', inset: 0 }}>{gameBg(g, v.mg) && <MapStage src={gameBg(g, v.mg)} />}<G.TV v={v} t={t} name={name} /></div></div>
       {phone('a')}{phone(who)}
     </div>
   )

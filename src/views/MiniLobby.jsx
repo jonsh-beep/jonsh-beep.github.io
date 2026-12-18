@@ -27,9 +27,15 @@ export default function MiniLobby({ pub, me, send }) {
           {open && (
             <div className="rounded-3xl bg-white/10 p-3 mt-2 flex flex-col gap-2">
               {Settings && <Settings settings={pub.mgSettings} set={(s) => send({ type: 'hostMgSettings', settings: s })} />}
+              <div className="font-bold mt-1">🤖 {t('电脑玩家', 'Computer players')} {pub.botSupport === 'full' ? <span className="text-emerald-600 text-xs">· {t('支持', 'bots OK')}</span> : <span className="text-rose-600 text-xs">· {t('需真人游玩', 'Humans only')}</span>}</div>
+              {pub.botSupport === 'full' && <div className="flex gap-2 flex-wrap">
+                <button disabled={pub.players.length >= G.max} onClick={() => send({ type: 'hostAddBot' })} className="btn bg-sky-500 flex-1">＋ {t('添加电脑', 'Add Bot')}</button>
+                <button disabled={!pub.botCount} onClick={() => send({ type: 'hostRemoveBots' })} className="btn bg-rose-400 flex-1">－ {t('移除电脑', 'Remove Bots')}</button>
+                {pub.players.length < G.min && <button onClick={() => send({ type: 'hostFillBots' })} className="btn bg-amber-400 w-full">⚡ {t('一键补齐人数', 'Auto-fill to minimum')}</button>}
+              </div>}
               <div className="font-bold mt-1">{t('踢出玩家', 'Kick players')}</div>
               {pub.players.filter((p) => p.id !== me.pid).map((p) => (
-                <div key={p.id} className="flex items-center gap-2"><span><Avatar a={p.avatar} size="1.3em" /> {p.name} {!p.connected && '📴'}</span><button disabled={!p.connected} onClick={() => send({ type: 'hostTransfer', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-amber-400 text-[#35165f] font-black text-sm disabled:opacity-40">{t('设为房主', 'Make host')}</button><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="px-3 py-1 rounded-lg bg-rose-600 text-[#35165f] font-black text-sm">{t('踢出', 'Kick')}</button></div>
+                <div key={p.id} className="flex items-center gap-2"><span><Avatar a={p.avatar} size="1.3em" /> {p.name} {!p.connected && '📴'}</span><button disabled={!p.connected || p.bot} onClick={() => send({ type: 'hostTransfer', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-amber-400 text-[#35165f] font-black text-sm disabled:opacity-40">{t('设为房主', 'Make host')}</button><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="px-3 py-1 rounded-lg bg-rose-600 text-[#35165f] font-black text-sm">{t('踢出', 'Kick')}</button></div>
               ))}
               <button disabled={!pub.canStart} onClick={() => send({ type: 'hostRules' })} className="btn bg-emerald-500">{t('下一步：规则', 'Next: Rules')}</button>
               {!pub.canStart && <div className="text-sm opacity-70">{t('需要', 'Need')} {G.min}–{G.max} {t('位玩家', 'players')}</div>}

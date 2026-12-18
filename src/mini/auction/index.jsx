@@ -7,11 +7,15 @@ export const id = 'auction', icon = '🔨', zh = '拍卖会', en = 'Auction', mi
 export const defaults = { rounds: 8, cash: 1000 }
 const BID_MS = 35000, REVEAL_MS = 9000
 const ITEMS = [['🦆', '会唱歌的橡皮鸭'], ['🧦', '穿过一次的名人袜子'], ['🗿', '神秘石像'], ['🍌', '艺术家贴在墙上的香蕉'], ['👑', '塑料皇冠（可能是金的）'], ['🖼️', '看不懂的抽象画'], ['🥚', '恐龙蛋（真的吗？）'], ['📜', '祖传藏宝图'], ['🎸', '摇滚明星摔过的吉他'], ['🧸', '会眨眼的玩具熊'], ['💍', '路边捡到的戒指'], ['🏺', '花瓶（有点裂）'], ['🕶️', '黑色墨镜 · 间谍同款'], ['🎩', '魔术师的帽子'], ['🔮', '水晶球（能看见明天）'], ['🪙', '一枚古老硬币'], ['🚲', '会发光的自行车'], ['🎻', '小提琴（缺一根弦）'], ['🧪', '神奇药水'], ['🦖', '恐龙玩偶']]
+const ART = [['🧿', '翡翠龙纹玉佩', 'jade'], ['📜', '祖传藏宝卷轴', 'scroll'], ['🏮', '会发光的灯笼', 'lantern'], ['🫖', '青瓷冰裂纹茶壶', 'teapot'], ['🗡️', '蓝光古剑', 'sword'], ['🔮', '宝箱里的明珠', 'pearl'], ['🪭', '山水折扇', 'fan'], ['🏺', '青铜香炉', 'incense']]
+const itemImg = (it) => it && it[2] ? `${import.meta.env?.BASE_URL || './'}assets/cards/item-${it[2]}.webp` : null
+const Icon = ({ it, size = 150 }) => itemImg(it) ? <img src={itemImg(it)} alt="" draggable={false} style={{ height: size, maxWidth: 'none', margin: '0 auto', filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.45))' }} /> : <span style={{ fontSize: size }}>{it?.[0]}</span>
+const OUT = { color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px rgba(36,41,46,.9)' }
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1))
 
 export function create(ids, { rounds = 8, cash = 1000 }, ctx) {
-  const total = Math.min(rounds, ITEMS.length)
-  const st = { phase: 'bid', round: 0, rounds: total, order: ids.slice(), items: shuffle(ITEMS).slice(0, total), cash: Object.fromEntries(ids.map((i) => [i, cash])), bids: {}, won: Object.fromEntries(ids.map((i) => [i, []])), cur: null, last: null, deadline: null }
+  const total = Math.min(rounds, ITEMS.length + ART.length)
+  const st = { phase: 'bid', round: 0, rounds: total, order: ids.slice(), items: [...shuffle(ART), ...shuffle(ITEMS)].slice(0, total), cash: Object.fromEntries(ids.map((i) => [i, cash])), bids: {}, won: Object.fromEntries(ids.map((i) => [i, []])), cur: null, last: null, deadline: null }
   startRound(st, ctx); return st
 }
 function startRound(st, ctx) {
@@ -70,7 +74,7 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <div className="flex"><div className="cute text-xl">{u.round + 1}/{u.rounds}</div><div className="ml-auto font-black text-amber-300">⏱ {secs(u.deadline)}s</div></div>
-      {u.item && <div className="rounded-3xl bg-white/10 p-3 text-center"><div className="text-6xl">{u.item[0]}</div><div className="cute text-2xl">{u.item[1]}</div><div className="mt-1">{t('估价', 'Estimate')} <b className="text-amber-300">{u.hint.lo}–{u.hint.hi}</b></div></div>}
+      {u.item && <div className="rounded-3xl bg-white/10 p-3 text-center"><div style={{ height: 76 }} className="flex items-center justify-center"><Icon it={u.item} size={72} /></div><div className="cute text-2xl">{u.item[1]}</div><div className="mt-1">{t('估价', 'Estimate')} <b className="text-amber-300">{u.hint.lo}–{u.hint.hi}</b></div></div>}
       <div className="text-center font-black text-xl">💰 {cash}</div>
       {u.phase === 'bid' && (m.bid != null ? <div className="rounded-2xl bg-emerald-400/20 p-4 text-center cute text-xl">✅ {t('你出价', 'Your bid')} {m.bid}<div className="text-sm opacity-70">{u.bidded.length}/{u.order.length}</div></div>
         : <>
@@ -92,14 +96,14 @@ export function TV({ v, t, name }) {
   return <>
     <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>🔨 {u.round + 1}/{u.rounds}</div>
     <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.phase === 'bid' ? `⏱ ${secs(u.deadline)}s` : ''}</div>
-    {u.item && <div className="absolute text-center" style={{ left: 40, width: 860, top: 120 }}><div className="text-[150px] leading-none bob">{u.item[0]}</div><div className="cute text-5xl mt-2">{u.item[1]}</div><div className="cute text-4xl mt-3">{t('估价', 'Estimate')} <span className="text-amber-300">{u.hint.lo} – {u.hint.hi}</span></div></div>}
-    {u.phase === 'bid' && <div className="absolute flex gap-3 justify-center flex-wrap" style={{ left: 40, width: 860, top: 540 }}>{u.order.map((id) => <div key={id} className={`rounded-2xl px-3 py-2 text-center border-4 ${u.bidded.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><span className="text-3xl"><Avatar a={by[id]?.avatar} size="1.3em" /></span> {u.bidded.includes(id) ? '🔨' : '🤔'}</div>)}</div>}
-    {last && <div className="absolute pop text-center" style={{ left: 40, width: 860, top: 500 }}>
+    {u.item && <div className="absolute text-center" style={{ left: 140, width: 1000, top: 108 }}><div className="bob" style={{ height: 170, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon it={u.item} size={itemImg(u.item) ? 165 : 150} /></div><div className="cute text-5xl mt-1" style={OUT}>{u.item[1]}</div><div className="cute text-3xl mt-1" style={OUT}>{t('估价', 'Estimate')} <span className="text-amber-300">{u.hint.lo} – {u.hint.hi}</span></div></div>}
+    {u.phase === 'bid' && <div className="absolute flex gap-3 justify-center flex-wrap" style={{ left: 140, width: 1000, top: 560 }}>{u.order.map((id) => <div key={id} className={`rounded-2xl px-3 py-2 text-center border-4 ${u.bidded.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><span className="text-3xl"><Avatar a={by[id]?.avatar} size="1.3em" /></span> {u.bidded.includes(id) ? '🔨' : '🤔'}</div>)}</div>}
+    {last && <div className="absolute pop text-center" style={{ left: 140, width: 1000, top: 480 }}>
       <div className="cute text-5xl">{t('真实价值', 'True value')} <span className="text-amber-300">{last.value}</span></div>
       <div className="cute text-3xl mt-1">{last.winner ? <>🎉 <Avatar a={by[last.winner]?.avatar} size="1.3em" />{name(last.winner)} {t('以', 'paid')} {last.price} {t('拍得', '')} · <span className={last.value - last.price >= 0 ? 'text-emerald-300' : 'text-rose-300'}>{last.value - last.price >= 0 ? '+' : ''}{last.value - last.price}</span></> : last.tie ? t('平手，流拍！', 'Tie – no sale!') : t('无人出价', 'No bids')}</div>
-      <div className="text-lg opacity-80 mt-1">{Object.entries(last.bids).sort((a, b) => b[1] - a[1]).map(([p, b]) => `$<Avatar a={by[p]?.avatar} size="1.3em" />${b}`).join('  ')}</div>
+      <div className="text-lg opacity-80 mt-1">{Object.entries(last.bids).sort((a, b) => b[1] - a[1]).map(([p, b]) => <span key={p} className="mr-3 inline-flex items-center"><Avatar a={by[p]?.avatar} size="1.3em" />{b}</span>)}</div>
     </div>}
-    {u.phase === 'over' && <div className="absolute cute text-5xl text-amber-300 text-center pop" style={{ left: 40, width: 860, top: 80 }}>🎉 {t('拍卖结束', 'Auction over')}</div>}
+    {u.phase === 'over' && <div className="absolute cute text-5xl text-amber-300 text-center pop" style={{ left: 140, width: 1000, top: 80 }}>🎉 {t('拍卖结束', 'Auction over')}</div>}
     <TVPanel><Scores tv order={u.order} scores={u.scores} players={v.players} unit="" /></TVPanel>
   </>
 }

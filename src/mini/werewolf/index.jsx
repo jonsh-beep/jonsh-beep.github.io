@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { say, speakLang } from '../../utils/voiceModerator'
 import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
-import { secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
+import { CardImg, secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'werewolf', icon = '🐺', zh = '狼人杀', en = 'Werewolf', min = 5, max = 12
 export { defaults } from './engine'
@@ -39,7 +40,7 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <button {...pk} className="rounded-3xl bg-white/15 border-4 border-dashed border-white/40 py-3 touch-none">
-        {peek ? <div className="pop"><div className="text-5xl">{r[0]}</div><div className="cute text-3xl text-amber-300">{t(r[1], r[2])}</div><div className="text-sm px-2 opacity-90">{t(r[3], r[4])}</div>{m.mates && <div className="text-sm mt-1">🐺 {m.mates.map((x) => by[x]?.name).join(' · ')}</div>}</div> : <div className="cute text-2xl opacity-70">🙈 {t('按住查看身份', 'Hold to see your role')}</div>}
+        {peek ? <div className="pop"><CardImg n={'ww-' + m.role} w={150} style={{ margin: '0 auto' }} /><div className="cute text-3xl text-amber-300 mt-1">{t(r[1], r[2])}</div><div className="text-sm px-2 opacity-90">{t(r[3], r[4])}</div>{m.mates && <div className="text-sm mt-1">🐺 {m.mates.map((x) => by[x]?.name).join(' · ')}</div>}</div> : <div className="cute text-2xl opacity-70">🙈 {t('按住查看身份', 'Hold to see your role')}</div>}
       </button>
       <div className="flex"><div className="cute text-xl">{u.phase === 'night' ? '🌙' : '☀️'} {t('第', 'Day ')}{u.round}{t('天', '')}</div><div className="ml-auto font-black text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div></div>
       {!m.alive && u.phase !== 'over' && <div className="rounded-2xl bg-white/10 p-3 text-center">💀 {t('你已出局，请安静旁观（不要透露信息）', "You're out – watch quietly (no hints!)")}</div>}
@@ -61,15 +62,36 @@ export function Phone({ pub, me, send, t }) {
 
 export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players)
+  const ph = u.phase, rd = u.round
+  // ---- hands-free moderator: the TV narrates every phase (roles are announced even if dead / AI, with random pauses) ----
+  useEffect(() => {
+    const ids = []
+    const later = (ms, f) => ids.push(setTimeout(f, ms))
+    const nm = (a) => a.map((p) => name(p)).join('、')
+    if (ph === 'night') {
+      const steps = [['狼人请睁眼，在手机上选择今晚的目标。狼人请闭眼。', 'Werewolves, open your eyes and pick your target on your phones. Werewolves, close your eyes.'], ['预言家请睁眼，选择要查验的玩家。预言家请闭眼。', 'Seer, open your eyes and choose a player to inspect. Seer, close your eyes.']]
+      if (u.hasGuard) steps.push(['守卫请睁眼，请在手机上操作。守卫请闭眼。', 'Guard, open your eyes and take your action. Guard, close your eyes.'])
+      const run = (i) => { if (i >= steps.length) return; say(steps[i][0], steps[i][1], { priority: 2, onDone: () => later(4000 + Math.random() * 2500, () => run(i + 1)) }) }
+      say(rd === 1 ? '狼人杀开始。天黑请闭眼。' : '天黑请闭眼。', rd === 1 ? 'Werewolf begins. Night falls. Everyone close your eyes.' : 'Night falls. Everyone close your eyes.', { priority: 3, onDone: () => later(2500, () => run(0)) })
+    } else if (ph === 'day') {
+      const d = u.deaths || []
+      say(d.length ? `天亮了，请睁眼。昨晚，${nm(d)}被杀害了。请大家讨论。` : '天亮了，请睁眼。昨晚是平安夜。请大家讨论。', d.length ? `Morning breaks. Open your eyes. Last night, ${nm(d)} was killed. Please discuss.` : 'Morning breaks. Open your eyes. Last night was peaceful. Please discuss.', { priority: 6 })
+    } else if (ph === 'vote') say('讨论结束，请投票。', 'Discussion over. Please vote.', { priority: 5 })
+    else if (ph === 'result') {
+      const e = u.eliminated, RN = { wolf: ['狼人', 'a werewolf'], seer: ['预言家', 'the seer'], guard: ['守卫', 'the guard'], villager: ['平民', 'a villager'] }
+      say(e ? `${name(e.pid)}被放逐，身份是${RN[e.role][0]}。` : '平票，无人出局。', e ? `${name(e.pid)} is banished — ${RN[e.role][1]}.` : 'A tie — nobody is banished.', { priority: 5 })
+    } else if (ph === 'over') say(u.winner === 'good' ? '好人阵营获胜！' : '狼人阵营获胜！', u.winner === 'good' ? 'The villagers win!' : 'The werewolves win!', { priority: 8 })
+    return () => ids.forEach(clearTimeout)
+  }, [ph, rd]) // eslint-disable-line
   const night = u.phase === 'night'
   return <>
     <div className="absolute inset-0 pointer-events-none" style={{ background: night ? 'rgba(10,10,40,.55)' : 'transparent', transition: 'background 1s' }} />
-    <div className="absolute cute text-4xl" style={{ left: 40, top: 66 }}>{night ? '🌙' : '☀️'} {t('第', 'Day ')}{u.round}{t('天', '')} · {{ night: t('夜晚', 'Night'), day: t('讨论', 'Discuss'), vote: t('投票', 'Vote'), result: t('结果', 'Result'), over: t('结束', 'Over') }[u.phase]}</div>
+    <div className="absolute cute text-4xl" style={{ left: 40, top: 66, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>{night ? '🌙' : '☀️'} {t('第', 'Day ')}{u.round}{t('天', '')} · {{ night: t('夜晚', 'Night'), day: t('讨论', 'Discuss'), vote: t('投票', 'Vote'), result: t('结果', 'Result'), over: t('结束', 'Over') }[u.phase]}</div>
     <div className="absolute cute text-4xl text-amber-300" style={{ left: 700, top: 66 }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
     <div className="absolute grid grid-cols-4 gap-4" style={{ left: 40, width: 860, top: 160 }}>
       {u.order.map((id) => <div key={id} className={`rounded-3xl py-3 text-center border-4 ${u.alive[id] ? 'border-white/30 bg-white/10' : 'border-transparent bg-black/30 opacity-50'}`}><div className="text-5xl">{u.alive[id] ? <Avatar a={by[id]?.avatar} size={64} /> : '💀'}</div><div className="font-extrabold truncate px-1">{by[id]?.name}</div>{u.roles && <div className="text-2xl">{EM[u.roles[id]]}</div>}</div>)}
     </div>
-    <div className="absolute text-center cute" style={{ left: 40, width: 860, top: 540 }}>
+    <div className="absolute text-center cute" style={{ left: 40, width: 860, top: 540, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>
       {night && <div className="text-4xl">🌙 {t('天黑请闭眼…', 'Night falls – eyes closed…')}<div className="text-xl opacity-70 mt-2">{t('所有人保持安静，用手机行动', 'Stay quiet, act on your phones')}</div></div>}
       {u.phase === 'day' && <div className="text-4xl pop">☀️ {u.deaths.length ? <>{t('昨晚死亡', 'Died last night')}：<span className="text-rose-300">{u.deaths.map((d) => name(d)).join('、')}</span> 💀</> : t('平安夜 🕊️', 'A peaceful night 🕊️')}<div className="text-xl opacity-70 mt-2">{t('请当面讨论，谁是狼人？', 'Discuss! Who is the wolf?')}</div></div>}
       {u.phase === 'vote' && <div className="text-4xl">🗳️ {u.votedCount}/{u.order.filter((i) => u.alive[i]).length} {t('已投票', 'voted')}</div>}

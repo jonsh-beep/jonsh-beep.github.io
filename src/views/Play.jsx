@@ -88,7 +88,7 @@ function Lobby({ pub, me, send }) {
             {pub.seats.map((id, i) => {
               const taken = !!id
               const who = taken && pub.players.find((p) => p.id === id)
-              return <button key={i} disabled={taken} onClick={() => setSeat(i)} className={`rounded-2xl py-3 text-lg font-bold ${seat === i ? 'bg-amber-400 text-black' : 'bg-white/10'} disabled:opacity-40`}>{i + 1}{who ? ` $<Avatar a={who.avatar} size="1.3em" />` : ''}</button>
+              return <button key={i} disabled={taken} onClick={() => setSeat(i)} className={`rounded-2xl py-3 text-lg font-bold ${seat === i ? 'bg-amber-400 text-black' : 'bg-white/10'} disabled:opacity-40`}>{i + 1}{who ? <> <Avatar a={who.avatar} size="1.3em" /></> : ''}</button>
             })}
           </div>
           <div className="font-bold mt-2">{t('买入筹码', 'Buy-in chips')}（{t('盲注', 'blinds')} {pub.sb}/{pub.bb}）</div>

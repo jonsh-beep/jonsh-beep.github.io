@@ -38,3 +38,6 @@ export function PlayerGrid({ players, ids, onPick, picked = null, disabled = fal
 export const Spectator = ({ t }) => <div className="flex-1 flex items-center justify-center opacity-70 p-6 text-center">{t('这局你是围观群众～', 'Spectating this game.')}</div>
 export const RulesBox = ({ big, children }) => <div className={`flex flex-col ${big ? 'text-2xl gap-4' : 'text-base gap-3'}`}>{children}</div>
 export const R = ({ k, children }) => <div><b className="text-amber-300">{k}</b>：{children}</div>
+
+export const cardUrl = (n) => `${import.meta.env?.BASE_URL || './'}assets/cards/${n}.webp`
+export const CardImg = ({ n, w = 64, h, dead, style }) => <img src={cardUrl(n)} alt="" draggable={false} style={{ width: w, height: h, maxWidth: 'none', borderRadius: Math.round(w * .07), boxShadow: '0 3px 6px rgba(0,0,0,.4)', filter: dead ? 'grayscale(1) brightness(.6)' : 'none', ...style }} />

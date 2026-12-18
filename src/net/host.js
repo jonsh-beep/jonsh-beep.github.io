@@ -1,9 +1,10 @@
-import { normAvatar } from '../components/art/Avatars'
+import { normAvatar, AVATAR_KEYS } from '../components/art/Avatars'
 import Peer from 'peerjs'
 import * as P from '../poker/engine'
 import * as U from '../undercover/engine'
 import * as T from '../territory/engine'
 import { MINI } from '../mini/registry'
+import { BOTS } from '../mini/bots'
 import { WORD_PAIRS } from '../data/undercoverWords'
 import { World } from './world'
 
@@ -39,6 +40,8 @@ export class Host {
     this.mg = saved?.mg || null // state of a plug-in mini game
     this.mgSettings = saved?.mgSettings || {}
     this.mgTimers = {}
+    this.bots = new Set(saved?.bots || [])
+    this.botTimer = null
     this.speakKey = null
     this.speakDeadline = null
     this.ready = new Set()
@@ -73,7 +76,7 @@ export class Host {
     Object.entries(this.conns).forEach(([pid, c]) => { if (c.open) c.send({ type: 'state', pub: this.publicView(), me: this.privateView(pid) }) })
   }
   save() {
-    try { localStorage.setItem(SAVE, JSON.stringify({ room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgSettings: this.mgSettings })) } catch {}
+    try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgSettings: this.mgSettings })) } catch {}
   }
   resetRoom() {
     localStorage.removeItem(SAVE)
@@ -100,6 +103,40 @@ export class Host {
     })
     c.on('close', () => { if (pid && this.conns[pid] === c) { delete this.conns[pid]; this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
     c.on('error', () => {})
+  }
+  // ---- computer players: fill empty seats; each game may export bot(st, pid) -> message | null ----
+  addBot() {
+    const G = MINI[this.game]
+    if (!G || !BOTS[this.game] || this.stage !== 'lobby' && this.stage !== 'rules') return
+    if (Object.keys(this.table.players).length >= G.max) return
+    const NAMES = ['阿黑(AI)', '小狐(AI)', '竹灵(AI)', '云团(AI)', '豆豆(AI)', '糖糖(AI)', '旺财(AI)', '球球(AI)']
+    let n = 1; while (this.table.players['bot-' + n]) n++
+    const id = 'bot-' + n
+    const used = new Set(Object.values(this.table.players).map((p) => p.avatar))
+    const free = AVATAR_KEYS.filter((k) => !used.has(k))
+    this.bots.add(id); this.order.push(id)
+    P.addPlayer(this.table, { id, name: NAMES[(n - 1) % NAMES.length], avatar: (free.length ? free : AVATAR_KEYS)[0] })
+    this.ready.add(id)
+    this.startBotLoop(); this.emit()
+  }
+  removeBots() {
+    for (const id of this.bots) { P.leave(this.table, id); delete this.table.players[id]; this.order = this.order.filter((x) => x !== id); this.ready.delete(id) }
+    this.bots.clear(); this.emit()
+  }
+  startBotLoop() {
+    if (this.botTimer) return
+    this.botTimer = setInterval(() => {
+      if (!this.bots.size) { clearInterval(this.botTimer); this.botTimer = null; return }
+      const G = MINI[this.game]
+      if (this.stage !== 'game' || !BOTS[this.game] || !this.mg) return
+      let acted = false
+      for (const id of this.bots) {
+        let msg = null
+        try { msg = BOTS[this.game](this.mg, id) } catch (e) { console.warn('bot', e) }
+        if (msg) { try { G.handle(this.mg, id, { type: 'mg', ...msg }, this.mgCtx(id)); acted = true } catch (e) { console.warn('bot act', e) } }
+      }
+      if (acted) this.emit()
+    }, 1300)
   }
   isHost(pid) { return pid === this.hostId }
   // If the host stays disconnected, hand the crown to the next connected player (first joined first).
@@ -129,7 +166,7 @@ export class Host {
       }
       case 'leave': P.leave(t, pid); break
       case 'hostSettings': if (this.isHost(pid) && t.phase === 'waiting') { t.sb = Math.max(1, Math.floor(m.sb) || 1); t.bb = Math.max(t.sb, Math.floor(m.bb) || 2) } break
-      case 'hostGame': if (this.isHost(pid) && this.stage === 'lobby' && (['poker', 'undercover', 'territory'].includes(m.game) || MINI[m.game])) this.game = m.game; break
+      case 'hostGame': if (this.isHost(pid) && this.stage === 'lobby' && (['poker', 'undercover', 'territory'].includes(m.game) || MINI[m.game])) { this.game = m.game; if (this.bots.size && !BOTS[m.game]) this.removeBots() } break
       case 'hostUcSettings': if (this.isHost(pid)) this.ucSettings = { spies: Math.max(1, Math.min(3, Math.floor(m.spies) || 1)), white: !!m.white }; break
       case 'hostUcCustom': if (this.isHost(pid)) { const a = String(m.a || '').trim().slice(0, 12), b = String(m.b || '').trim().slice(0, 12); this.custom = a && b && a !== b ? { a, b } : null; if (m.a || m.b) { if (!this.custom) err = 'need two different words' } } break
       case 'hostUcReset': if (this.isHost(pid)) { localStorage.removeItem(USED); this.usedNote = null } break
@@ -146,12 +183,15 @@ export class Host {
       case 'ucGuess': if (this.uc) err = U.guess(this.uc, pid, m.text); break
       case 'hostUcNext': if (this.isHost(pid) && this.uc) { const u = this.uc; if (u.phase === 'reveal') U.forceStart(u); else if (u.phase === 'speak') U.doneSpeaking(u); else if (u.phase === 'vote') U.forceTally(u); else if (u.phase === 'guess') U.skipGuess(u); else if (u.phase === 'result') U.nextRound(u) } break
       case 'hostUcAgain': if (this.isHost(pid) && this.uc?.phase === 'over') this.ucStart(); break
-      case 'hostRules': if (this.isHost(pid) && this.canStart()) { this.stage = 'rules'; this.ready = new Set([pid]) } break
+      case 'hostRules': if (this.isHost(pid) && this.canStart()) { this.stage = 'rules'; this.ready = new Set([pid, ...this.bots]) } break
+      case 'hostAddBot': if (this.isHost(pid)) this.addBot(); break
+      case 'hostFillBots': if (this.isHost(pid)) { const G = MINI[this.game]; while (G && BOTS[this.game] && Object.keys(this.table.players).length < G.min) { const n = Object.keys(this.table.players).length; this.addBot(); if (Object.keys(this.table.players).length === n) break } } break
+      case 'hostRemoveBots': if (this.isHost(pid)) this.removeBots(); break
       case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; if (this.game === 'undercover') this.ucStart(); else if (this.game === 'territory') this.trStart(); else if (MINI[this.game]) this.mgStart(); else this.deal() } break
       case 'hostNext': if (this.isHost(pid) && this.stage === 'game') this.deal(); break
       case 'hostDealNow': if (this.isHost(pid) && t.phase === 'cut') { P.dealHole(t); this.afterChange() } break
       case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; this.uc = null; this.tr = null; this.mgClear(); if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
-      case 'hostTransfer': if (this.isHost(pid) && m.pid !== pid && this.conns[m.pid] && t.players[m.pid]) { this.hostId = m.pid; this.emit() } break
+      case 'hostTransfer': if (this.isHost(pid) && m.pid !== pid && this.conns[m.pid] && !this.bots.has(m.pid) && t.players[m.pid]) { this.hostId = m.pid; this.emit() } break
       case 'hostKick': if (this.isHost(pid) && m.pid !== pid) { const c = this.conns[m.pid]; P.leave(t, m.pid); this.order = this.order.filter((x) => x !== m.pid); if (c) { c.send({ type: 'kicked' }); setTimeout(() => c.close(), 200); delete this.conns[m.pid] } } break
     }
     if (err) this.conns[pid]?.send({ type: 'error', msg: err })
@@ -298,14 +338,14 @@ export class Host {
     const players = Object.values(t.players).map((p) => ({
       id: p.id, name: p.name, avatar: p.avatar, seat: p.seat, stack: p.stack, buyIn: p.buyIn, bet: p.bet, total: p.total,
       folded: p.folded, allIn: p.allIn, inHand: p.inHand, lastAction: p.lastAction,
-      connected: !!this.conns[p.id], hasCards: p.hole.length > 0, hole: rev[p.id]?.hole || null,
+      connected: !!this.conns[p.id] || this.bots.has(p.id), bot: this.bots.has(p.id), hasCards: p.hole.length > 0, hole: rev[p.id]?.hole || null,
     }))
     return {
       room: this.room, status: this.status, stage: this.stage, hostId: this.hostId, portals: this.portals,
       ready: [...this.ready], players, seats: t.seats, sb: t.sb, bb: t.bb, phase: t.phase,
       dealer: t.dealer, sbId: t.sbId, bbId: t.bbId, board: t.board, pot: P.potTotal(t), currentBet: t.currentBet,
       toAct: t.toAct, handNo: t.handNo, results: t.results, cutDeadline: this.cutDeadline,
-      canStart: this.canStart(), fx: this.fx,
+      canStart: this.canStart(), botSupport: BOTS[this.game] ? 'full' : 'humanOnly', botCount: this.bots.size, fx: this.fx,
       game: this.game, ucSettings: this.ucSettings, uc: this.ucPublic(), tr: this.trPublic(), trSettings: this.trSettings,
       mg: this.mg && MINI[this.game] ? MINI[this.game].pub(this.mg) : null,
       mgSettings: MINI[this.game] ? { ...MINI[this.game].defaults, ...(this.mgSettings[this.game] || {}) } : null,

@@ -49,7 +49,7 @@ export function Phone({ pub, me, send, t }) {
   if (u.phase !== 'step') return <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center"><div className="text-6xl bob">📺</div><div className="cute text-2xl">{t('看电视！正在播放接龙…', 'Watch the TV – playback time!')}</div></div>
   if (m.done) {
     const a = pub.players.find((p) => p.id === u.actor)
-    return <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center"><div className="text-6xl">{u.mode === 'serial' ? '👀' : '✅'}</div><div className="cute text-2xl">{u.mode === 'serial' ? (a ? `${t('轮到', 'Now:')} $<Avatar a={a.avatar} size="1.3em" /> ${a.name} ${t('，看电视等待', '– watch the TV')}` : t('等待中…', 'Waiting…')) : t('已提交！等待其他人…', 'Submitted! Waiting for others…')}</div>{u.mode !== 'serial' && <div className="opacity-70">{u.done.length}/{u.order.length}</div>}</div>
+    return <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center"><div className="text-6xl">{u.mode === 'serial' ? '👀' : '✅'}</div><div className="cute text-2xl">{u.mode === 'serial' ? (a ? <>{t('轮到', 'Now:')} <Avatar a={a.avatar} size="1.3em" /> {a.name} {t('，看电视等待', '– watch the TV')}</> : t('等待中…', 'Waiting…')) : t('已提交！等待其他人…', 'Submitted! Waiting for others…')}</div>{u.mode !== 'serial' && <div className="opacity-70">{u.done.length}/{u.order.length}</div>}</div>
   }
   return (
     <div className="flex-1 flex flex-col p-3 gap-3 overflow-auto">

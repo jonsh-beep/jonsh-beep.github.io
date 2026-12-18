@@ -103,15 +103,15 @@ export function TV({ v, t, name }) {
   const needles = revealed ? Object.entries(u.last.results).filter(([, r]) => r.value != null).map(([id, r]) => ({ v: r.value, c: COL[u.order.indexOf(id) % COL.length], label: (byId[id]?.name || '?').slice(0, 1) })) : []
   return (
     <>
-      <div className="absolute cute text-4xl" style={{ left: 40, top: 70 }}>🎯 {t('第', 'Round ')}{u.round + 1}/{u.rounds}{t('回合', '')} · 🔮 <Avatar a={byId[u.psychic]?.avatar} size="1.3em" /> {name(u.psychic)}</div>
+      <div className="absolute cute text-4xl" style={{ left: 40, top: 70, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>🎯 {t('第', 'Round ')}{u.round + 1}/{u.rounds}{t('回合', '')} · 🔮 <Avatar a={byId[u.psychic]?.avatar} size="1.3em" /> {name(u.psychic)}</div>
       <div className="absolute cute text-4xl text-amber-300" style={{ left: 600, top: 70 }}>{u.phase === 'guess' ? `⏱ ${left}s` : ''}</div>
-      <div className="absolute" style={{ left: 30, top: 130, width: 860 }}>
+      <div className="absolute" style={{ left: 446, top: 288, width: 388 }}>
         <Dial spectrum={u.spectrum} target={revealed ? u.last.target : null} needles={needles} className="w-full" big />
       </div>
-      <div className="absolute text-center cute text-3xl" style={{ left: 30, width: 860, top: 660 }}>
+      <div className="absolute text-center cute text-3xl" style={{ left: 30, width: 860, top: 640, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>
         {u.phase === 'guess' ? <>🔒 {u.locked.length}/{u.order.length - 1} {t('已锁定 · 等灵感者的提示', 'locked · listen to the Psychic')}</> : u.phase === 'over' ? <span className="text-amber-300">🎉 {t('游戏结束', 'Game over')}</span> : <span className="text-amber-300">{t('灵感者得', 'Psychic +')}{u.last.psychicPts}{t('分', '')}</span>}
       </div>
-      <div className="absolute rounded-[2rem] p-4" style={{ left: 930, top: 64, width: 335, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>
+      <div className="absolute rounded-[2rem] p-4 tvpanel" style={{ left: 930, top: 64, width: 335, bottom: 20 }}>
         <div className="cute text-2xl mb-2">🏆 {t('积分榜', 'Scoreboard')}</div>
         {[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((id, i) => (
           <div key={id} className={`flex items-center gap-2 rounded-2xl px-2 py-1.5 mb-1 ${id === u.psychic ? 'bg-amber-300/20' : ''}`}>

@@ -8,6 +8,8 @@ export default function MapView({ owners, colorOf, avatarOf, onZone, selected, l
   return (
     <svg viewBox="-14 -14 928 508" className={className} style={{ overflow: 'visible', touchAction: 'manipulation' }}>
       <rect x="-14" y="-14" width="928" height="508" rx="44" fill="#7fd6ff" opacity=".28" />
+      <clipPath id="trclip"><rect x="-14" y="-14" width="928" height="508" rx="44" /></clipPath>
+      <image href={`${import.meta.env?.BASE_URL || './'}assets/territory-map.jpg`} x="-14" y="-14" width="928" height="508" preserveAspectRatio="xMidYMid slice" clipPath="url(#trclip)" />
       {ZONES.map((z) => {
         const o = owners[z.id]
         const dim = legal && !legal.has(z.id)
@@ -15,9 +17,9 @@ export default function MapView({ owners, colorOf, avatarOf, onZone, selected, l
         const lab = labels[z.id]
         return (
           <g key={z.id} onClick={onZone ? () => onZone(z.id) : undefined} style={{ cursor: onZone ? 'pointer' : 'default' }} opacity={dim ? 0.5 : 1}>
-            <polygon key={z.id + '-' + (o || 'n')} points={z.poly} className={o ? 'zflash' : ''} fill={o ? colorOf(o) : '#eafaf1'} stroke={focus === z.id ? '#fff' : '#ffffff'} strokeWidth={focus === z.id ? 9 : 5} strokeLinejoin="round" />
+            <polygon key={z.id + '-' + (o || 'n')} points={z.poly} className={o ? 'zflash' : ''} fill={o ? colorOf(o) : '#fffaf0'} fillOpacity={o ? 0.7 : 0.16} stroke={focus === z.id ? '#fff' : '#ffffff'} strokeWidth={focus === z.id ? 9 : 5} strokeLinejoin="round" />
             {selected === z.id && <polygon points={z.poly} fill="none" stroke="#35165f" strokeWidth="6" strokeDasharray="14 9" strokeLinejoin="round" />}
-            <text x={cx} y={cy + 14} textAnchor="middle" fontSize="46" fontWeight="900" fill="#35165f" style={{ fontFamily: 'Nunito, sans-serif' }}>{z.points * (z.bonus === 'double' ? 2 : 1)}</text>
+            <text x={cx} y={cy + 14} textAnchor="middle" fontSize="46" fontWeight="900" fill="#fff" stroke="#24292e" strokeWidth="7" paintOrder="stroke" style={{ fontFamily: 'Nunito, sans-serif' }}>{z.points * (z.bonus === 'double' ? 2 : 1)}</text>
             <text x={cx - 62} y={cy - 38} fontSize="18" fontWeight="800" fill="#35165f" opacity=".55">{z.id + 1}</text>
             {z.bonus && <text x={cx + 38} y={cy - 26} fontSize="30" textAnchor="middle">{BONUS_INFO[z.bonus].icon}</text>}
             {o && avatarOf && (() => { const a = avatarOf(o); return SPR_OK(a) ? <image href={charSrc(a)} x={cx - 20} y={cy - 54} width="40" height="44" preserveAspectRatio="xMidYMid meet" /> : <text x={cx} y={cy - 28} fontSize="30" textAnchor="middle">{a}</text> })()}
