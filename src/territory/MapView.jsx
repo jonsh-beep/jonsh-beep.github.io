@@ -1,3 +1,5 @@
+import { charSrc, CHARS } from '../components/art/Avatars'
+const SPR_OK = (a) => CHARS.some((c) => c[3] === a || c[0] === a)
 import { ZONES, BONUS_INFO } from './map'
 
 // Shared SVG map used on the TV and (smaller) on phones.
@@ -18,7 +20,7 @@ export default function MapView({ owners, colorOf, avatarOf, onZone, selected, l
             <text x={cx} y={cy + 14} textAnchor="middle" fontSize="46" fontWeight="900" fill="#35165f" style={{ fontFamily: 'Nunito, sans-serif' }}>{z.points * (z.bonus === 'double' ? 2 : 1)}</text>
             <text x={cx - 62} y={cy - 38} fontSize="18" fontWeight="800" fill="#35165f" opacity=".55">{z.id + 1}</text>
             {z.bonus && <text x={cx + 38} y={cy - 26} fontSize="30" textAnchor="middle">{BONUS_INFO[z.bonus].icon}</text>}
-            {o && avatarOf && <text x={cx} y={cy - 28} fontSize="30" textAnchor="middle">{avatarOf(o)}</text>}
+            {o && avatarOf && (() => { const a = avatarOf(o); return SPR_OK(a) ? <image href={charSrc(a)} x={cx - 20} y={cy - 54} width="40" height="44" preserveAspectRatio="xMidYMid meet" /> : <text x={cx} y={cy - 28} fontSize="30" textAnchor="middle">{a}</text> })()}
             {traps && traps.has(z.id) && <text x={cx - 44} y={cy + 44} fontSize="26" textAnchor="middle">🪤</text>}
             {lab && lab.map((l, i) => (
               <g key={i}>

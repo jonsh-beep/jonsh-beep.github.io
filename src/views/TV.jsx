@@ -246,7 +246,7 @@ function Table({ v, t, lang, name, eggs }) {
       {eggs.length > 0 && <div className="absolute left-1/2 -translate-x-1/2 bottom-3 cute text-xl text-amber-200 z-20">{eggs.slice(-1).map((e) => <span key={e.k} className="pop">🥚 {name(e.from)} → {name(e.to)}</span>)}</div>}
 
       {/* ledger: whole list, big */}
-      <div className="absolute rounded-[2rem] p-4" style={{ left: 930, top: 64, width: 335, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>
+      <div className="tvpanel absolute p-4" style={{ left: 930, top: 64, width: 335, bottom: 20, }}>
         <h3 className="text-2xl mb-2">📒 {t('战绩账本', 'Night Ledger')}</h3>
         <div className="grid text-sm opacity-70 pb-1" style={{ gridTemplateColumns: '1fr 52px 56px 62px' }}><span>{t('玩家', 'Player')}</span><span className="text-right">{t('买入', 'In')}</span><span className="text-right">{t('筹码', 'Chips')}</span><span className="text-right">{t('盈亏', 'Net')}</span></div>
         {[...seated].map((p) => ({ p, net: p.stack + (inHandPhase ? p.total : 0) - p.buyIn })).sort((a, b) => b.net - a.net).map(({ p, net }, i) => (

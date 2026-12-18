@@ -21,7 +21,7 @@ export default function UCTV({ v, t, name }) {
           const order = u.order.indexOf(p.id)
           const out = !x.alive
           return (
-            <div key={p.id} className={`relative rounded-[1.75rem] p-3 w-[205px] text-center border-4 transition ${speaking ? 'border-amber-300 scale-105 bob' : 'border-white/25'} ${out ? 'opacity-60' : ''}`} style={{ background: speaking ? 'rgba(255,209,102,.3)' : 'rgba(255,255,255,.16)' }}>
+            <div key={p.id} className={`relative tvpanel rounded-[1.75rem] p-3 w-[205px] text-center transition ${speaking ? 'border-amber-300 scale-105 bob' : 'border-amber-500'} ${out ? 'opacity-60' : ''}`} style={{ background: speaking ? '#fff0c4' : undefined }}>
               <div className="text-5xl">{out ? '👻' : <Avatar a={p.avatar} size={64} />}</div>
               <div className="font-extrabold text-xl truncate">{p.name}</div>
               <div className="h-7 text-base font-black">
@@ -50,7 +50,7 @@ export default function UCTV({ v, t, name }) {
         {u.phase === 'over' && <div className="pop"><div className="cute text-5xl text-amber-300">{winner}</div><div className="text-2xl mt-1">{t('平民词', 'Civilian word')}「<b className="text-emerald-300">{u.pair[0]}</b>」 · {t('卧底词', 'Undercover word')}「<b className="text-rose-300">{u.pair[1]}</b>」{u.guess?.text && <span className="opacity-80 ml-3">{t('白板猜', 'Guess')}「{u.guess.text}」</span>}</div></div>}
       </div>
 
-      <div className="absolute rounded-[2rem] p-4" style={{ left: 960, top: 64, width: 305, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>
+      <div className="tvpanel absolute p-4" style={{ left: 960, top: 64, width: 305, bottom: 20, }}>
         <h3 className="text-2xl mb-2">🕵️ {t('本局设置', 'This game')}</h3>
         <div className="text-lg">{t('玩家', 'Players')} {players.length} · {t('卧底', 'Undercover')} {u.spyCount}{u.hasWhite ? ' + ' + t('白板', 'Mr. White') : ''}</div>
         <div className="text-lg opacity-80">{t('存活', 'Alive')} {u.players.filter((p) => p.alive).length}/{u.players.length}</div>

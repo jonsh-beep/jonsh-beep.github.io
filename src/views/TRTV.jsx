@@ -70,7 +70,7 @@ export default function TRTV({ v, t, name }) {
         {over && <div className="pop cute text-5xl text-amber-300">🏆 {name(u.winner)} {t('获胜！', 'wins!')}</div>}
       </div>
 
-      <div className="absolute rounded-[2rem] p-4" style={{ left: 960, top: 64, width: 305, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>
+      <div className="tvpanel absolute p-4" style={{ left: 960, top: 64, width: 305, bottom: 20, }}>
         <h3 className="text-2xl mb-2">📊 {t('积分榜', 'Scoreboard')}</h3>
         {rank.map((r, i) => (
           <div key={r.pid} className="flex items-center gap-2 border-t border-white/15 py-1.5 text-lg">

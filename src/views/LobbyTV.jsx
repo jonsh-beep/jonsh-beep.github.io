@@ -50,7 +50,7 @@ export function LobbyTV({ v, t, url, header, host }) {
         tick = 0
         const m = world.portals(ids.filter((id) => live.current.players.find((p) => p.id === id)?.connected))
         const key = JSON.stringify(m)
-        if (key !== lastCount.current.k) { Object.keys(m).forEach((k) => { if (!lastCount.current.m?.[k]) sfx.chime(2) }); lastCount.current = { k, m }; host.setPortals(m) }
+        if (key !== lastCount.current.k) { Object.keys(m).forEach((k) => { if (!lastCount.current.m?.[k]) sfx.chime(2) }); lastCount.current = { k: key, m }; host.setPortals(m) }
       }
     }
     raf = requestAnimationFrame(loop)
