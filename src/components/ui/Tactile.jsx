@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { sfx, haptic } from '../../utils/soundEngine'
 
-const TONES = { emerald: ['#35e0a1', '#17996b', '#06351f'], amber: ['#ffd166', '#c8962a', '#35165f'], rose: ['#ff7fab', '#c24a78', '#3b0a22'], sky: ['#5ec8ff', '#2f8fc4', '#062b44'], violet: ['#8b7bff', '#5a48c9', '#fff'], slate: ['#6b7a92', '#3a4558', '#fff'] }
+const TONES = { emerald: ['#7fd6a6', '#3f9a73', '#0d3a2a'], amber: ['#f9d27a', '#c99532', '#4a2a0c'], rose: ['#f29484', '#b9503f', '#3f130c'], sky: ['#8fd3df', '#4a97a8', '#0b3a44'], violet: ['#a79be0', '#6b5fb0', '#fff'], slate: ['#6f8a8c', '#3d5558', '#fff'] }
 export function Btn3D({ tone = 'emerald', className = '', style, onClick, children, silent, ...rest }) {
   const [bg, edge, fg] = TONES[tone] || TONES.emerald
   return <button {...rest} onClick={(e) => { if (!silent) { sfx.pop(); haptic(12) } onClick?.(e) }} className={`btn3d ${className}`} style={{ '--c': bg, '--e': edge, color: fg, ...style }}>{children}</button>

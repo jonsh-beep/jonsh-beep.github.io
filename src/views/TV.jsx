@@ -1,3 +1,4 @@
+import NeonBackdrop from '../components/ui/NeonBackdrop'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Host } from '../net/host'
@@ -104,14 +105,14 @@ export default function TV() {
 
   if (v.stage === 'rules') return <Stage><RulesTV v={v} t={t} header={header} /></Stage>
 
-  if (MINI[v.game] && v.mg) { const G = MINI[v.game]; return <Stage>{header}<G.TV v={v} t={t} name={name} /></Stage> }
-  if (v.game === 'territory' && v.tr) return <Stage>{header}<TRTV v={v} t={t} name={name} /></Stage>
-  if (v.game === 'undercover' && v.uc) return <Stage>{header}<UCTV v={v} t={t} name={name} /></Stage>
-  return <Stage>{header}<Table v={v} t={t} lang={lang} name={name} eggs={eggs} /></Stage>
+  if (MINI[v.game] && v.mg) { const G = MINI[v.game]; return <Stage bg>{header}<G.TV v={v} t={t} name={name} /></Stage> }
+  if (v.game === 'territory' && v.tr) return <Stage bg>{header}<TRTV v={v} t={t} name={name} /></Stage>
+  if (v.game === 'undercover' && v.uc) return <Stage bg>{header}<UCTV v={v} t={t} name={name} /></Stage>
+  return <Stage bg>{header}<Table v={v} t={t} lang={lang} name={name} eggs={eggs} /></Stage>
 }
 
 // ---- fixed 1280x720 stage, scaled to fit any TV so nothing ever overlaps ----
-function Stage({ children }) {
+function Stage({ children, bg }) {
   const [s, setS] = useState(1)
   useEffect(() => {
     const f = () => setS(Math.min(document.documentElement.clientWidth / 1280, document.documentElement.clientHeight / 720))
@@ -120,6 +121,7 @@ function Stage({ children }) {
   }, [])
   return (
     <div className="fixed inset-0 overflow-hidden">
+      {bg && <NeonBackdrop count={9} />}
       <div style={{ position: 'absolute', left: '50%', top: '50%', width: 1280, height: 720, transform: `translate(-50%, -50%) scale(${s})` }}>{children}</div>
     </div>
   )

@@ -72,6 +72,8 @@ function Scene({ clock, frac, speed, strikes, state }) {
     if (state === 'boom' && prevState.current !== 'boom') boomAt.current = t
     prevState.current = state
     shake.current = Math.max(0, shake.current - dt * 2.2)
+    if (starRef.current) starRef.current.rotation.y = t * 0.02
+    if (!grp.current) return
     const urgent = state === 'urgent', beat = Math.sin(t * Math.PI * 2 * Math.min(4, speed) * (urgent ? 1.6 : 1))
     grp.current.rotation.y = Math.sin(t * 0.6) * 0.32 + shake.current * Math.sin(t * 60) * 0.12
     grp.current.rotation.x = Math.sin(t * 0.45) * 0.1 + shake.current * Math.cos(t * 55) * 0.08
@@ -80,7 +82,6 @@ function Scene({ clock, frac, speed, strikes, state }) {
     const s = 1 + (state === 'run' || urgent ? Math.max(0, beat) * (urgent ? 0.045 : 0.02) : 0)
     grp.current.scale.setScalar(s)
     red.current.intensity = urgent ? 3 + beat * 3 : state === 'defused' ? 2 : 0.6
-    starRef.current.rotation.y = t * 0.02
   })
   const alive = state === 'run' || state === 'urgent'
   return (
