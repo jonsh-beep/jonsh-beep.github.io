@@ -16,7 +16,15 @@ export default function GamePreview() {
   const { st, errs } = useMemo(() => {
     const ctx = { isHost: true, now: Date.now(), timer() {}, pid: 'a' }
     const st = G.create(ids, { ...G.defaults }, ctx)
-    for (let i = 0; i < steps && st.phase !== 'over'; i++) G.handle(st, 'a', { a: 'next' }, ctx)
+    if (g === 'monopoly') { // play real turns so the board has owners, buildings and tokens spread out
+      const cur = () => st.order[st.turn]
+      for (let i = 0; i < steps * 6 && st.phase !== 'over'; i++) {
+        const p = cur(), ph = st.phase
+        if (ph === 'roll') G.handle(st, p, { a: 'roll' }, ctx); else if (ph === 'buy') G.handle(st, p, { a: 'buy' }, ctx); else if (ph === 'upgrade') G.handle(st, p, { a: 'upgrade' }, ctx)
+        else if (ph === 'auction') { st.auction.by = 'b'; st.auction.bid = 40; G.onTimer(st, 'tm', ctx) } else G.onTimer(st, 'tm', ctx)
+      }
+      while (st.phase !== 'roll' && st.phase !== 'buy' && st.phase !== 'over') G.onTimer(st, 'tm', ctx)
+    } else for (let i = 0; i < steps && st.phase !== 'over'; i++) G.handle(st, 'a', { a: 'next' }, ctx)
     return { st, errs: [] }
   }, [g, steps]) // eslint-disable-line
   const pub = G.pub(st)

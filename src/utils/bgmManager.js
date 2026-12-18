@@ -21,11 +21,18 @@ export const bgmFor = (game, stage) => (stage === 'game' && game ? GAME_BGM_MAP[
 const BASE = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || './'
 const LEGACY = { strategy: 'monopoly', party: 'monopoly', action: 'arena', mystery: 'tension' } // earlier naming of the same tracks
 const FADE = 1.2, DUCK_TO = 0.35, DUCK_MS = 1500
-const SYNTH = { // pentatonic ambience per category: root Hz, scale (semitones), seconds per beat, wave
-  lobby: { root: 261.63, sc: [0, 2, 4, 7, 9, 12], bpm: 84, w: 'sine' }, tavern: { root: 196, sc: [0, 3, 5, 7, 10, 12], bpm: 100, w: 'triangle' },
-  strategy: { root: 220, sc: [0, 2, 4, 7, 9, 12], bpm: 92, w: 'triangle' }, party: { root: 293.66, sc: [0, 2, 4, 7, 9, 12, 14], bpm: 116, w: 'sine' },
-  mystery: { root: 164.81, sc: [0, 3, 5, 7, 10, 12], bpm: 70, w: 'sine' }, action: { root: 246.94, sc: [0, 2, 4, 7, 9, 12], bpm: 132, w: 'triangle' },
+// Procedural Chinese pentatonic (宫商角徵羽 = 0 2 4 7 9) – bamboo flute + guzheng pluck + soft drum, all generated in JS.
+// per category: root note, mode (rotation of the pentatonic scale), tempo, and how busy each instrument is
+const SYNTH = {
+  lobby:    { root: 261.63, mode: 0, bpm: 78,  flute: 1,   zheng: 1,   drum: 0,   wood: 0 },
+  tavern:   { root: 196,    mode: 4, bpm: 96,  flute: 0.6, zheng: 1,   drum: 0.6, wood: 0 },
+  strategy: { root: 220,    mode: 1, bpm: 88,  flute: 0.8, zheng: 1,   drum: 0.3, wood: 0.5 },
+  party:    { root: 293.66, mode: 0, bpm: 112, flute: 0.7, zheng: 1,   drum: 0.5, wood: 1 },
+  mystery:  { root: 164.81, mode: 3, bpm: 64,  flute: 1,   zheng: 0.5, drum: 0.25, wood: 0 },
+  action:   { root: 246.94, mode: 2, bpm: 132, flute: 0.4, zheng: 1,   drum: 1,   wood: 0.5 },
 }
+const PENT = [0, 2, 4, 7, 9]
+const degree = (mode, i) => { const n = PENT.length, k = mode + i, o = Math.floor(k / n); return PENT[((k % n) + n) % n] + 12 * o - PENT[mode] }
 const ls = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }
 let ctx = null, master = null, duck = null
 let want = null, cur = null
@@ -71,16 +78,41 @@ export function installDuck(sfx, names = ['boom', 'bang', 'fanfare', 'win', 'los
 // ---- tracks ----
 function makeSynth(cat) {
   const c = SYNTH[cat] || SYNTH.lobby, g = ctx.createGain(); g.gain.value = 0; g.connect(master)
-  let step = 0, timer = null, next = 0
-  const beat = 60 / c.bpm
-  const note = (f, at, dur, vol) => { const o = ctx.createOscillator(), e = ctx.createGain(); o.type = c.w; o.frequency.value = f; e.gain.setValueAtTime(0.0001, at); e.gain.exponentialRampToValueAtTime(vol, at + 0.03); e.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(e); e.connect(g); o.start(at); o.stop(at + dur + 0.05) }
+  let step = 0, timer = null, next = 0, phrase = []
+  const beat = 60 / c.bpm / 2 // eighth-note grid
+  const freq = (i) => c.root * Math.pow(2, degree(c.mode, i) / 12)
+  const noiseBuf = (() => { const b = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b })()
+  const pluck = (f, at, vol) => { // guzheng: bright triangle with a tiny pitch dip and quick decay
+    const o = ctx.createOscillator(), e = ctx.createGain(), fl = ctx.createBiquadFilter(); o.type = 'triangle'; o.frequency.setValueAtTime(f * 1.012, at); o.frequency.exponentialRampToValueAtTime(f, at + 0.05)
+    fl.type = 'lowpass'; fl.frequency.setValueAtTime(5200, at); fl.frequency.exponentialRampToValueAtTime(900, at + 0.9)
+    e.gain.setValueAtTime(0.0001, at); e.gain.exponentialRampToValueAtTime(vol, at + 0.006); e.gain.exponentialRampToValueAtTime(0.0001, at + 1.1)
+    o.connect(fl); fl.connect(e); e.connect(g); o.start(at); o.stop(at + 1.2)
+  }
+  const flute = (f, at, dur, vol) => { // bamboo flute: sine + soft breath noise + gentle vibrato
+    const o = ctx.createOscillator(), e = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain()
+    o.type = 'sine'; o.frequency.value = f; lfo.frequency.value = 5; lg.gain.value = f * 0.006; lfo.connect(lg); lg.connect(o.frequency)
+    e.gain.setValueAtTime(0.0001, at); e.gain.linearRampToValueAtTime(vol, at + 0.12); e.gain.setValueAtTime(vol, at + dur - 0.25); e.gain.linearRampToValueAtTime(0.0001, at + dur)
+    o.connect(e); e.connect(g); o.start(at); lfo.start(at); o.stop(at + dur + 0.05); lfo.stop(at + dur + 0.05)
+    const n = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ne = ctx.createGain(); n.buffer = noiseBuf; nf.type = 'bandpass'; nf.frequency.value = f * 2; nf.Q.value = 3
+    ne.gain.setValueAtTime(vol * 0.35, at); ne.gain.exponentialRampToValueAtTime(0.0001, at + 0.25); n.connect(nf); nf.connect(ne); ne.connect(g); n.start(at)
+  }
+  const drum = (at, vol, low = true) => { // soft taiko-ish thump (or a higher tom)
+    const o = ctx.createOscillator(), e = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(low ? 120 : 190, at); o.frequency.exponentialRampToValueAtTime(low ? 48 : 90, at + 0.22)
+    e.gain.setValueAtTime(vol, at); e.gain.exponentialRampToValueAtTime(0.0001, at + 0.3); o.connect(e); e.connect(g); o.start(at); o.stop(at + 0.35)
+  }
+  const wood = (at, vol) => { const o = ctx.createOscillator(), e = ctx.createGain(); o.type = 'square'; o.frequency.value = 880; e.gain.setValueAtTime(vol, at); e.gain.exponentialRampToValueAtTime(0.0001, at + 0.05); o.connect(e); e.connect(g); o.start(at); o.stop(at + 0.07) }
+  const newPhrase = () => { let d = 5 + Math.floor(Math.random() * 3); phrase = Array.from({ length: 4 }, () => { d = Math.max(3, Math.min(11, d + [-2, -1, 0, 1, 2][Math.floor(Math.random() * 5)])); return d }) }
+  newPhrase()
   const pump = () => {
     if (next < ctx.currentTime) next = ctx.currentTime + 0.05
-    while (next < ctx.currentTime + 0.6) {
-      const deg = c.sc[(step * 3 + (step >> 2) * 2) % c.sc.length], f = c.root * Math.pow(2, deg / 12)
-      if (step % 2 === 0) note(f, next, beat * 1.8, 0.09)
-      if (step % 8 === 0) note(c.root / 2, next, beat * 6, 0.1)
-      if (step % 4 === 3) note(f * 2, next + beat * 0.5, beat, 0.04)
+    while (next < ctx.currentTime + 0.7) {
+      const bar = Math.floor(step / 16), pos = step % 16, arp = [0, 2, 4, 2, 1, 3, 4, 3][(step + bar) % 8] + (bar % 2 ? 1 : 0) - 5 + 5
+      if (step % 2 === 0) pluck(freq(arp), next, 0.1 * c.zheng)
+      if (pos === 0) pluck(freq(-5), next, 0.12 * c.zheng) // low root pluck on the bar
+      if (c.flute && pos % 8 === 0 && bar % 2 === 1) { if (pos === 0 && step % 64 === 16) newPhrase(); flute(freq(phrase[(step >> 3) % 4]), next, beat * 7, 0.075 * c.flute) }
+      if (c.drum && pos % 8 === 0) drum(next, 0.22 * c.drum)
+      if (c.drum > 0.5 && pos % 4 === 2) drum(next, 0.1 * c.drum, false)
+      if (c.wood && pos % 4 === 0 && pos % 8 !== 0) wood(next, 0.05 * c.wood)
       next += beat; step++
     }
   }
