@@ -11,7 +11,19 @@ import * as wavelength from './wavelength/index.jsx'
 import * as trivia from './trivia/index.jsx'
 import * as codenames from './codenames/index.jsx'
 
-export const MINI = { telephone, fakeartist, wavelength, trivia, codenames }
+import * as likely from './likely/index.jsx'
+
+import * as quicktap from './quicktap/index.jsx'
+
+import * as justone from './justone/index.jsx'
+
+import * as auction from './auction/index.jsx'
+
+import * as idiom from './idiom/index.jsx'
+
+import * as werewolf from './werewolf/index.jsx'
+
+export const MINI = { telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf }
 
 export const CORE = [
   { id: 'poker', icon: '🃏', zh: '德州扑克', en: "Hold'em" },
