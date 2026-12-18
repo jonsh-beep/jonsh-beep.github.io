@@ -13,7 +13,7 @@ export default function App() {
   const [r, setR] = useState(parse())
   useEffect(() => { const f = () => setR(parse()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   const { t } = useT()
-  if (r.path === '/tv') return <TV />
+  if (r.path === '/tv' || r.path === '/t') return <TV />
   if (r.path === '/play') return <Play room={r.room} />
   return (
     <div className="h-full flex flex-col items-center justify-center gap-6 p-6 text-center">
