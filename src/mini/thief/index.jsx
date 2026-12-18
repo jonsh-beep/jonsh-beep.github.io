@@ -1,4 +1,5 @@
 import { shuffle } from '../../poker/engine'
+import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'thief', icon = '🦹', zh = '怪盗大逃亡', en = 'Phantom Thief', min = 3, max = 7
@@ -111,9 +112,9 @@ export function TV({ v, t, name }) {
     <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>🦹 {t('回合', 'Turn')} {u.turn}/{u.turns} · {u.phase === 'thief' ? <>{t('怪盗行动中…', 'Thief on the move…')}</> : u.phase === 'hunt' ? <>{t('侦探行动！', 'Detectives, move!')} <span className="text-amber-300 text-2xl">⏱ {secs(u.deadline)}s</span></> : ''}{(u.turn % 3 === 0 && u.phase === 'hunt') ? ' 📍' : ''}</div>
     <div className="absolute" style={{ left: 40, top: 110, width: 860 }}><MapSvg by={by} detAt={u.detAt} thiefAt={u.phase === 'over' ? u.thiefAt : u.phase === 'hunt' && u.seen && u.seen.turn === u.turn ? u.seen.node : null} ghost={u.seen && u.seen.turn !== u.turn ? u.seen.node : null} locked={u.locked} /></div>
     <div className="absolute cute text-2xl text-center" style={{ left: 40, top: 640, width: 860 }}>{u.phase === 'over' ? (u.winner === 'thief' ? t('🦹 怪盗成功逃脱！', '🦹 The Thief escaped!') : t('🚔 侦探们抓到了怪盗！', '🚔 Thief caught!')) : u.seen ? `📍 ${t('第', 'Turn ')}${u.seen.turn}${t('回合曾在 ', ' seen at ')}#${u.seen.node + 1}` : t('怪盗还没露面…', 'Thief not seen yet…')}</div>
-    <TVPanel><div className="cute text-2xl mb-2">🦹 {by[u.thief]?.avatar}{name(u.thief)}</div><div className="text-lg mb-2">{['taxi', 'bus', 'subway'].map((k) => `${ICON[k]}${u.tickets[k]}`).join('  ')} {u.dbl ? '⚡' : u.tickets.double ? '⚡1' : ''}</div>
+    <TVPanel><div className="cute text-2xl mb-2">🦹 <Avatar a={by[u.thief]?.avatar} size="1.3em" />{name(u.thief)}</div><div className="text-lg mb-2">{['taxi', 'bus', 'subway'].map((k) => `${ICON[k]}${u.tickets[k]}`).join('  ')} {u.dbl ? '⚡' : u.tickets.double ? '⚡1' : ''}</div>
       <div className="text-sm opacity-80 mb-1">{t('怪盗使用的交通', 'Transport used')}</div><div className="flex flex-wrap gap-1 text-2xl">{u.trail.map((x, i) => <span key={i} className={u.seen && x.turn === u.seen.turn ? 'rounded bg-pink-400/40' : ''}>{ICON[x.type]}</span>)}</div>
-      <div className="cute text-xl mt-3">🕵️ {t('侦探', 'Detectives')}</div>{u.dets.map((p) => <div key={p} className="text-lg">{by[p]?.avatar}{name(p)} {u.locked.includes(p) ? '✅' : ''}</div>)}
+      <div className="cute text-xl mt-3">🕵️ {t('侦探', 'Detectives')}</div>{u.dets.map((p) => <div key={p} className="text-lg"><Avatar a={by[p]?.avatar} size="1.3em" />{name(p)} {u.locked.includes(p) ? '✅' : ''}</div>)}
       <div className="mt-3 text-xs opacity-70 leading-relaxed">🚕 {t('黄线', 'yellow')} · 🚌 {t('绿线', 'green')} · 🚇 {t('红虚线', 'red dashed')}</div></TVPanel>
   </>
 }

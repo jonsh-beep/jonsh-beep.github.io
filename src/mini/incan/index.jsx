@@ -1,4 +1,5 @@
 import { shuffle } from '../../poker/engine'
+import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'incan', icon = '💎', zh = '印加宝藏', en = 'Incan Gold', min = 3, max = 12
@@ -109,10 +110,10 @@ export function TV({ v, t, name }) {
     <div className="absolute cute text-3xl" style={{ left: 40, top: 300 }}>🛤️ {t('路上宝石', 'On the path')}：<span className="text-emerald-300">💎 {u.pathGems}</span> · {t('已见危险', 'Hazards')}：{u.seen.join(' ') || '—'}</div>
     {u.phase === 'roundend' && <div className="absolute cute text-5xl text-center pop" style={{ left: 40, width: 860, top: 400 }}>{u.bust ? <span className="text-rose-300">💥 {u.bust} {t('出现两次！留守者失去一切', 'twice! The greedy lose everything')}</span> : t('大家都离开了', 'Everyone left')}</div>}
     {u.phase === 'over' && <div className="absolute cute text-5xl text-amber-300 text-center pop" style={{ left: 40, width: 860, top: 400 }}>🎉 {t('探险结束，帐篷里最多者胜', 'Most treasure wins!')}</div>}
-    <div className="absolute grid grid-cols-5 gap-2" style={{ left: 40, width: 860, top: 470 }}>{u.order.map((id) => <div key={id} className={`rounded-2xl py-2 text-center border-4 ${u.cave[id] ? (u.decided.includes(id) ? 'border-emerald-300 bg-emerald-300/15' : 'border-white/30 bg-white/10') : 'border-transparent bg-black/25 opacity-60'}`}><div className="text-3xl">{by[id]?.avatar}</div><div className="text-sm truncate font-bold">{by[id]?.name}</div><div className="text-sm">{u.cave[id] ? `💎${u.pocket[id]} ${u.phase === 'decide' && u.decided.includes(id) ? '🤫' : ''}` : '⛺ ' + t('已离开', 'left')}</div></div>)}</div>
+    <div className="absolute grid grid-cols-5 gap-2" style={{ left: 40, width: 860, top: 470 }}>{u.order.map((id) => <div key={id} className={`rounded-2xl py-2 text-center border-4 ${u.cave[id] ? (u.decided.includes(id) ? 'border-emerald-300 bg-emerald-300/15' : 'border-white/30 bg-white/10') : 'border-transparent bg-black/25 opacity-60'}`}><div className="text-3xl"><Avatar a={by[id]?.avatar} size="1.3em" /></div><div className="text-sm truncate font-bold">{by[id]?.name}</div><div className="text-sm">{u.cave[id] ? `💎${u.pocket[id]} ${u.phase === 'decide' && u.decided.includes(id) ? '🤫' : ''}` : '⛺ ' + t('已离开', 'left')}</div></div>)}</div>
     <TVPanel>
       <div className="cute text-2xl mb-2">⛺ {t('帐篷（已存入）', 'Banked treasure')}</div>
-      {[...u.order].sort((a, b) => u.bank[b] - u.bank[a]).map((id) => <div key={id} className="flex items-center gap-2 rounded-2xl px-2 py-1.5 mb-1 text-lg"><span className="text-2xl">{by[id]?.avatar}</span><span className="font-extrabold truncate flex-1">{by[id]?.name}</span><span className="font-black">{u.bank[id]}</span></div>)}
+      {[...u.order].sort((a, b) => u.bank[b] - u.bank[a]).map((id) => <div key={id} className="flex items-center gap-2 rounded-2xl px-2 py-1.5 mb-1 text-lg"><span className="text-2xl"><Avatar a={by[id]?.avatar} size="1.3em" /></span><span className="font-extrabold truncate flex-1">{by[id]?.name}</span><span className="font-black">{u.bank[id]}</span></div>)}
     </TVPanel>
   </>
 }

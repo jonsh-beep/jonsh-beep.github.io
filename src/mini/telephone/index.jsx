@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
 import { DrawPad, StrokeSvg, useProgress } from '../Draw'
 
@@ -48,7 +49,7 @@ export function Phone({ pub, me, send, t }) {
   if (u.phase !== 'step') return <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center"><div className="text-6xl bob">📺</div><div className="cute text-2xl">{t('看电视！正在播放接龙…', 'Watch the TV – playback time!')}</div></div>
   if (m.done) {
     const a = pub.players.find((p) => p.id === u.actor)
-    return <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center"><div className="text-6xl">{u.mode === 'serial' ? '👀' : '✅'}</div><div className="cute text-2xl">{u.mode === 'serial' ? (a ? `${t('轮到', 'Now:')} ${a.avatar} ${a.name} ${t('，看电视等待', '– watch the TV')}` : t('等待中…', 'Waiting…')) : t('已提交！等待其他人…', 'Submitted! Waiting for others…')}</div>{u.mode !== 'serial' && <div className="opacity-70">{u.done.length}/{u.order.length}</div>}</div>
+    return <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center"><div className="text-6xl">{u.mode === 'serial' ? '👀' : '✅'}</div><div className="cute text-2xl">{u.mode === 'serial' ? (a ? `${t('轮到', 'Now:')} $<Avatar a={a.avatar} size="1.3em" /> ${a.name} ${t('，看电视等待', '– watch the TV')}` : t('等待中…', 'Waiting…')) : t('已提交！等待其他人…', 'Submitted! Waiting for others…')}</div>{u.mode !== 'serial' && <div className="opacity-70">{u.done.length}/{u.order.length}</div>}</div>
   }
   return (
     <div className="flex-1 flex flex-col p-3 gap-3 overflow-auto">
@@ -98,12 +99,12 @@ export function TV({ v, t, name }) {
         <div className="absolute flex flex-wrap gap-5 justify-center content-center" style={{ left: 60, top: 190, width: 1160, height: 420 }}>
           {u.order.map((id) => u.mode === 'serial' ? (
             <div key={id} className={`rounded-[2rem] p-4 w-[200px] text-center border-4 ${u.actor === id ? 'border-amber-300 bg-amber-300/25 bob' : 'border-white/20 bg-white/10 opacity-60'}`}>
-              <div className="text-6xl">{byId[id]?.avatar}</div><div className="font-extrabold text-xl truncate">{byId[id]?.name}</div>
+              <div className="text-6xl"><Avatar a={byId[id]?.avatar} size="1.3em" /></div><div className="font-extrabold text-xl truncate">{byId[id]?.name}</div>
               <div className="text-2xl">{u.actor === id ? (u.type === 'draw' ? '🎨' : '✍️') : '👀'}</div>
             </div>
           ) : (
             <div key={id} className={`rounded-[2rem] p-4 w-[200px] text-center border-4 ${u.done.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}>
-              <div className="text-6xl">{byId[id]?.avatar}</div><div className="font-extrabold text-xl truncate">{byId[id]?.name}</div>
+              <div className="text-6xl"><Avatar a={byId[id]?.avatar} size="1.3em" /></div><div className="font-extrabold text-xl truncate">{byId[id]?.name}</div>
               <div className="text-2xl">{u.done.includes(id) ? '✅' : u.type === 'draw' ? '🎨' : '✍️'}</div>
             </div>
           ))}
@@ -130,7 +131,7 @@ export function TV({ v, t, name }) {
       ) : (
         <div className="absolute" style={{ left: 190, top: 150, width: 900 }}><Entry e={ent} name={name} t={t} big /></div>
       )}
-      {u.phase !== 'over' && <div className="absolute flex gap-3 justify-center" style={{ left: 60, width: 1160, top: 660 }}>{chain.entries.map((x, i) => <span key={i} className={`px-4 py-1 rounded-full text-xl font-black ${i <= (finale ? 99 : e) ? 'bg-amber-400 text-[#35165f]' : 'bg-white/10 opacity-50'}`}>{x.type === 'text' ? '✍️' : '🎨'} {byId[x.by]?.avatar}</span>)}</div>}
+      {u.phase !== 'over' && <div className="absolute flex gap-3 justify-center" style={{ left: 60, width: 1160, top: 660 }}>{chain.entries.map((x, i) => <span key={i} className={`px-4 py-1 rounded-full text-xl font-black ${i <= (finale ? 99 : e) ? 'bg-amber-400 text-[#35165f]' : 'bg-white/10 opacity-50'}`}>{x.type === 'text' ? '✍️' : '🎨'} <Avatar a={byId[x.by]?.avatar} size="1.3em" /></span>)}</div>}
     </>
   )
 }

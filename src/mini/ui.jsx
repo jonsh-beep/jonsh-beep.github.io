@@ -1,3 +1,4 @@
+import { Avatar } from '../components/art/Avatars'
 // Small shared pieces for the mini games
 export const secs = (deadline) => (deadline ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0)
 export const byIdOf = (players) => Object.fromEntries(players.map((p) => [p.id, p]))
@@ -9,7 +10,7 @@ export function Scores({ order, scores, players, highlight = null, gain = null, 
       <div className={tv ? 'cute text-2xl mb-2' : 'font-bold text-sm mb-1'}>🏆 {tv ? '积分榜' : '积分 Scores'}</div>
       {[...order].sort((a, b) => scores[b] - scores[a]).map((id) => (
         <div key={id} className={`flex items-center gap-2 ${tv ? 'rounded-2xl px-2 py-1.5 mb-1 text-lg' : 'text-sm'} ${id === highlight ? 'bg-amber-300/20' : ''}`}>
-          <span className={tv ? 'text-2xl' : ''}>{by[id]?.avatar}</span><span className="font-extrabold truncate flex-1">{by[id]?.name}</span>
+          <Avatar a=<Avatar a={by[id]?.avatar} size="1.3em" /> size={tv ? 36 : 24} /><span className="font-extrabold truncate flex-1">{by[id]?.name}</span>
           {gain && gain[id] != null && gain[id] !== 0 && <span className="text-emerald-300 font-black">{gain[id] > 0 ? '+' : ''}{gain[id]}</span>}
           <span className="font-black">{scores[id]}{unit}</span>
         </div>
@@ -19,7 +20,7 @@ export function Scores({ order, scores, players, highlight = null, gain = null, 
 }
 
 export function TVPanel({ children }) {
-  return <div className="absolute rounded-[2rem] p-4 overflow-hidden" style={{ left: 930, top: 64, width: 335, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>{children}</div>
+  return <div className="tvpanel absolute p-4 overflow-hidden" style={{ left: 930, top: 64, width: 335, bottom: 20 }}>{children}</div>
 }
 
 export function PlayerGrid({ players, ids, onPick, picked = null, disabled = false, cols = 2, skip = [] }) {
@@ -28,7 +29,7 @@ export function PlayerGrid({ players, ids, onPick, picked = null, disabled = fal
     <div className={`grid gap-2 ${cols === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
       {ids.map((id) => (
         <button key={id} disabled={disabled || skip.includes(id)} onClick={() => onPick(id)} className={`rounded-2xl py-3 px-2 font-black border-4 ${picked === id ? 'bg-amber-400 text-[#35165f] border-white' : 'bg-white/15 border-transparent'} ${skip.includes(id) ? 'opacity-40' : ''}`}>
-          <div className="text-3xl">{by[id]?.avatar}</div><div className="truncate text-sm">{by[id]?.name}</div>
+          <div className="flex justify-center"><Avatar a=<Avatar a={by[id]?.avatar} size="1.3em" /> size={44} /></div><div className="truncate text-sm">{by[id]?.name}</div>
         </button>
       ))}
     </div>

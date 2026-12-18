@@ -33,13 +33,16 @@ export default function Play({ room }) {
   if (d.conn === 'kicked') return <div className="p-8 text-center text-xl">{t('你已被房主移出房间。', 'You were removed by the host.')}</div>
   const { pub, me } = d
   return (
-    <div className="h-full flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <div className="phone-theme h-full flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <NeonBackdrop count={4} light />
+      <div className="pt-content">
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
       {!pub || !me ? <div className="flex-1 flex items-center justify-center text-xl opacity-70">{t('连接中…', 'Connecting…')}</div>
         : pub.stage === 'lobby' ? <div className="flex-1 flex flex-col min-h-0"><div className="flex-1 flex flex-col min-h-0 overflow-auto">{pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />}</div><LobbyPad pub={pub} me={me} send={send} /></div>
         : pub.stage === 'rules' ? <Rules pub={pub} me={me} send={send} />
         : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRGame pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
+      </div>
     </div>
   )
 }
@@ -75,7 +78,7 @@ function Lobby({ pub, me, send }) {
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <div className="flex justify-between items-center">
-        <div className="text-xl font-black flex items-center gap-2"><Avatar a={mine?.avatar} size={40} /> {mine?.name} {me.isHost && '👑'}</div><LangToggle />
+        <div className="text-xl font-black flex items-center gap-2"><Avatar a=<Avatar a={mine?.avatar} size="1.3em" /> size={40} /> {mine?.name} {me.isHost && '👑'}</div><LangToggle />
       </div>
       <GamePicker pub={pub} me={me} send={send} />
       {!seated ? (
@@ -85,7 +88,7 @@ function Lobby({ pub, me, send }) {
             {pub.seats.map((id, i) => {
               const taken = !!id
               const who = taken && pub.players.find((p) => p.id === id)
-              return <button key={i} disabled={taken} onClick={() => setSeat(i)} className={`rounded-2xl py-3 text-lg font-bold ${seat === i ? 'bg-amber-400 text-black' : 'bg-white/10'} disabled:opacity-40`}>{i + 1}{who ? ` ${who.avatar}` : ''}</button>
+              return <button key={i} disabled={taken} onClick={() => setSeat(i)} className={`rounded-2xl py-3 text-lg font-bold ${seat === i ? 'bg-amber-400 text-black' : 'bg-white/10'} disabled:opacity-40`}>{i + 1}{who ? ` $<Avatar a={who.avatar} size="1.3em" />` : ''}</button>
             })}
           </div>
           <div className="font-bold mt-2">{t('买入筹码', 'Buy-in chips')}（{t('盲注', 'blinds')} {pub.sb}/{pub.bb}）</div>
@@ -100,7 +103,7 @@ function Lobby({ pub, me, send }) {
           <div className="opacity-70 mt-1">{t('等待房主开始…', 'Waiting for the host…')}</div>
         </div>
       )}
-      <div className="flex flex-wrap gap-2 text-sm">{pub.players.map((p) => <span key={p.id} className="flex items-center gap-1 rounded-full bg-white/15 pl-1 pr-3 py-0.5"><Avatar a={p.avatar} size={26} />{p.name}</span>)}</div>
+      <div className="flex flex-wrap gap-2 text-sm">{pub.players.map((p) => <span key={p.id} className="flex items-center gap-1 rounded-full bg-white/15 pl-1 pr-3 py-0.5"><Avatar a=<Avatar a={p.avatar} size="1.3em" /> size={26} />{p.name}</span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
           <button onClick={() => setDrawer(!drawer)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {drawer ? '▾' : '▴'}</button>
@@ -113,7 +116,7 @@ function Lobby({ pub, me, send }) {
               </div>
               <div className="font-bold mt-1">{t('踢出玩家', 'Kick players')}</div>
               {pub.players.filter((p) => p.id !== me.pid).map((p) => (
-                <div key={p.id} className="flex items-center gap-2"><span>{p.avatar} {p.name} {!p.connected && '📴'}</span><button disabled={!p.connected} onClick={() => send({ type: 'hostTransfer', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-amber-400 text-[#35165f] font-black text-sm disabled:opacity-40">{t('设为房主', 'Make host')}</button><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="px-3 py-1 rounded-lg bg-rose-600 text-sm">{t('踢出', 'Kick')}</button></div>
+                <div key={p.id} className="flex items-center gap-2"><span><Avatar a={p.avatar} size="1.3em" /> {p.name} {!p.connected && '📴'}</span><button disabled={!p.connected} onClick={() => send({ type: 'hostTransfer', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-amber-400 text-[#35165f] font-black text-sm disabled:opacity-40">{t('设为房主', 'Make host')}</button><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="px-3 py-1 rounded-lg bg-rose-600 text-sm">{t('踢出', 'Kick')}</button></div>
               ))}
               <button disabled={!pub.canStart} onClick={() => send({ type: 'hostRules' })} className="btn bg-emerald-500">{t('下一步：规则', 'Next: Rules')}</button>
               {!pub.canStart && <div className="text-sm opacity-70">{t('至少需要 2 位已入座且有筹码的玩家', 'Need at least 2 seated players with chips')}</div>}
@@ -173,7 +176,7 @@ function Game({ pub, me, send }) {
       <button onClick={() => setShowRules(true)} className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/15 font-black z-10">?</button>
       {showRules && <RulesOverlay game="poker" onClose={() => setShowRules(false)} />}
       <div className="flex items-center gap-3">
-        <span className="text-5xl bob">{mine?.avatar}</span>
+        <span className="text-5xl bob"><Avatar a={mine?.avatar} size="1.3em" /></span>
         <div><div className="font-bold">{mine?.name}</div><div className="text-3xl font-black text-amber-300 leading-none">💰{mine?.stack}</div></div>
         <div className="ml-auto mr-10 text-right text-sm opacity-80">{t('底池', 'Pot')} {pub.pot}<br />{t('需跟', 'To call')} {L ? L.toCall : '-'}</div>
       </div>

@@ -1,4 +1,5 @@
 import { Card } from '../components'
+import { Avatar } from '../components/art/Avatars'
 import { ROLE } from './UCPhone'
 
 export default function UCTV({ v, t, name }) {
@@ -21,7 +22,7 @@ export default function UCTV({ v, t, name }) {
           const out = !x.alive
           return (
             <div key={p.id} className={`relative rounded-[1.75rem] p-3 w-[205px] text-center border-4 transition ${speaking ? 'border-amber-300 scale-105 bob' : 'border-white/25'} ${out ? 'opacity-60' : ''}`} style={{ background: speaking ? 'rgba(255,209,102,.3)' : 'rgba(255,255,255,.16)' }}>
-              <div className="text-5xl">{out ? '👻' : p.avatar}</div>
+              <div className="text-5xl">{out ? '👻' : <Avatar a={p.avatar} size={64} />}</div>
               <div className="font-extrabold text-xl truncate">{p.name}</div>
               <div className="h-7 text-base font-black">
                 {out && x.role && <span className="text-rose-300">❌ {ROLE[x.role][2]} {t(ROLE[x.role][0], ROLE[x.role][1])}</span>}

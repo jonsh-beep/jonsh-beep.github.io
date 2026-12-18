@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
 import { secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
 
@@ -43,7 +44,7 @@ export function Phone({ pub, me, send, t }) {
       {u.phase === 'team' && (amLeader ? <>
         <div className="cute text-lg text-amber-300 text-center">{t('你是队长！选', 'You lead! Pick')} {u.size} {t('人', 'players')}</div>
         <PlayerGrid players={pub.players} ids={u.order} cols={3} picked={null} onPick={(p) => setSel(sel.includes(p) ? sel.filter((x) => x !== p) : [...sel, p])} />
-        <div className="text-center text-sm">{sel.map((p) => by[p]?.avatar).join(' ')} ({sel.length}/{u.size})</div>
+        <div className="text-center text-sm">{sel.map((p) => <Avatar key={p} a={by[p]?.avatar} size="1.5em" />)} ({sel.length}/{u.size})</div>
         <button disabled={sel.length !== u.size} onClick={() => send({ a: 'team', team: sel })} className="btn bg-emerald-500">{t('提交队伍', 'Propose team')}</button></>
         : <div className="text-center opacity-80 py-4">{nm(u.leader)} {t('正在组队…', 'is choosing a team…')}</div>)}
 
@@ -72,7 +73,7 @@ export function TV({ v, t, name }) {
     <div className="absolute flex gap-3 justify-center" style={{ left: 40, width: 860, top: 240 }}>{[1, 2, 3, 4, 5].map((i) => <div key={i} className={`w-8 h-8 rounded-full text-center font-black ${i <= u.rejects ? 'bg-rose-500' : 'bg-white/10'}`}>{i}</div>)}<span className="ml-2 opacity-70">{t('连续否决', 'rejected teams')}</span></div>
     <div className="absolute grid grid-cols-5 gap-3" style={{ left: 40, width: 860, top: 300 }}>
       {u.order.map((id) => <div key={id} className={`rounded-3xl py-2 text-center border-4 ${u.team.includes(id) ? 'border-amber-300 bg-amber-300/20' : 'border-white/20 bg-white/10'} ${u.leader === id ? 'ring-4 ring-sky-300' : ''}`}>
-        <div className="text-4xl">{by[id]?.avatar}{u.leader === id && '👑'}</div><div className="font-bold truncate text-sm px-1">{by[id]?.name}</div>
+        <div className="text-4xl"><Avatar a={by[id]?.avatar} size="1.3em" />{u.leader === id && '👑'}</div><div className="font-bold truncate text-sm px-1">{by[id]?.name}</div>
         <div className="text-xl">{u.votes && u.votes[id] ? (u.votes[id] === 'yes' ? '👍' : '👎') : u.phase === 'vote' ? (u.voted.includes(id) ? '🗳️' : '🤔') : ''}{u.roles && ` ${{ merlin: '🧙', percival: '🛡️', servant: '⚔️', assassin: '🗡️', morgana: '🧙‍♀️', minion: '😈' }[u.roles[id]]}`}{u.sniped === id && '🎯'}</div>
       </div>)}
     </div>

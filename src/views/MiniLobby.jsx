@@ -13,14 +13,14 @@ export default function MiniLobby({ pub, me, send }) {
   const Settings = G.Settings
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
-      <div className="flex justify-between items-center"><div className="text-xl font-black flex items-center gap-2"><Avatar a={mine?.avatar} size={40} /> {mine?.name} {me.isHost && '👑'}</div><LangToggle /></div>
+      <div className="flex justify-between items-center"><div className="text-xl font-black flex items-center gap-2"><Avatar a=<Avatar a={mine?.avatar} size="1.3em" /> size={40} /> {mine?.name} {me.isHost && '👑'}</div><LangToggle /></div>
       <GamePicker pub={pub} me={me} send={send} />
       <div className="rounded-3xl bg-white/10 p-4 text-center">
         <div className="text-5xl">{G.icon}</div>
         <div className="cute text-2xl mt-1">{t(G.zh, G.en)}</div>
         <div className="opacity-80 mt-1">{t('已加入', 'Joined')} {pub.players.length} {t('人', 'players')}（{G.min}–{G.max}）</div>
       </div>
-      <div className="flex flex-wrap gap-2 text-sm">{pub.players.map((p) => <span key={p.id} className="flex items-center gap-1 rounded-full bg-white/15 pl-1 pr-3 py-0.5"><Avatar a={p.avatar} size={26} />{p.name}</span>)}</div>
+      <div className="flex flex-wrap gap-2 text-sm">{pub.players.map((p) => <span key={p.id} className="flex items-center gap-1 rounded-full bg-white/15 pl-1 pr-3 py-0.5"><Avatar a=<Avatar a={p.avatar} size="1.3em" /> size={26} />{p.name}</span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
           <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>
@@ -29,7 +29,7 @@ export default function MiniLobby({ pub, me, send }) {
               {Settings && <Settings settings={pub.mgSettings} set={(s) => send({ type: 'hostMgSettings', settings: s })} />}
               <div className="font-bold mt-1">{t('踢出玩家', 'Kick players')}</div>
               {pub.players.filter((p) => p.id !== me.pid).map((p) => (
-                <div key={p.id} className="flex items-center gap-2"><span>{p.avatar} {p.name} {!p.connected && '📴'}</span><button disabled={!p.connected} onClick={() => send({ type: 'hostTransfer', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-amber-400 text-[#35165f] font-black text-sm disabled:opacity-40">{t('设为房主', 'Make host')}</button><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="px-3 py-1 rounded-lg bg-rose-600 text-[#35165f] font-black text-sm">{t('踢出', 'Kick')}</button></div>
+                <div key={p.id} className="flex items-center gap-2"><span><Avatar a={p.avatar} size="1.3em" /> {p.name} {!p.connected && '📴'}</span><button disabled={!p.connected} onClick={() => send({ type: 'hostTransfer', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-amber-400 text-[#35165f] font-black text-sm disabled:opacity-40">{t('设为房主', 'Make host')}</button><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="px-3 py-1 rounded-lg bg-rose-600 text-[#35165f] font-black text-sm">{t('踢出', 'Kick')}</button></div>
               ))}
               <button disabled={!pub.canStart} onClick={() => send({ type: 'hostRules' })} className="btn bg-emerald-500">{t('下一步：规则', 'Next: Rules')}</button>
               {!pub.canStart && <div className="text-sm opacity-70">{t('需要', 'Need')} {G.min}–{G.max} {t('位玩家', 'players')}</div>}

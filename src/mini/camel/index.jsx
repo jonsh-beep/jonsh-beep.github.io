@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
 
@@ -105,7 +106,7 @@ export function Phone({ pub, me, send, t }) {
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <div className="flex items-center"><span className="cute text-xl">🐪 {t('第', 'Leg ')}{u.leg}{t('段', '')}</span><span className="ml-3">🪙 {u.coins[me.pid]}</span><span className="ml-auto font-black text-amber-300">⏱ {secs(u.deadline)}s</span></div>
       <div className="flex gap-1 justify-center">{u.dice.map((c) => <Cam key={c} c={c} size={26} />)}{Array.from({ length: 5 - u.dice.length }).map((_, i) => <div key={i} className="w-[26px] h-[26px] rounded-full bg-white/10" />)}</div>
-      {u.phase === 'over' ? <div className="text-center mt-4 cute text-2xl">🏆 {u.final.winners.map((p) => by[p]?.name).join('、')}</div> : !mine ? <div className="text-center opacity-80 mt-3">{t('等待', 'Waiting for')} {by[u.turn]?.avatar}{by[u.turn]?.name}…</div> : <>
+      {u.phase === 'over' ? <div className="text-center mt-4 cute text-2xl">🏆 {u.final.winners.map((p) => by[p]?.name).join('、')}</div> : !mine ? <div className="text-center opacity-80 mt-3">{t('等待', 'Waiting for')} <Avatar a={by[u.turn]?.avatar} size="1.3em" />{by[u.turn]?.name}…</div> : <>
         <div className="cute text-center text-amber-300 text-xl">{t('轮到你了！', 'Your turn!')}</div>
         <div className="grid grid-cols-4 gap-1 text-sm font-black">{[['roll', '🎲', t('骰子', 'Roll')], ['bet', '📈', t('押本段', 'Leg')], ['race', '🏁', t('总押注', 'Race')], ['tile', '🏗', t('板子', 'Tile')]].map(([k, i, l]) => <button key={k} onClick={() => setTab(k)} className={`rounded-xl py-2 ${tab === k ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{i}<br />{l}</button>)}</div>
         {tab === 'roll' && <button onClick={() => send({ a: 'roll' })} className="btn rounded-2xl py-6 bg-emerald-500 cute text-3xl">🎲 {t('摇骰子 +1 币', 'Roll the die  +1')}</button>}
@@ -122,7 +123,7 @@ export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players), W = 860, cw = W / (u.track + 1)
   const rank = u.final ? u.final.rank : null
   return <>
-    <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>🐪 {t('第', 'Leg ')}{u.leg}{t('段', '')} · {u.phase === 'play' ? <>{t('轮到', 'Turn')} {by[u.turn]?.avatar}{name(u.turn)} <span className="text-amber-300 text-xl">⏱ {secs(u.deadline)}s</span></> : '🏁'}</div>
+    <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>🐪 {t('第', 'Leg ')}{u.leg}{t('段', '')} · {u.phase === 'play' ? <>{t('轮到', 'Turn')} <Avatar a={by[u.turn]?.avatar} size="1.3em" />{name(u.turn)} <span className="text-amber-300 text-xl">⏱ {secs(u.deadline)}s</span></> : '🏁'}</div>
     <div className="absolute flex gap-2 items-center" style={{ left: 40, top: 118 }}><span className="opacity-80">🎲 {t('剩余骰子', 'Dice left')}</span>{CAMELS.map((c) => <div key={c} style={{ opacity: u.dice.includes(c) ? 1 : 0.2 }}><Cam c={c} size={34} /></div>)}{u.lastMove && <span className="ml-3 cute text-xl">{t('刚刚', 'Last')}: <span style={{ color: COL[u.lastMove.c] }}>●</span> +{u.lastMove.d}</span>}</div>
     <div className="absolute rounded-3xl bg-amber-200/10 border-2 border-white/20" style={{ left: 40, top: 170, width: W, height: 400 }}>
       {Array.from({ length: u.track + 1 }).map((_, i) => <div key={i} className="absolute bottom-0 border-r border-white/10 text-center" style={{ left: i * cw, width: cw, height: 400 }}>
@@ -132,7 +133,7 @@ export function TV({ v, t, name }) {
       </div>)}
     </div>
     <div className="absolute flex gap-2 text-center" style={{ left: 40, top: 585, width: W }}>{CAMELS.map((c) => <div key={c} className="flex-1 rounded-2xl bg-white/10 py-1"><span style={{ color: COL[c] }} className="font-black">●</span> 🎫 {u.tickets[c] || '—'}<div className="text-xs opacity-70">{u.legBets.filter((b) => b.camel === c).map((b) => by[b.pid]?.avatar).join('')}</div></div>)}</div>
-    <TVPanel><div className="cute text-2xl mb-2">🪙 {t('金币', 'Coins')}</div>{[...u.order].sort((a, b) => u.coins[b] - u.coins[a]).map((p) => <div key={p} className={`text-lg ${p === u.turn && u.phase === 'play' ? 'bg-amber-300/20 rounded-xl' : ''}`}>{by[p]?.avatar}{name(p)} <span className="text-xs opacity-70">🔒{u.raceCount[p]}</span><b className="float-right">{u.coins[p]}</b></div>)}
+    <TVPanel><div className="cute text-2xl mb-2">🪙 {t('金币', 'Coins')}</div>{[...u.order].sort((a, b) => u.coins[b] - u.coins[a]).map((p) => <div key={p} className={`text-lg ${p === u.turn && u.phase === 'play' ? 'bg-amber-300/20 rounded-xl' : ''}`}><Avatar a={by[p]?.avatar} size="1.3em" />{name(p)} <span className="text-xs opacity-70">🔒{u.raceCount[p]}</span><b className="float-right">{u.coins[p]}</b></div>)}
       {u.phase === 'over' && <div className="mt-3"><div className="cute text-2xl text-amber-300">🏆 {u.final.winners.map((p) => name(p)).join('、')}</div><div className="flex gap-1 mt-1">{rank.map((c, i) => <div key={c} className="text-center"><Cam c={c} size={34} /><div className="text-xs">{i + 1}</div></div>)}</div></div>}
       {u.phase === 'play' && <div className="mt-3 text-sm opacity-80">{[...u.log].reverse().map((l, i) => <div key={i}>{l.k === 'roll' ? `🎲 ${name(l.pid)} → ${t(...NAME[l.camel])} +${l.d}` : l.k === 'tile' ? `🏗 ${name(l.pid)} +1🪙` : l.k === 'leg' ? `🔔 ${t('一段结束', 'Leg over')}` : l.k === 'bet' ? `📈 ${name(l.pid)} ${t('押了', 'bet')} ${t(...NAME[l.camel])}` : l.k === 'race' ? `🔒 ${name(l.pid)} ${t('秘密押注', 'secret bet')}` : `🏗 ${name(l.pid)} ${l.v > 0 ? '+1' : '-1'}`}</div>)}</div>}</TVPanel>
   </>

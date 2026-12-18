@@ -1,4 +1,5 @@
 import NeonBackdrop from '../components/ui/NeonBackdrop'
+import { Avatar } from '../components/art/Avatars'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Host } from '../net/host'
@@ -222,7 +223,7 @@ function Table({ v, t, lang, name, eggs }) {
             )}
             <div className={`absolute -translate-x-1/2 -translate-y-1/2 w-32 flex flex-col items-center ${dim}`} style={{ left: pos[p.id].x, top: pos[p.id].y }}>
               <div className={`relative w-16 h-16 rounded-full flex items-center justify-center text-4xl border-4 ${turn ? 'bob border-amber-300 bg-amber-200' : 'border-[#fff3c9] bg-[#7d5bd6]'}`} style={turn ? { boxShadow: '0 0 0 6px rgba(255,209,102,.5), 0 0 30px #ffd166' } : { boxShadow: '0 4px 0 rgba(0,0,0,.25)' }}>
-                {p.avatar}
+                <Avatar a={p.avatar} size="1.3em" />
                 {v.dealer === p.seat && <span className="absolute -top-1 -right-2 w-6 h-6 rounded-full bg-white text-black text-xs font-black flex items-center justify-center border-2 border-amber-400">D</span>}
                 {inHandPhase && v.sbId === p.id && <span className="absolute -bottom-1 -left-3 px-1 rounded-full bg-sky-600 text-[#35165f] text-[10px] font-black">SB</span>}
                 {inHandPhase && v.bbId === p.id && <span className="absolute -bottom-1 -left-3 px-1 rounded-full bg-rose-600 text-[#35165f] text-[10px] font-black">BB</span>}
@@ -250,7 +251,7 @@ function Table({ v, t, lang, name, eggs }) {
         <div className="grid text-sm opacity-70 pb-1" style={{ gridTemplateColumns: '1fr 52px 56px 62px' }}><span>{t('玩家', 'Player')}</span><span className="text-right">{t('买入', 'In')}</span><span className="text-right">{t('筹码', 'Chips')}</span><span className="text-right">{t('盈亏', 'Net')}</span></div>
         {[...seated].map((p) => ({ p, net: p.stack + (inHandPhase ? p.total : 0) - p.buyIn })).sort((a, b) => b.net - a.net).map(({ p, net }, i) => (
           <div key={p.id} className="grid items-center border-t border-white/15 py-1.5 text-lg" style={{ gridTemplateColumns: '1fr 52px 56px 62px' }}>
-            <span className="truncate font-extrabold">{i === 0 && net > 0 ? '👑' : p.avatar} {p.name}</span>
+            <span className="truncate font-extrabold">{i === 0 && net > 0 ? '👑' : <Avatar a={p.avatar} size="1.3em" />} {p.name}</span>
             <span className="text-right">{p.buyIn}</span>
             <span className="text-right font-black text-amber-200">{p.stack}</span>
             <span className={`text-right font-black ${net >= 0 ? 'text-emerald-300' : 'text-rose-400'}`}>{net >= 0 ? '+' : ''}{net}</span>

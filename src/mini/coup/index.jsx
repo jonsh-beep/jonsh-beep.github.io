@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
 import { secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
 
@@ -70,7 +71,7 @@ export function Phone({ pub, me, send, t }) {
       {u.phase === 'exchange' && m.exch && <div className="rounded-2xl bg-amber-400/20 border-2 border-amber-300 p-3"><div className="text-center cute text-lg mb-2">{t(`保留 ${m.exch.keep} 张`, `Keep ${m.exch.keep}`)}</div><div className="flex gap-2 justify-center flex-wrap">{m.exch.options.map((c, i) => <button key={i} onClick={() => setKeep(keep.includes(i) ? keep.filter((x) => x !== i) : [...keep, i])} className={keep.includes(i) ? 'ring-4 ring-amber-300 rounded-lg' : ''}><CardFace c={c} /></button>)}</div><button disabled={keep.length !== m.exch.keep} onClick={() => send({ a: 'keep', idx: keep })} className="btn bg-emerald-500 w-full mt-2 !py-2">{t('确认', 'Confirm')}</button></div>}
       {u.phase === 'exchange' && !m.exch && <div className="text-center opacity-80">{nm(u.exch)} {t('正在换牌…', 'is exchanging…')}</div>}
       {u.phase === 'over' && <div className="rounded-2xl bg-amber-400/20 border-4 border-amber-400 p-3 text-center cute text-2xl text-amber-300 pop">🏆 {nm(u.winner)}</div>}
-      <div className="text-xs opacity-70">{u.order.map((p) => `${by[p]?.avatar}🪙${u.coins[p]}${u.alive.includes(p) ? '' : '💀'}`).join('  ')}</div>
+      <div className="text-xs opacity-70">{u.order.map((p) => `$<Avatar a={by[p]?.avatar} size="1.3em" />🪙${u.coins[p]}${u.alive.includes(p) ? '' : '💀'}`).join('  ')}</div>
     </div>
   )
 }
@@ -86,18 +87,18 @@ export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players), ac = u.act
   const win = { challenge: t('质疑窗口：有人想质疑吗？', 'Challenge window!'), block: t('阻挡窗口', 'Block window'), challengeblock: t('质疑这次阻挡吗？', 'Challenge the block?'), lose: t('选择弃牌', 'Choosing a card to lose'), exchange: t('换牌中', 'Exchanging'), action: t('选择行动', 'Choosing an action'), over: '' }[u.phase]
   return <>
-    <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>🗡️ {u.turn ? `${by[u.turn]?.avatar} ${name(u.turn)}` : ''} · {win}</div>
+    <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>🗡️ {u.turn ? `$<Avatar a={by[u.turn]?.avatar} size="1.3em" /> ${name(u.turn)}` : ''} · {win}</div>
     <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
     <div className="absolute grid grid-cols-4 gap-3" style={{ left: 40, width: 860, top: 125 }}>
       {u.order.map((id) => <div key={id} className={`rounded-3xl p-2 text-center border-4 ${u.turn === id ? 'border-amber-300 bg-amber-300/15' : 'border-white/20 bg-white/10'} ${!u.alive.includes(id) ? 'opacity-50' : ''} ${ac && (ac.target === id) && u.phase !== 'action' ? 'ring-4 ring-rose-400' : ''}`}>
-        <div className="text-4xl">{by[id]?.avatar}</div><div className="font-bold truncate text-sm">{by[id]?.name}</div>
+        <div className="text-4xl"><Avatar a={by[id]?.avatar} size="1.3em" /></div><div className="font-bold truncate text-sm">{by[id]?.name}</div>
         <div className="cute text-2xl text-amber-300">🪙 {u.coins[id]}</div>
         <div className="flex gap-1 justify-center mt-1">{u.cards[id].map((k, i) => <div key={i} className={`w-9 h-12 rounded-md flex items-center justify-center text-lg ${k.c ? (k.dead ? 'bg-black/50 border border-rose-500/60' : 'bg-white') : 'bg-indigo-900 border border-white/30'}`}>{k.c ? N[k.c][2] : '🂠'}</div>)}</div>
         {u.phase !== 'action' && u.phase !== 'lose' && u.phase !== 'exchange' && u.phase !== 'over' && ac && ac.actor !== id && u.alive.includes(id) && <div className="text-xs mt-1">{u.passed.includes(id) ? '✓' : '🤔'}</div>}
       </div>)}
     </div>
-    {ac && u.phase !== 'action' && u.phase !== 'over' && <div className="absolute text-center cute text-3xl pop" style={{ left: 40, width: 860, top: 470 }}>{by[ac.actor]?.avatar}{name(ac.actor)} → {t(...AN[ac.a])}{ac.target && <> → {by[ac.target]?.avatar}{name(ac.target)}</>}{u.block && <div className="text-sky-300 mt-1">🛡️ {name(u.block.by)} {t('声称', 'claims')} {N[u.block.claim][2]}{t(N[u.block.claim][0], N[u.block.claim][1])}</div>}</div>}
-    {u.phase === 'over' && <div className="absolute cute text-6xl text-amber-300 text-center pop" style={{ left: 40, width: 860, top: 470 }}>🏆 {by[u.winner]?.avatar}{name(u.winner)}</div>}
+    {ac && u.phase !== 'action' && u.phase !== 'over' && <div className="absolute text-center cute text-3xl pop" style={{ left: 40, width: 860, top: 470 }}><Avatar a={by[ac.actor]?.avatar} size="1.3em" />{name(ac.actor)} → {t(...AN[ac.a])}{ac.target && <> → <Avatar a={by[ac.target]?.avatar} size="1.3em" />{name(ac.target)}</>}{u.block && <div className="text-sky-300 mt-1">🛡️ {name(u.block.by)} {t('声称', 'claims')} {N[u.block.claim][2]}{t(N[u.block.claim][0], N[u.block.claim][1])}</div>}</div>}
+    {u.phase === 'over' && <div className="absolute cute text-6xl text-amber-300 text-center pop" style={{ left: 40, width: 860, top: 470 }}>🏆 <Avatar a={by[u.winner]?.avatar} size="1.3em" />{name(u.winner)}</div>}
     <TVPanel>
       <div className="cute text-2xl mb-2">📜 {t('战况', 'Log')}</div>
       <div className="text-base flex flex-col gap-2">{[...u.log].reverse().map((l, i) => <div key={i} className={i === 0 ? '' : 'opacity-70'}>{logLine(l, by, name, t)}</div>)}</div>

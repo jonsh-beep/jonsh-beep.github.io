@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
 
@@ -102,14 +103,14 @@ export function TV({ v, t, name }) {
   return <>
     <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>🎰 {u.round + 1}/{u.rounds} · <span className="text-amber-300 text-2xl">⏱ {secs(u.deadline)}s</span> · {u.phase === 'guess' ? t('写下你的估计', 'Guess!') : u.phase === 'bet' ? t('押注时间', 'Place your bets') : u.phase === 'reveal' ? t('揭晓', 'Reveal') : ''}</div>
     {u.q && <div className="absolute rounded-[2rem] bg-white/15 text-center px-6 py-5 border-2 border-white/20" style={{ left: 40, top: 120, width: 860 }}><div className="cute text-4xl leading-snug">{t(u.q.zh, u.q.en)}</div><div className="opacity-70 mt-1">{u.q.unit}</div>{res && <div className="cute text-6xl text-amber-300 mt-2">{res.answer}</div>}</div>}
-    {u.phase === 'guess' && <div className="absolute flex gap-3 flex-wrap justify-center" style={{ left: 40, top: 330, width: 860 }}>{u.order.map((p) => <div key={p} className={`rounded-2xl px-4 py-3 text-center border-4 ${u.answered.includes(p) ? 'border-emerald-300 bg-emerald-400/20' : 'border-white/15 bg-white/10'}`}><div className="text-4xl">{by[p]?.avatar}</div><div className="font-black">{name(p)}</div><div>{u.answered.includes(p) ? '✅' : '✍️'}</div></div>)}</div>}
+    {u.phase === 'guess' && <div className="absolute flex gap-3 flex-wrap justify-center" style={{ left: 40, top: 330, width: 860 }}>{u.order.map((p) => <div key={p} className={`rounded-2xl px-4 py-3 text-center border-4 ${u.answered.includes(p) ? 'border-emerald-300 bg-emerald-400/20' : 'border-white/15 bg-white/10'}`}><div className="text-4xl"><Avatar a={by[p]?.avatar} size="1.3em" /></div><div className="font-black">{name(p)}</div><div>{u.answered.includes(p) ? '✅' : '✍️'}</div></div>)}</div>}
     {(u.phase === 'bet' || u.phase === 'reveal') && <div className="absolute flex gap-2 items-end" style={{ left: 40, top: 300, width: 860 }}>
       {u.board.map((s) => { const win = res && s.idx === res.win; const bettors = u.bets ? Object.entries(u.bets).flatMap(([p, sl]) => sl.filter((x) => x === s.idx).map(() => p)) : []; return (
         <div key={s.idx} className={`flex-1 rounded-2xl text-center p-2 border-4 min-w-0 ${win ? 'border-amber-300 bg-amber-300/25 bob' : 'border-white/15 bg-white/10'}`} style={{ minHeight: 230 }}>
           <div className="cute text-3xl text-amber-300">{s.payout}:1</div><div className="font-black text-xl break-all">{s.low ? t('全部太高', 'All too high') : s.value}</div>
-          <div className="text-2xl">{s.pids.map((p) => by[p]?.avatar).join('')}</div><div className="text-xs opacity-80 truncate">{s.pids.map((p) => name(p)).join(' ')}</div>
-          <div className="text-xl mt-1">{bettors.map((p) => by[p]?.avatar).join('')}</div>
+          <div className="text-2xl">{s.pids.map((p) => <Avatar key={p} a={by[p]?.avatar} size="1.3em" />)}</div><div className="text-xs opacity-80 truncate">{s.pids.map((p) => name(p)).join(' ')}</div>
+          <div className="text-xl mt-1">{bettors.map((p) => <Avatar key={p} a={by[p]?.avatar} size="1.3em" />)}</div>
         </div>) })}</div>}
-    <TVPanel><div className="cute text-2xl mb-2">⭐ {t('积分', 'Scores')}</div>{[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((p) => <div key={p} className="text-lg">{by[p]?.avatar}{name(p)}{u.betted.includes(p) && u.phase === 'bet' ? ' 🎰' : ''}{res && res.gain[p] ? <span className={res.gain[p] > 0 ? 'text-emerald-300' : 'text-rose-300'}> {res.gain[p] > 0 ? '+' : ''}{res.gain[p]}</span> : null}<b className="float-right">{u.scores[p]}</b></div>)}{u.phase === 'over' && <div className="cute text-3xl mt-3 text-amber-300">🏆 {u.winner.map((p) => name(p)).join('、')}</div>}</TVPanel>
+    <TVPanel><div className="cute text-2xl mb-2">⭐ {t('积分', 'Scores')}</div>{[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((p) => <div key={p} className="text-lg"><Avatar a={by[p]?.avatar} size="1.3em" />{name(p)}{u.betted.includes(p) && u.phase === 'bet' ? ' 🎰' : ''}{res && res.gain[p] ? <span className={res.gain[p] > 0 ? 'text-emerald-300' : 'text-rose-300'}> {res.gain[p] > 0 ? '+' : ''}{res.gain[p]}</span> : null}<b className="float-right">{u.scores[p]}</b></div>)}{u.phase === 'over' && <div className="cute text-3xl mt-3 text-amber-300">🏆 {u.winner.map((p) => name(p)).join('、')}</div>}</TVPanel>
   </>
 }

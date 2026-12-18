@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
 import { DrawPad, StrokeSvg } from '../Draw'
 import { COLORS } from '../../territory/map'
@@ -120,7 +121,7 @@ export function TV({ v, t, name }) {
         {u.order.map((id) => (
           <div key={id} className={`flex items-center gap-2 rounded-2xl px-2 py-1.5 mb-1 border-2 ${u.current === id ? 'border-amber-300 bg-amber-300/20 bob' : 'border-transparent'}`}>
             <span className="w-4 h-4 rounded-full flex-none" style={{ background: colorOf(id) }} />
-            <span className="text-2xl">{byId[id]?.avatar}</span>
+            <span className="text-2xl"><Avatar a={byId[id]?.avatar} size="1.3em" /></span>
             <span className="font-extrabold truncate flex-1 text-lg">{byId[id]?.name}</span>
             {u.phase === 'vote' && <span>{u.voted.includes(id) ? '🗳️' : '⏳'}</span>}
             {u.fake === id && <span className="text-xl">🎭</span>}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
 
@@ -97,6 +98,6 @@ export function TV({ v, t, name }) {
         <div className="text-6xl">{x.icon}</div><div className="flex-1 min-w-0"><div className="cute text-2xl truncate">{t(x.zh, x.en)}</div><div className="cute text-4xl" style={{ color: x.color }}>{u.prices[x.id]}</div>{p !== null && <div className={`cute text-2xl ${p > 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{p > 0 ? '▲' : '▼'} {pc(p)}</div>}</div><Spark h={u.history[x.id]} color={x.color} /></div> })}
       <div className="rounded-3xl bg-white/10 p-3 text-center flex items-center justify-center cute text-2xl">{u.phase === 'trade' ? t('🔒 每个人都有一条内幕…但有人拿到的是假消息！', '🔒 Everyone has a tip… some are FAKE!') : res ? `😈 ${t('假消息', 'Fake news')}: ${res.fakers.map((p) => by[p]?.avatar + name(p)).join(' ')}` : ''}</div>
     </div>
-    <TVPanel><div className="cute text-2xl mb-2">💼 {t('总资产', 'Net worth')}</div>{u.net ? [...u.order].sort((a, b) => u.net[b] - u.net[a]).map((p, i) => <div key={p} className="text-lg">{i + 1}. {by[p]?.avatar}{name(p)}<b className="float-right">{u.net[p]}</b></div>) : <div className="opacity-70 text-sm">{t('收盘后公布排名', 'Revealed at the bell')}</div>}{u.phase === 'over' && <div className="cute text-3xl mt-3 text-amber-300">🏆 {u.winner.map((p) => name(p)).join('、')}</div>}</TVPanel>
+    <TVPanel><div className="cute text-2xl mb-2">💼 {t('总资产', 'Net worth')}</div>{u.net ? [...u.order].sort((a, b) => u.net[b] - u.net[a]).map((p, i) => <div key={p} className="text-lg">{i + 1}. <Avatar a={by[p]?.avatar} size="1.3em" />{name(p)}<b className="float-right">{u.net[p]}</b></div>) : <div className="opacity-70 text-sm">{t('收盘后公布排名', 'Revealed at the bell')}</div>}{u.phase === 'over' && <div className="cute text-3xl mt-3 text-amber-300">🏆 {u.winner.map((p) => name(p)).join('、')}</div>}</TVPanel>
   </>
 }

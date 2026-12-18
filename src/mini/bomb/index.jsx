@@ -59,7 +59,7 @@ export function Phone({ pub, me, send, t }) {
       <div className="cute text-2xl">{t('第', 'Round ')}{u.round + 1}/{u.rounds}</div>
       <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>{m.role === 'defuser' ? <BombArt clock="00:00" state="run" size={170} /> : <svg viewBox="0 0 80 90" width="110"><rect x="8" y="6" width="64" height="78" rx="6" fill="#fdf6e3" stroke="#2b1450" strokeWidth="4" /><path d="M20 24 H60 M20 38 H60 M20 52 H48" stroke="#a16207" strokeWidth="5" strokeLinecap="round" /><circle cx="14" cy="14" r="3" fill="#2b1450" /><circle cx="14" cy="40" r="3" fill="#2b1450" /><circle cx="14" cy="66" r="3" fill="#2b1450" /></svg>}</motion.div>
       <div className="cute text-3xl text-amber-300 neon-text">{m.role === 'defuser' ? t('你是拆弹员！', 'You are the DEFUSER!') : t('你是专家！', 'You are an EXPERT!')}</div>
-      <div className="opacity-90 flex items-center gap-2 justify-center flex-wrap">{m.role === 'defuser' ? t('描述你看到的一切，听专家指挥。别让别人看你的屏幕！', "Describe what you see and listen to the experts. Don't show your screen!") : <><Avatar a={d?.avatar} size={34} /> {d?.name} {t('是拆弹员 · 准备好你的说明书', 'is the defuser · ready your manual')}</>}</div>
+      <div className="opacity-90 flex items-center gap-2 justify-center flex-wrap">{m.role === 'defuser' ? t('描述你看到的一切，听专家指挥。别让别人看你的屏幕！', "Describe what you see and listen to the experts. Don't show your screen!") : <><Avatar a=<Avatar a={d?.avatar} size="1.3em" /> size={34} /> {d?.name} {t('是拆弹员 · 准备好你的说明书', 'is the defuser · ready your manual')}</>}</div>
       <div className="text-2xl font-black text-amber-300">⏱ {secs(u.deadline)}</div>
     </div>)
   if (u.phase === 'result' || u.phase === 'over') return <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center"><motion.div initial={{ scale: 0.2 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }}><BombArt clock={clock(u.rem)} state={u.outcome === 'defused' ? 'defused' : 'run'} size={200} /></motion.div><div className="cute text-3xl" style={{ color: u.outcome === 'defused' ? '#86efac' : '#fca5a5' }}>{u.outcome === 'defused' ? t('拆除成功！', 'DEFUSED!') : t('炸弹爆炸了…', 'BOOM!')}</div><div className="opacity-80">{t('成功', 'Defused')} {u.defused}/{u.history.length}</div></div>
@@ -82,7 +82,7 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       {head}
-      <div className="text-center text-sm flex items-center justify-center gap-2"><Avatar a={d?.avatar} size={28} /> {d?.name} · {t('当前模块', 'Now')}：<b className="text-amber-300">{stageType ? E.SEC_NAME[stageType] : '?'}</b></div>
+      <div className="text-center text-sm flex items-center justify-center gap-2"><Avatar a=<Avatar a={d?.avatar} size="1.3em" /> size={28} /> {d?.name} · {t('当前模块', 'Now')}：<b className="text-amber-300">{stageType ? E.SEC_NAME[stageType] : '?'}</b></div>
       <div className="rounded-xl text-[#3b2a14] p-3 flex flex-col gap-2 relative" style={{ background: 'linear-gradient(#fdf6e3,#f3e7c3)', border: '3px solid #2b1450', boxShadow: '0 6px 0 rgba(0,0,0,.3)', paddingLeft: 28 }}>
         <div className="absolute left-2 top-3 bottom-3 flex flex-col justify-around">{Array.from({ length: 6 }).map((_, i) => <span key={i} className="block w-3 h-3 rounded-full" style={{ background: '#2b1450' }} />)}</div>
         <div className="text-center font-black text-sm opacity-70">{t('📖 你独有的说明书页 · 念给大家听', '📖 YOUR page of the manual · read it out')}</div>
@@ -119,7 +119,7 @@ export function TV({ v, t, name }) {
   return (
     <div key={shakeKey} className={`absolute inset-0 ${shakeKey ? 'shake' : ''}`}>
       {urgent && <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at center, transparent 45%, rgba(255,30,30,.55))', animation: 'bm-vig .7s ease-in-out infinite' }} />}
-      <div className="absolute cute text-3xl flex items-center gap-2" style={{ left: 40, top: 62 }}>💣 {t('第', 'Round ')}{u.round + 1}/{u.rounds} · {t('拆弹员', 'Defuser')} <Avatar a={by[u.defuser]?.avatar} size={44} />{u.defuser && name(u.defuser)}</div>
+      <div className="absolute cute text-3xl flex items-center gap-2" style={{ left: 40, top: 62 }}>💣 {t('第', 'Round ')}{u.round + 1}/{u.rounds} · {t('拆弹员', 'Defuser')} <Avatar a=<Avatar a={by[u.defuser]?.avatar} size="1.3em" /> size={44} />{u.defuser && name(u.defuser)}</div>
       <div className="absolute" style={{ left: 40, top: 100, width: 860, height: 440 }}>
         <Boundary fallback={<div className="h-full flex items-center justify-center"><BombArt clock={clock(u.rem)} state={state === 'boom' ? 'run' : state} size={420} /></div>}>
           <Suspense fallback={null}>{Bomb3D && <Bomb3D clock={clock(u.rem)} frac={u.rem / (u.secTotal || 150000)} speed={u.speed} strikes={u.strikes} state={state} />}</Suspense>
@@ -137,7 +137,7 @@ export function TV({ v, t, name }) {
       <div className="absolute rounded-[2rem] p-4 overflow-hidden" style={{ left: 930, top: 64, width: 335, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>
         <div className="cute text-2xl mb-2">💣 {t('战绩', 'Record')}</div>
         <div className="text-xl mb-3">{t('拆除', 'Defused')} <b className="text-emerald-300">{u.defused}</b> / {u.rounds}</div>
-        {u.history.map((h, i) => <div key={i} className="text-lg flex items-center gap-1">{h.outcome === 'defused' ? '✅' : '💥'} <Avatar a={by[h.defuser]?.avatar} size={26} />{name(h.defuser)} {h.outcome === 'defused' && <span className="opacity-70 text-sm">({h.left}s)</span>}</div>)}
+        {u.history.map((h, i) => <div key={i} className="text-lg flex items-center gap-1">{h.outcome === 'defused' ? '✅' : '💥'} <Avatar a=<Avatar a={by[h.defuser]?.avatar} size="1.3em" /> size={26} />{name(h.defuser)} {h.outcome === 'defused' && <span className="opacity-70 text-sm">({h.left}s)</span>}</div>)}
         <div className="mt-4 text-sm opacity-80 leading-relaxed">{t('规则：专家各有不同的说明书页，必须互相沟通。出错会加速倒计时！', 'Each expert has a different manual page. Mistakes speed up the clock!')}</div>
       </div>
       <CutIn show={!!ci} text={ci?.text} sub={ci?.sub} from={ci?.from} to={ci?.to} />

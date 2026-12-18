@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
 
 export const id = 'wavelength', icon = '🎯', zh = '心有灵犀', en = 'Wavelength', min = 3, max = 10
@@ -63,7 +64,7 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <div className="flex items-center"><div className="cute text-xl">{t('第', 'Round ')}{u.round + 1}/{u.rounds}{t('回合', '')}</div><div className="ml-auto font-black text-amber-300">⏱ {left}s</div></div>
-      <div className="text-center opacity-90">🔮 {t('灵感者', 'Psychic')}：{byId[u.psychic]?.avatar} {byId[u.psychic]?.name}</div>
+      <div className="text-center opacity-90">🔮 {t('灵感者', 'Psychic')}：<Avatar a={byId[u.psychic]?.avatar} size="1.3em" /> {byId[u.psychic]?.name}</div>
       {u.phase === 'guess' && m.psychic && (
         <>
           <Dial spectrum={u.spectrum} target={m.target} className="w-full" />
@@ -87,7 +88,7 @@ export function Phone({ pub, me, send, t }) {
       )}
       <div className="mt-2 rounded-2xl bg-white/10 p-2">
         <div className="font-bold text-sm mb-1">🏆 {t('积分', 'Scores')}</div>
-        {[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((id) => <div key={id} className="flex text-sm"><span>{byId[id]?.avatar} {byId[id]?.name}</span><span className="ml-auto font-black">{u.scores[id]}</span></div>)}
+        {[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((id) => <div key={id} className="flex text-sm"><span><Avatar a={byId[id]?.avatar} size="1.3em" /> {byId[id]?.name}</span><span className="ml-auto font-black">{u.scores[id]}</span></div>)}
       </div>
     </div>
   )
@@ -102,7 +103,7 @@ export function TV({ v, t, name }) {
   const needles = revealed ? Object.entries(u.last.results).filter(([, r]) => r.value != null).map(([id, r]) => ({ v: r.value, c: COL[u.order.indexOf(id) % COL.length], label: (byId[id]?.name || '?').slice(0, 1) })) : []
   return (
     <>
-      <div className="absolute cute text-4xl" style={{ left: 40, top: 70 }}>🎯 {t('第', 'Round ')}{u.round + 1}/{u.rounds}{t('回合', '')} · 🔮 {byId[u.psychic]?.avatar} {name(u.psychic)}</div>
+      <div className="absolute cute text-4xl" style={{ left: 40, top: 70 }}>🎯 {t('第', 'Round ')}{u.round + 1}/{u.rounds}{t('回合', '')} · 🔮 <Avatar a={byId[u.psychic]?.avatar} size="1.3em" /> {name(u.psychic)}</div>
       <div className="absolute cute text-4xl text-amber-300" style={{ left: 600, top: 70 }}>{u.phase === 'guess' ? `⏱ ${left}s` : ''}</div>
       <div className="absolute" style={{ left: 30, top: 130, width: 860 }}>
         <Dial spectrum={u.spectrum} target={revealed ? u.last.target : null} needles={needles} className="w-full" big />
@@ -115,7 +116,7 @@ export function TV({ v, t, name }) {
         {[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((id, i) => (
           <div key={id} className={`flex items-center gap-2 rounded-2xl px-2 py-1.5 mb-1 ${id === u.psychic ? 'bg-amber-300/20' : ''}`}>
             <span className="w-4 h-4 rounded-full" style={{ background: COL[u.order.indexOf(id) % COL.length] }} />
-            <span className="text-2xl">{byId[id]?.avatar}</span><span className="font-extrabold truncate flex-1">{byId[id]?.name}{id === u.psychic && ' 🔮'}</span>
+            <span className="text-2xl"><Avatar a={byId[id]?.avatar} size="1.3em" /></span><span className="font-extrabold truncate flex-1">{byId[id]?.name}{id === u.psychic && ' 🔮'}</span>
             {revealed && u.last.results[id] && <span className="text-emerald-300 font-black">+{u.last.results[id].pts}</span>}
             {u.phase === 'guess' && u.locked.includes(id) && <span>🔒</span>}
             <span className="font-black text-xl w-8 text-right">{u.scores[id]}</span>

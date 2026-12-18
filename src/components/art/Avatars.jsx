@@ -50,7 +50,7 @@ export const charSrc = (a) => `${import.meta.env?.BASE_URL || './'}assets/char-$
 
 export function Avatar({ a, size = 48, className = '', style }) {
   const u = 'av' + useId().replace(/[^a-z0-9]/gi, '')
-  if (SPR[a]) return <img src={charSrc(a)} alt={a} draggable={false} className={className} style={{ width: size, height: size, maxWidth: 'none', objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 3px 2px rgba(20,40,20,.3))', ...style }} />
+  if (SPR[a]) return <img src={charSrc(a)} alt={a} draggable={false} className={className} style={{ width: size, height: size, maxWidth: 'none', display: 'inline-block', verticalAlign: 'middle', objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 3px 2px rgba(20,40,20,.3))', ...style }} />
   const Art = M[a]
   if (!Art) return <span className={className} style={{ fontSize: size * 0.8, lineHeight: 1, display: 'inline-block', width: size, textAlign: 'center', ...style }}>{a}</span>
   return <svg viewBox="-4 -6 108 108" width={size} height={size} className={className} style={{ display: 'inline-block', flexShrink: 0, overflow: 'visible', filter: 'drop-shadow(0 3px 2px rgba(6,30,34,.35))', ...style }}><Art u={u} /></svg>

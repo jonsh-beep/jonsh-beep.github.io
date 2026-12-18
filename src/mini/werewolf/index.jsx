@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
 import { secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
 
@@ -66,20 +67,20 @@ export function TV({ v, t, name }) {
     <div className="absolute cute text-4xl" style={{ left: 40, top: 66 }}>{night ? '🌙' : '☀️'} {t('第', 'Day ')}{u.round}{t('天', '')} · {{ night: t('夜晚', 'Night'), day: t('讨论', 'Discuss'), vote: t('投票', 'Vote'), result: t('结果', 'Result'), over: t('结束', 'Over') }[u.phase]}</div>
     <div className="absolute cute text-4xl text-amber-300" style={{ left: 700, top: 66 }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
     <div className="absolute grid grid-cols-4 gap-4" style={{ left: 40, width: 860, top: 160 }}>
-      {u.order.map((id) => <div key={id} className={`rounded-3xl py-3 text-center border-4 ${u.alive[id] ? 'border-white/30 bg-white/10' : 'border-transparent bg-black/30 opacity-50'}`}><div className="text-5xl">{u.alive[id] ? by[id]?.avatar : '💀'}</div><div className="font-extrabold truncate px-1">{by[id]?.name}</div>{u.roles && <div className="text-2xl">{EM[u.roles[id]]}</div>}</div>)}
+      {u.order.map((id) => <div key={id} className={`rounded-3xl py-3 text-center border-4 ${u.alive[id] ? 'border-white/30 bg-white/10' : 'border-transparent bg-black/30 opacity-50'}`}><div className="text-5xl">{u.alive[id] ? <Avatar a={by[id]?.avatar} size={64} /> : '💀'}</div><div className="font-extrabold truncate px-1">{by[id]?.name}</div>{u.roles && <div className="text-2xl">{EM[u.roles[id]]}</div>}</div>)}
     </div>
     <div className="absolute text-center cute" style={{ left: 40, width: 860, top: 540 }}>
       {night && <div className="text-4xl">🌙 {t('天黑请闭眼…', 'Night falls – eyes closed…')}<div className="text-xl opacity-70 mt-2">{t('所有人保持安静，用手机行动', 'Stay quiet, act on your phones')}</div></div>}
       {u.phase === 'day' && <div className="text-4xl pop">☀️ {u.deaths.length ? <>{t('昨晚死亡', 'Died last night')}：<span className="text-rose-300">{u.deaths.map((d) => name(d)).join('、')}</span> 💀</> : t('平安夜 🕊️', 'A peaceful night 🕊️')}<div className="text-xl opacity-70 mt-2">{t('请当面讨论，谁是狼人？', 'Discuss! Who is the wolf?')}</div></div>}
       {u.phase === 'vote' && <div className="text-4xl">🗳️ {u.votedCount}/{u.order.filter((i) => u.alive[i]).length} {t('已投票', 'voted')}</div>}
-      {u.phase === 'result' && <div className="text-4xl pop">{u.eliminated ? <>{by[u.eliminated.pid]?.avatar}{name(u.eliminated.pid)} {t('被放逐！身份', 'banished – ')}{EM[u.eliminated.role]}</> : t('平票，无人出局', 'Tie – nobody out')}</div>}
+      {u.phase === 'result' && <div className="text-4xl pop">{u.eliminated ? <><Avatar a={by[u.eliminated.pid]?.avatar} size="1.3em" />{name(u.eliminated.pid)} {t('被放逐！身份', 'banished – ')}{EM[u.eliminated.role]}</> : t('平票，无人出局', 'Tie – nobody out')}</div>}
       {u.phase === 'over' && <div className="text-6xl pop text-amber-300">{u.winner === 'good' ? t('🎉 好人获胜！', '🎉 Good wins!') : t('🐺 狼人获胜！', '🐺 Wolves win!')}</div>}
     </div>
     <TVPanel>
       <div className="cute text-2xl mb-2">🐺 {t('本局配置', 'Setup')}</div>
       <div className="text-lg opacity-90">{u.counts.n}{t('人', ' players')} · 🐺×{u.counts.wolves} 🔮×1 {u.hasGuard ? '🛡️×1 ' : ''}🧑‍🌾×{u.counts.n - u.counts.wolves - 1 - (u.hasGuard ? 1 : 0)}</div>
       <div className="mt-3 text-lg">{t('存活', 'Alive')}：{u.order.filter((i) => u.alive[i]).length}/{u.counts.n}</div>
-      {u.votes && <div className="mt-3 text-sm opacity-90">{Object.entries(u.votes).map(([a, b]) => <div key={a}>{by[a]?.avatar}{by[a]?.name} → {b === 'skip' ? '—' : by[b]?.name}</div>)}</div>}
+      {u.votes && <div className="mt-3 text-sm opacity-90">{Object.entries(u.votes).map(([a, b]) => <div key={a}><Avatar a={by[a]?.avatar} size="1.3em" />{by[a]?.name} → {b === 'skip' ? '—' : by[b]?.name}</div>)}</div>}
     </TVPanel>
   </>
 }

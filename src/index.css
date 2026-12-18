@@ -29,7 +29,7 @@ body {
   background-attachment: fixed;
 }
 h1, h2, h3, .cute { font-family: "ZCOOL KuaiLe", "Nunito", ui-rounded, "PingFang SC", sans-serif; font-weight: 400; letter-spacing: .02em; }
-.bg-white\/10 { background: rgba(255,255,255,.16) !important; border: 2px solid rgba(255,255,255,.18); border-radius: 1.25rem; }
+
 
 .felt {
   background: radial-gradient(ellipse at center, #4fb98c 0%, #2f8f6c 55%, #1f6e56 100%);
@@ -41,7 +41,7 @@ h1, h2, h3, .cute { font-family: "ZCOOL KuaiLe", "Nunito", ui-rounded, "PingFang
   border-bottom: 5px solid rgba(0,0,0,.22);
 }
 .btn:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
-.btn.bg-white\/15, .btn.bg-white\/20 { color: #fff; }
+
 
 @keyframes pop { 0% { transform: scale(.5) rotate(-6deg); opacity: 0 } 70% { transform: scale(1.08) rotate(2deg) } 100% { transform: scale(1); opacity: 1 } }
 .pop { animation: pop .35s ease-out; }
@@ -152,3 +152,23 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .pad-btn small { font-size: 12px; font-weight: 900; }
 .pad-portal { margin: 8px 12px 0; padding: 6px 10px; background: #fff1b8; border: 3px solid #24292e; border-radius: 14px; }
 .pad-game { flex-shrink: 0; padding: 5px 10px; border-radius: 999px; border: 2px solid #24292e; background: #52b788; color: #fff; font-weight: 900; font-size: 13px; white-space: nowrap; }
+
+/* ===== Parchment theme layer: every card / panel in every game becomes cream paper with ink outline ===== */
+.bg-white\/10, .bg-white\/15, .bg-white\/20, .tvpanel, [style*="rgba(255,255,255,.16)"] { background: rgba(250,246,236,.95) !important; border: 3px solid #24292e !important; border-radius: 1.25rem; color: #24292e; box-shadow: 0 4px 0 rgba(36,41,46,.32); }
+.tvpanel { border-radius: 2rem; }
+:is(.bg-white\/10, .bg-white\/15, .bg-white\/20, .tvpanel, [style*="rgba(255,255,255,.16)"]) .text-white { color: #24292e; }
+:is(.bg-white\/10, .bg-white\/15, .bg-white\/20, .tvpanel, [style*="rgba(255,255,255,.16)"]) :is(.text-amber-200, .text-amber-300, .text-amber-400, .text-yellow-200, .text-yellow-300) { color: #a8620f; text-shadow: none; }
+:is(.bg-white\/10, .bg-white\/15, .bg-white\/20, .tvpanel, [style*="rgba(255,255,255,.16)"]) :is(.text-emerald-200, .text-emerald-300, .text-emerald-400, .text-green-300) { color: #2b8a5a; }
+:is(.bg-white\/10, .bg-white\/15, .bg-white\/20, .tvpanel, [style*="rgba(255,255,255,.16)"]) :is(.text-rose-200, .text-rose-300, .text-rose-400, .text-red-300, .text-red-400, .text-pink-300) { color: #c8473a; }
+:is(.bg-white\/10, .bg-white\/15, .bg-white\/20, .tvpanel, [style*="rgba(255,255,255,.16)"]) :is(.text-sky-200, .text-sky-300, .text-cyan-300, .text-blue-300) { color: #2a7c96; }
+:is(.bg-white\/10, .bg-white\/15, .bg-white\/20, .tvpanel, [style*="rgba(255,255,255,.16)"]) :is(.text-purple-300, .text-violet-300, .text-indigo-200, .text-indigo-300, .text-fuchsia-300) { color: #6c5fb0; }
+:is(.bg-white\/10, .bg-white\/15, .bg-white\/20, .tvpanel, [style*="rgba(255,255,255,.16)"]) :is(.text-slate-200, .text-slate-300, .text-gray-300) { color: #4a5a5a; }
+/* dark surfaces nested inside paper keep light text */
+:is(.bg-white\/10, .bg-white\/15, .bg-white\/20, .tvpanel, [style*="rgba(255,255,255,.16)"]) :is([class*="bg-black"], [class*="bg-slate-8"], [class*="bg-slate-9"], [class*="bg-indigo-9"], [class*="bg-purple-9"], .keep-light) { color: #fff; }
+:is(.bg-white\/10, .bg-white\/15, .bg-white\/20, .tvpanel, [style*="rgba(255,255,255,.16)"]) :is([class*="bg-black"], [class*="bg-slate-8"], [class*="bg-slate-9"], .keep-light) .text-white { color: #fff; }
+.bg-white\/10 .bg-white\/10, .bg-white\/10 .bg-white\/15 { background: #efe6cf !important; box-shadow: none; border-width: 2px !important; }
+.btn { border: 3px solid #24292e; border-bottom-width: 6px; }
+.phone-theme { position: relative; }
+.phone-theme > .pt-content { position: relative; z-index: 1; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+.btn:is(.bg-sky-500, .bg-sky-600, .bg-slate-500, .bg-slate-600, .bg-fuchsia-500, .bg-blue-500, .bg-purple-600, .bg-indigo-600, .bg-rose-600, .bg-red-600, .bg-violet-600), [class*="bg-slate-5"], [class*="bg-slate-6"] { color: #fff; }

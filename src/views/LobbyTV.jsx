@@ -79,7 +79,7 @@ export function LobbyTV({ v, t, url, header, host }) {
         return (
           <div key={p.id} ref={(el) => { if (el) nodes.current[p.id] = { root: el, sprite: el.querySelector('.wk-sprite'), shadow: el.querySelector('.wk-shadow') } }} className="walker" style={{ opacity: p.connected ? 1 : 0.4 }}>
             <div className="wk-shadow" />
-            <div className="wk-sprite"><Avatar a={p.avatar} size={66} /></div>
+            <div className="wk-sprite"><Avatar a=<Avatar a={p.avatar} size="1.3em" /> size={66} /></div>
             <div className="wk-name">{p.id === v.hostId && '👑 '}{p.name}</div>
             {b && <div className="wk-bubble" key={b.n}>{BUB[b.k]}</div>}
           </div>)
@@ -111,7 +111,7 @@ export function RulesTV({ v, t, header }) {
         <div className="neon-card flex-1 p-7 overflow-hidden"><div className="mb-4"><span className="ribbon"><span className="cute text-4xl">📖 {t('游戏规则', 'How to Play')}</span></span></div><GameRules game={v.game} big /></div>
         <div className="neon-card w-80 p-5 flex flex-col gap-3">
           <div className="cute text-3xl">{t('准备状态', 'Ready?')} <span className="text-amber-300">{v.ready.length}/{list.length}</span></div>
-          {list.map((p) => { const r = v.ready.includes(p.id); return <div key={p.id} className="flex items-center gap-3"><Avatar a={p.avatar} size={52} /><span className="cute text-2xl truncate flex-1">{p.name}</span>{r ? <span key="y" className="join-pop text-4xl">✅</span> : <span className="opacity-60 text-3xl pulse-dots">⏳</span>}</div> })}
+          {list.map((p) => { const r = v.ready.includes(p.id); return <div key={p.id} className="flex items-center gap-3"><Avatar a=<Avatar a={p.avatar} size="1.3em" /> size={52} /><span className="cute text-2xl truncate flex-1">{p.name}</span>{r ? <span key="y" className="join-pop text-4xl">✅</span> : <span className="opacity-60 text-3xl pulse-dots">⏳</span>}</div> })}
           <div className="mt-auto text-center opacity-80">{t('全员准备后，房主点「开始游戏」', 'Host taps Start once everyone is ready')}</div>
         </div>
       </div>

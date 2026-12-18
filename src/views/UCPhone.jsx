@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Avatar } from '../components/art/Avatars'
 import { LangToggle, RulesOverlay } from '../components'
 import { useT } from '../i18n'
 import { allGames } from '../mini/registry'
@@ -25,7 +26,7 @@ export function UCLobby({ pub, me, send }) {
   const [ca, setCa] = useState(''), [cb, setCb] = useState('')
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
-      <div className="flex justify-between items-center"><div className="text-xl font-black">{mine?.avatar} {mine?.name} {me.isHost && '👑'}</div><LangToggle /></div>
+      <div className="flex justify-between items-center"><div className="text-xl font-black"><Avatar a={mine?.avatar} size="1.3em" /> {mine?.name} {me.isHost && '👑'}</div><LangToggle /></div>
       <GamePicker pub={pub} me={me} send={send} />
       <div className="rounded-3xl bg-white/10 p-4 text-center">
         <div className="text-5xl">🕵️</div>
@@ -52,7 +53,7 @@ export function UCLobby({ pub, me, send }) {
                 <button onClick={() => confirm(t('重置词库记录？', 'Reset word history?')) && send({ type: 'hostUcReset' })} className="ml-auto px-3 py-1 rounded-lg bg-rose-600 text-[#35165f] font-black text-sm">{t('重置词库记录', 'Reset History')}</button></div>
               <div className="font-bold mt-1">{t('踢出玩家', 'Kick players')}</div>
               {pub.players.filter((p) => p.id !== me.pid).map((p) => (
-                <div key={p.id} className="flex items-center gap-2"><span>{p.avatar} {p.name} {!p.connected && '📴'}</span><button disabled={!p.connected} onClick={() => send({ type: 'hostTransfer', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-amber-400 text-[#35165f] font-black text-sm disabled:opacity-40">{t('设为房主', 'Make host')}</button><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="px-3 py-1 rounded-lg bg-rose-600 text-[#35165f] font-black text-sm">{t('踢出', 'Kick')}</button></div>
+                <div key={p.id} className="flex items-center gap-2"><span><Avatar a={p.avatar} size="1.3em" /> {p.name} {!p.connected && '📴'}</span><button disabled={!p.connected} onClick={() => send({ type: 'hostTransfer', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-amber-400 text-[#35165f] font-black text-sm disabled:opacity-40">{t('设为房主', 'Make host')}</button><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="px-3 py-1 rounded-lg bg-rose-600 text-[#35165f] font-black text-sm">{t('踢出', 'Kick')}</button></div>
               ))}
               <button disabled={!pub.canStart} onClick={() => send({ type: 'hostRules' })} className="btn bg-emerald-500">{t('下一步：规则', 'Next: Rules')}</button>
               {!pub.canStart && <div className="text-sm opacity-70">{t('至少 3 人，且平民人数必须多于卧底方', 'Need 3+ players, civilians must outnumber the undercover side')}</div>}
@@ -91,7 +92,7 @@ export function UCGame({ pub, me, send }) {
       <button onClick={() => setRules(true)} className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/15 font-black z-10">?</button>
       {rules && <RulesOverlay game="undercover" onClose={() => setRules(false)} />}
       <div className="flex items-center gap-2">
-        <span className="text-4xl bob">{byId[me.pid]?.avatar}</span>
+        <span className="text-4xl bob"><Avatar a={byId[me.pid]?.avatar} size="1.3em" /></span>
         <div><div className="font-bold">{byId[me.pid]?.name} {!mine.alive && '👻'}</div><div className="text-sm opacity-80">{t('第', 'Round ')}{u.round}{t('轮', '')}</div></div>
       </div>
 

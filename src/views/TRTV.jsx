@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Avatar } from '../components/art/Avatars'
 import MapView from '../territory/MapView'
 import { ZONES, COLORS, BONUS_INFO } from '../territory/map'
 import { REVEAL_STEP_MS } from '../territory/engine'
@@ -74,7 +75,7 @@ export default function TRTV({ v, t, name }) {
         {rank.map((r, i) => (
           <div key={r.pid} className="flex items-center gap-2 border-t border-white/15 py-1.5 text-lg">
             <span className="w-4 h-4 rounded-full flex-none" style={{ background: colorOf(r.pid) }} />
-            <span className="text-2xl">{i === 0 && r.score > 0 ? '👑' : avatarOf(r.pid)}</span>
+            <span className="text-2xl">{i === 0 && r.score > 0 ? '👑' : <Avatar a={avatarOf(r.pid)} size="1.3em" />}</span>
             <span className="truncate font-extrabold flex-1">{name(r.pid)}</span>
             <span className="opacity-70 text-sm">{r.zones}{t('块', ' z')}</span>
             <span className="font-black text-amber-200 w-9 text-right">{r.score}</span>

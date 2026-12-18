@@ -1,4 +1,5 @@
 import { shuffle } from '../../poker/engine'
+import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, Scores, TVPanel, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'quicktap', icon = '⚡', zh = '抢答反应', en = 'Quick Tap', min = 2, max = 12
@@ -100,7 +101,7 @@ export function TV({ v, t, name }) {
       {c.items.map((x, i) => <div key={i} className={`rounded-2xl text-center py-2 cute ${c.cols === 5 ? 'text-5xl' : 'text-5xl'} border-4 ${u.last && i === u.last.answer ? 'bg-emerald-400/50 border-emerald-300 pop' : 'bg-white/15 border-white/20'}`}>{x}</div>)}
     </div>}
     {u.phase === 'play' && <div className="absolute text-center cute text-3xl opacity-80" style={{ left: 40, width: 860, top: 660 }}>🙋 {u.answered.length}/{u.order.length}</div>}
-    {u.phase === 'reveal' && u.last && <div className="absolute text-center cute text-2xl" style={{ left: 40, width: 860, top: 640 }}>{u.last.order.map((o, k) => <span key={o.pid} className="mx-2">{['🥇', '🥈', '🥉'][k] || '✔'}{by[o.pid]?.avatar}{name(o.pid)} {(o.ms / 1000).toFixed(1)}s</span>)}</div>}
+    {u.phase === 'reveal' && u.last && <div className="absolute text-center cute text-2xl" style={{ left: 40, width: 860, top: 640 }}>{u.last.order.map((o, k) => <span key={o.pid} className="mx-2">{['🥇', '🥈', '🥉'][k] || '✔'}<Avatar a={by[o.pid]?.avatar} size="1.3em" />{name(o.pid)} {(o.ms / 1000).toFixed(1)}s</span>)}</div>}
     {u.phase === 'over' && <div className="absolute cute text-5xl text-amber-300 text-center pop" style={{ left: 40, width: 860, top: 300 }}>🎉 {t('游戏结束', 'Game over')}</div>}
     <TVPanel><Scores tv order={u.order} scores={u.scores} players={v.players} gain={u.last?.gain} /></TVPanel>
   </>

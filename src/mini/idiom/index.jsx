@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
 import { IDIOMS } from '../../data/idioms'
 import { secs, byIdOf, Scores, TVPanel, Spectator, RulesBox, R } from '../ui'
@@ -70,7 +71,7 @@ export function Phone({ pub, me, send, t, err }) {
         <div className="cute text-xl text-amber-300 pop">✏️ {t('轮到你！', 'Your turn!')}</div>
         <input autoFocus value={text} onChange={(e) => setText(e.target.value)} maxLength={4} placeholder={`${u.need}…`} className="rounded-2xl bg-white/15 px-4 py-4 text-3xl text-center tracking-widest" />
         <button disabled={text.length !== 4} onClick={() => { send({ a: 'say', text }); setText('') }} className="btn bg-emerald-500">{t('接！', 'Go!')}</button>
-      </> : <div className="text-center opacity-80 py-3">{t('轮到', 'Now:')} {by[u.turn]?.avatar} {by[u.turn]?.name}…</div>)}
+      </> : <div className="text-center opacity-80 py-3">{t('轮到', 'Now:')} <Avatar a={by[u.turn]?.avatar} size="1.3em" /> {by[u.turn]?.name}…</div>)}
       {u.note && <div className="text-center text-rose-300 text-sm">{by[u.note.p]?.name} {u.note.why === 'timeout' ? t('超时 −❤️', 'timed out −❤️') : t('被跳过 −❤️', 'skipped −❤️')}</div>}
       {u.phase === 'over' && <div className="rounded-2xl bg-amber-400/20 border-4 border-amber-400 p-3 text-center cute text-2xl pop">🏆 {u.winner ? by[u.winner]?.name : '—'}</div>}
       <Scores order={u.order} scores={u.scores} players={pub.players} />
@@ -83,15 +84,15 @@ export function TV({ v, t, name }) {
     <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>🀄 {t('已接', 'Chain')} {u.total}</div>
     <div className="absolute cute text-4xl text-amber-300" style={{ left: 700, top: 66 }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
     <div className="absolute flex flex-col gap-2 items-center" style={{ left: 40, width: 860, top: 130 }}>
-      {u.chain.slice(0, -1).map((c, i) => <div key={i} className="cute text-3xl opacity-60">{c.w} {c.by && <span className="text-xl">{by[c.by]?.avatar}{!c.ok && '❓'}</span>}</div>)}
+      {u.chain.slice(0, -1).map((c, i) => <div key={i} className="cute text-3xl opacity-60">{c.w} {c.by && <span className="text-xl"><Avatar a={by[c.by]?.avatar} size="1.3em" />{!c.ok && '❓'}</span>}</div>)}
       <div className="cute text-8xl pop mt-2">{u.chain[u.chain.length - 1].w}</div>
-      {u.phase === 'turn' && <div className="cute text-4xl mt-4">{by[u.turn]?.avatar} {name(u.turn)}：{t('请以', 'start with')} <span className="text-amber-300 text-7xl align-middle">「{u.need}」</span></div>}
+      {u.phase === 'turn' && <div className="cute text-4xl mt-4"><Avatar a={by[u.turn]?.avatar} size="1.3em" /> {name(u.turn)}：{t('请以', 'start with')} <span className="text-amber-300 text-7xl align-middle">「{u.need}」</span></div>}
       {u.note && <div className="text-2xl text-rose-300">{name(u.note.p)} {u.note.why === 'timeout' ? t('超时 💔', 'timed out 💔') : t('被跳过 💔', 'skipped 💔')}</div>}
       {u.phase === 'over' && <div className="cute text-6xl text-amber-300 pop mt-6">🏆 {u.winner ? name(u.winner) : '—'}</div>}
     </div>
     <TVPanel>
       <div className="cute text-2xl mb-2">❤️ {t('生命 / 积分', 'Lives / score')}</div>
-      {u.order.map((id) => <div key={id} className={`flex items-center gap-2 rounded-2xl px-2 py-1.5 mb-1 ${u.turn === id ? 'bg-amber-300/25' : ''} ${u.lives[id] <= 0 ? 'opacity-40' : ''}`}><span className="text-2xl">{by[id]?.avatar}</span><span className="font-extrabold truncate flex-1">{by[id]?.name}</span><span>{u.lives[id] > 0 ? '❤️'.repeat(u.lives[id]) : '💀'}</span><span className="font-black w-8 text-right">{u.scores[id]}</span></div>)}
+      {u.order.map((id) => <div key={id} className={`flex items-center gap-2 rounded-2xl px-2 py-1.5 mb-1 ${u.turn === id ? 'bg-amber-300/25' : ''} ${u.lives[id] <= 0 ? 'opacity-40' : ''}`}><span className="text-2xl"><Avatar a={by[id]?.avatar} size="1.3em" /></span><span className="font-extrabold truncate flex-1">{by[id]?.name}</span><span>{u.lives[id] > 0 ? '❤️'.repeat(u.lives[id]) : '💀'}</span><span className="font-black w-8 text-right">{u.scores[id]}</span></div>)}
     </TVPanel>
   </>
 }

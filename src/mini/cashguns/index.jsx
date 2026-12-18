@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'cashguns', icon = '🔫', zh = '黑手党分赃', en = "Cash 'n Guns", min = 3, max = 8
@@ -82,7 +83,7 @@ export function Phone({ pub, me, send, t }) {
       <div className="text-center rounded-2xl bg-white/10 p-1">💰 {t('本轮赃款', 'Loot')} <b className="text-amber-300">{u.loot}</b></div>
       {u.phase === 'load' && (m.aim ? <div className="text-center cute text-xl mt-4">✅ {t('已装弹，瞄准', 'Loaded, aiming at')} {by[m.aim.to]?.name} {m.aim.real ? '🔴' : '⚪'}<div className="text-sm opacity-70">{t('等待其他人…', 'Waiting for others…')}</div></div> : <>
         <div className="font-bold">{t('选目标', 'Pick a target')}</div>
-        <div className="grid grid-cols-2 gap-2">{u.alive.filter((p) => p !== me.pid).map((p) => <button key={p} onClick={() => setTgt(p)} className={`rounded-2xl py-2 font-black border-4 ${tgt === p ? 'bg-amber-400 text-[#35165f] border-white' : 'bg-white/15 border-transparent'}`}><div className="text-3xl">{by[p]?.avatar}</div><div className="text-sm truncate">{by[p]?.name}</div></button>)}</div>
+        <div className="grid grid-cols-2 gap-2">{u.alive.filter((p) => p !== me.pid).map((p) => <button key={p} onClick={() => setTgt(p)} className={`rounded-2xl py-2 font-black border-4 ${tgt === p ? 'bg-amber-400 text-[#35165f] border-white' : 'bg-white/15 border-transparent'}`}><div className="text-3xl"><Avatar a={by[p]?.avatar} size="1.3em" /></div><div className="text-sm truncate">{by[p]?.name}</div></button>)}</div>
         <div className="flex gap-2"><button disabled={!tgt} onClick={() => send({ a: 'aim', to: tgt, real: false })} className="btn flex-1 rounded-2xl py-3 bg-slate-500 font-black disabled:opacity-40">⚪ {t('空包弹', 'Blank')}</button><button disabled={!tgt || m.reals <= 0} onClick={() => send({ a: 'aim', to: tgt, real: true })} className="btn flex-1 rounded-2xl py-3 bg-rose-500 font-black disabled:opacity-40">🔴 {t('实弹', 'Real')} ×{m.reals}</button></div></>)}
       {u.phase === 'decide' && <>
         <div className="text-center">{u.alive.filter((p) => u.targets?.[p] === me.pid).length ? <span className="text-rose-300 font-black">🎯 {t('被瞄准：', 'Aimed at by: ')}{u.alive.filter((p) => u.targets[p] === me.pid).map((p) => by[p]?.name).join('、')}</span> : <span className="opacity-80">{t('没人瞄准你', 'Nobody aims at you')}</span>}</div>
@@ -106,9 +107,9 @@ export function TV({ v, t, name }) {
       <div className="absolute text-center" style={{ left: cx - 90, top: cy - 60, width: 180 }}><div className="text-6xl">💰💎🖼️</div><div className="cute text-4xl text-amber-300">{u.loot}</div>{u.phase === 'result' && u.res && <div className="text-lg">{u.res.winners.length ? t(`每人 +${u.res.share}`, `+${u.res.share} each`) : t('没人拿到！', 'Nobody!')}</div>}</div>
       {u.order.map((p) => { const dead = !u.alive.includes(p), ch = u.res?.choice[p]; return (
         <div key={p} className={`absolute text-center rounded-2xl px-2 py-1 border-4 ${dead ? 'opacity-40 border-white/10' : u.phase === 'load' && u.locked.includes(p) ? 'border-emerald-300 bg-emerald-400/20' : u.phase === 'decide' && u.chosen.includes(p) ? 'border-emerald-300 bg-emerald-400/20' : 'border-white/20 bg-black/25'}`} style={{ left: pos[p].x - 60, top: pos[p].y - 46, width: 120 }}>
-          <div className="text-4xl">{dead ? '💀' : by[p]?.avatar}</div><div className="font-black truncate text-sm">{name(p)}</div><div className="text-xs">{'❤️'.repeat(Math.max(0, 3 - u.wounds[p]))}{'🩸'.repeat(Math.min(3, u.wounds[p]))}</div><div className="text-sm font-black text-amber-300">💰{u.cash[p]}{ch === 'duck' && ' 🏳️'}{u.phase === 'result' && u.res.hits[p] ? ' 💥' : ''}</div>
+          <div className="text-4xl">{dead ? '💀' : <Avatar a={by[p]?.avatar} size={48} />}</div><div className="font-black truncate text-sm">{name(p)}</div><div className="text-xs">{'❤️'.repeat(Math.max(0, 3 - u.wounds[p]))}{'🩸'.repeat(Math.min(3, u.wounds[p]))}</div><div className="text-sm font-black text-amber-300">💰{u.cash[p]}{ch === 'duck' && ' 🏳️'}{u.phase === 'result' && u.res.hits[p] ? ' 💥' : ''}</div>
         </div>) })}
     </div>
-    <TVPanel><div className="cute text-2xl mb-2">🔫 {t('战况', 'Standings')}</div>{[...u.order].sort((a, b) => u.cash[b] - u.cash[a]).map((p) => <div key={p} className={`text-lg ${u.alive.includes(p) ? '' : 'opacity-40 line-through'}`}>{by[p]?.avatar}{name(p)} <b className="float-right">💰{u.cash[p]}</b></div>)}{u.phase === 'over' && <div className="cute text-3xl mt-3 text-amber-300">🏆 {by[u.winner]?.avatar}{name(u.winner)}</div>}</TVPanel>
+    <TVPanel><div className="cute text-2xl mb-2">🔫 {t('战况', 'Standings')}</div>{[...u.order].sort((a, b) => u.cash[b] - u.cash[a]).map((p) => <div key={p} className={`text-lg ${u.alive.includes(p) ? '' : 'opacity-40 line-through'}`}><Avatar a={by[p]?.avatar} size="1.3em" />{name(p)} <b className="float-right">💰{u.cash[p]}</b></div>)}{u.phase === 'over' && <div className="cute text-3xl mt-3 text-amber-300">🏆 <Avatar a={by[u.winner]?.avatar} size="1.3em" />{name(u.winner)}</div>}</TVPanel>
   </>
 }

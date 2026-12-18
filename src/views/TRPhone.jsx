@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Avatar } from '../components/art/Avatars'
 import MapView from '../territory/MapView'
 import { ZONES, COLORS, BONUS_INFO } from '../territory/map'
 import { TRAP_COST } from '../territory/engine'
@@ -12,7 +13,7 @@ export function TRLobby({ pub, me, send }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
-      <div className="flex justify-between items-center"><div className="text-xl font-black">{mine?.avatar} {mine?.name} {me.isHost && '👑'}</div><LangToggle /></div>
+      <div className="flex justify-between items-center"><div className="text-xl font-black"><Avatar a={mine?.avatar} size="1.3em" /> {mine?.name} {me.isHost && '👑'}</div><LangToggle /></div>
       <GamePicker pub={pub} me={me} send={send} />
       <div className="rounded-3xl bg-white/10 p-4 text-center">
         <div className="text-5xl">🗺️</div>
@@ -30,7 +31,7 @@ export function TRLobby({ pub, me, send }) {
               <div className="flex gap-2">{[6, 7, 8].map((n) => <button key={n} onClick={() => send({ type: 'hostTrSettings', rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${pub.trSettings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div>
               <div className="font-bold mt-1">{t('踢出玩家', 'Kick players')}</div>
               {pub.players.filter((p) => p.id !== me.pid).map((p) => (
-                <div key={p.id} className="flex items-center gap-2"><span>{p.avatar} {p.name} {!p.connected && '📴'}</span><button disabled={!p.connected} onClick={() => send({ type: 'hostTransfer', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-amber-400 text-[#35165f] font-black text-sm disabled:opacity-40">{t('设为房主', 'Make host')}</button><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="px-3 py-1 rounded-lg bg-rose-600 text-[#35165f] font-black text-sm">{t('踢出', 'Kick')}</button></div>
+                <div key={p.id} className="flex items-center gap-2"><span><Avatar a={p.avatar} size="1.3em" /> {p.name} {!p.connected && '📴'}</span><button disabled={!p.connected} onClick={() => send({ type: 'hostTransfer', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-amber-400 text-[#35165f] font-black text-sm disabled:opacity-40">{t('设为房主', 'Make host')}</button><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="px-3 py-1 rounded-lg bg-rose-600 text-[#35165f] font-black text-sm">{t('踢出', 'Kick')}</button></div>
               ))}
               <button disabled={!pub.canStart} onClick={() => send({ type: 'hostRules' })} className="btn bg-emerald-500">{t('下一步：规则', 'Next: Rules')}</button>
               {!pub.canStart && <div className="text-sm opacity-70">{t('需要 2–8 位玩家', 'Need 2–8 players')}</div>}
@@ -76,7 +77,7 @@ export function TRGame({ pub, me, send }) {
       <button onClick={() => setRules(true)} className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/15 font-black z-10">?</button>
       {rules && <RulesOverlay game="territory" onClose={() => setRules(false)} />}
       <div className="flex items-center gap-2 pr-10">
-        <span className="text-4xl bob">{byId[me.pid]?.avatar}</span>
+        <span className="text-4xl bob"><Avatar a={byId[me.pid]?.avatar} size="1.3em" /></span>
         <div className="flex-1"><div className="font-bold">{byId[me.pid]?.name}</div><div className="text-sm opacity-80">{t('第', 'Round ')}{u.round}/{u.rounds}{t('轮', '')} {u.phase === 'plan' && `· ⏱ ${secs}s`}</div></div>
         <div className="text-right"><div className="text-3xl font-black text-amber-300 leading-none">⚡{left}</div><div className="text-xs opacity-70">{t('本轮可用', 'available')} ({t('每轮+', '+')}{m.income})</div></div>
       </div>

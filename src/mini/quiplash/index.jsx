@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
 import { secs, byIdOf, Scores, TVPanel, Spectator, RulesBox, R } from '../ui'
 
@@ -112,13 +113,13 @@ export function TV({ v, t, name }) {
   return <>
     <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>🤣 {u.phase === 'write' ? t('写答案中…', 'Writing…') : `${t('对决', 'Duel')} ${u.m + 1}/${u.total}`} · {t('第', 'Round ')}{u.round}/{u.rounds}</div>
     <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.deadline && u.phase !== 'reveal' ? `⏱ ${secs(u.deadline)}s` : ''}</div>
-    {u.phase === 'write' && <div className="absolute flex flex-wrap gap-4 justify-center" style={{ left: 40, width: 860, top: 200 }}>{u.order.map((id) => <div key={id} className={`rounded-3xl px-4 py-3 text-center border-4 ${u.written.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><div className="text-5xl">{by[id]?.avatar}</div><div className="font-bold">{by[id]?.name}</div><div>{u.written.includes(id) ? '✍️✅' : '🤔'}</div></div>)}</div>}
+    {u.phase === 'write' && <div className="absolute flex flex-wrap gap-4 justify-center" style={{ left: 40, width: 860, top: 200 }}>{u.order.map((id) => <div key={id} className={`rounded-3xl px-4 py-3 text-center border-4 ${u.written.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><div className="text-5xl"><Avatar a={by[id]?.avatar} size="1.3em" /></div><div className="font-bold">{by[id]?.name}</div><div>{u.written.includes(id) ? '✍️✅' : '🤔'}</div></div>)}</div>}
     {mu && <div className="absolute cute text-4xl text-center leading-tight" style={{ left: 40, width: 860, top: 130 }}>{mu.prompt}</div>}
     {mu && <div className="absolute grid grid-cols-2 gap-6" style={{ left: 40, width: 860, top: 270 }}>
       {[['A', mu.A, mu.a, u.last?.ca], ['B', mu.B, mu.b, u.last?.cb]].map(([k, text, who, c]) => (
         <div key={k} className={`rounded-3xl p-5 border-4 min-h-[220px] pop ${u.phase === 'reveal' && c > (k === 'A' ? u.last.cb : u.last.ca) ? 'bg-amber-300/25 border-amber-300' : 'bg-white/15 border-white/30'}`}>
           <div className="cute text-3xl leading-snug">{text}</div>
-          {u.phase === 'reveal' && <div className="mt-4 text-xl">{by[who]?.avatar} {name(who)} · <b className="text-amber-300">{c} 🗳</b> {u.last.gain[who] >= 400 && <span className="text-emerald-300">🔥 +{u.last.gain[who]}</span>}<div className="text-sm opacity-80">{Object.entries(mu.votes).filter(([, x]) => x === who).map(([p]) => by[p]?.avatar).join('')}</div></div>}
+          {u.phase === 'reveal' && <div className="mt-4 text-xl"><Avatar a={by[who]?.avatar} size="1.3em" /> {name(who)} · <b className="text-amber-300">{c} 🗳</b> {u.last.gain[who] >= 400 && <span className="text-emerald-300">🔥 +{u.last.gain[who]}</span>}<div className="text-sm opacity-80">{Object.entries(mu.votes).filter(([, x]) => x === who).map(([p]) => by[p]?.avatar).join('')}</div></div>}
         </div>))}
     </div>}
     {u.phase === 'vote' && mu && <div className="absolute text-center cute text-3xl opacity-80" style={{ left: 40, width: 860, top: 560 }}>🗳️ {mu.voted.length}/{mu.voters.length} {t('已投票', 'voted')}</div>}

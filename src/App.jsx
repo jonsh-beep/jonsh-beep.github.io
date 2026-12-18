@@ -5,6 +5,7 @@ import { LangToggle } from './components'
 import { useT } from './i18n'
 import ParticleOverlay from './components/ui/ParticleOverlay'
 import ArtGallery from './views/ArtGallery'
+import GamePreview from './views/GamePreview'
 import { installAutoUnlock } from './utils/soundEngine'
 
 const parse = () => {
@@ -23,6 +24,7 @@ function View({ r, t }) {
   if (r.path === '/tv' || r.path === '/t') return <TV />
   if (r.path === '/play') return <Play room={r.room} />
   if (r.path === '/art') return <ArtGallery />
+  if (r.path === '/pv') return <GamePreview />
   return (
     <div className="h-full flex flex-col items-center justify-center gap-6 p-6 text-center">
       <div className="absolute top-3 right-3"><LangToggle /></div>

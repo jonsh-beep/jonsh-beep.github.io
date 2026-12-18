@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
 import { secs, byIdOf, Scores, TVPanel, Spectator, RulesBox, R } from '../ui'
 
@@ -92,11 +93,11 @@ export function TV({ v, t, name }) {
     <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>🔨 {u.round + 1}/{u.rounds}</div>
     <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.phase === 'bid' ? `⏱ ${secs(u.deadline)}s` : ''}</div>
     {u.item && <div className="absolute text-center" style={{ left: 40, width: 860, top: 120 }}><div className="text-[150px] leading-none bob">{u.item[0]}</div><div className="cute text-5xl mt-2">{u.item[1]}</div><div className="cute text-4xl mt-3">{t('估价', 'Estimate')} <span className="text-amber-300">{u.hint.lo} – {u.hint.hi}</span></div></div>}
-    {u.phase === 'bid' && <div className="absolute flex gap-3 justify-center flex-wrap" style={{ left: 40, width: 860, top: 540 }}>{u.order.map((id) => <div key={id} className={`rounded-2xl px-3 py-2 text-center border-4 ${u.bidded.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><span className="text-3xl">{by[id]?.avatar}</span> {u.bidded.includes(id) ? '🔨' : '🤔'}</div>)}</div>}
+    {u.phase === 'bid' && <div className="absolute flex gap-3 justify-center flex-wrap" style={{ left: 40, width: 860, top: 540 }}>{u.order.map((id) => <div key={id} className={`rounded-2xl px-3 py-2 text-center border-4 ${u.bidded.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><span className="text-3xl"><Avatar a={by[id]?.avatar} size="1.3em" /></span> {u.bidded.includes(id) ? '🔨' : '🤔'}</div>)}</div>}
     {last && <div className="absolute pop text-center" style={{ left: 40, width: 860, top: 500 }}>
       <div className="cute text-5xl">{t('真实价值', 'True value')} <span className="text-amber-300">{last.value}</span></div>
-      <div className="cute text-3xl mt-1">{last.winner ? <>🎉 {by[last.winner]?.avatar}{name(last.winner)} {t('以', 'paid')} {last.price} {t('拍得', '')} · <span className={last.value - last.price >= 0 ? 'text-emerald-300' : 'text-rose-300'}>{last.value - last.price >= 0 ? '+' : ''}{last.value - last.price}</span></> : last.tie ? t('平手，流拍！', 'Tie – no sale!') : t('无人出价', 'No bids')}</div>
-      <div className="text-lg opacity-80 mt-1">{Object.entries(last.bids).sort((a, b) => b[1] - a[1]).map(([p, b]) => `${by[p]?.avatar}${b}`).join('  ')}</div>
+      <div className="cute text-3xl mt-1">{last.winner ? <>🎉 <Avatar a={by[last.winner]?.avatar} size="1.3em" />{name(last.winner)} {t('以', 'paid')} {last.price} {t('拍得', '')} · <span className={last.value - last.price >= 0 ? 'text-emerald-300' : 'text-rose-300'}>{last.value - last.price >= 0 ? '+' : ''}{last.value - last.price}</span></> : last.tie ? t('平手，流拍！', 'Tie – no sale!') : t('无人出价', 'No bids')}</div>
+      <div className="text-lg opacity-80 mt-1">{Object.entries(last.bids).sort((a, b) => b[1] - a[1]).map(([p, b]) => `$<Avatar a={by[p]?.avatar} size="1.3em" />${b}`).join('  ')}</div>
     </div>}
     {u.phase === 'over' && <div className="absolute cute text-5xl text-amber-300 text-center pop" style={{ left: 40, width: 860, top: 80 }}>🎉 {t('拍卖结束', 'Auction over')}</div>}
     <TVPanel><Scores tv order={u.order} scores={u.scores} players={v.players} unit="" /></TVPanel>
