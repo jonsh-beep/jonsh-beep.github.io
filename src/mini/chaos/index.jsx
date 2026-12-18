@@ -54,29 +54,65 @@ export function Phone({ pub, me, send, t }) {
   )
 }
 
+const CSS = `
+@keyframes cc-fly { from { transform: translateX(0) rotate(0deg) } to { transform: translateX(-1400px) rotate(-360deg) } }
+@keyframes cc-star { from { transform: translateX(0) } to { transform: translateX(-1300px) } }
+@keyframes cc-hit { 0% { transform: translate(0,0) scale(1) } 100% { transform: translate(var(--dx), var(--dy)) scale(1.3) } }
+@keyframes cc-laser { 0% { opacity: 0; transform: scaleX(0) } 20% { opacity: 1 } 100% { opacity: 0; transform: scaleX(1) } }
+@keyframes cc-boom { 0% { transform: scale(.2); opacity: 1 } 100% { transform: scale(2.2); opacity: 0 } }
+@keyframes cc-bump { 0% { transform: translateY(0) rotate(0) } 30% { transform: translateY(-28px) rotate(-12deg) } 100% { transform: translateY(0) rotate(0) } }
+@keyframes cc-recoil { 0% { transform: translateX(0) } 25% { transform: translateX(-40px) rotate(14deg) } 100% { transform: translateX(0) rotate(0) } }
+`
+const METEORS = [[40, 1150, 9], [150, 1400, 12], [230, 1700, 15], [90, 2000, 11], [270, 2300, 14]] // top, start-left, seconds
+
 export function TV({ v, t, name }) {
   const u = v.mg
-  const [boom, setBoom] = useState(0)
+  const [fx, setFx] = useState([]) // transient effects
+  const [bump, setBump] = useState(0)
+  const [recoil, setRecoil] = useState(0)
   const prev = useRef({ hits: 0, oks: 0 })
+  const id = useRef(0)
+  const pct = Math.min(1, u.done / u.goal)
+  const shipX = 60 + pct * 820
+  const add = (e, ms) => { const k = ++id.current; setFx((f) => [...f, { ...e, k }]); setTimeout(() => setFx((f) => f.filter((x) => x.k !== k)), ms) }
   useEffect(() => {
     const play = (n) => import('../../sfx').then((m) => m.sfx[n]()).catch(() => {})
-    if (u.hits > prev.current.hits) { setBoom((b) => b + 1); play('boom') }
-    else if (u.oks > prev.current.oks) play('vote')
+    if (u.hits > prev.current.hits) { // a meteor slams into the ship
+      setRecoil((b) => b + 1); play('boom')
+      add({ t: 'hit', top: 60 + Math.random() * 200 }, 900)
+    } else if (u.oks > prev.current.oks) { // laser shoots a meteor, ship jumps forward
+      setBump((b) => b + 1); play('vote')
+      const top = 30 + Math.random() * 260, left = shipX + 260 + Math.random() * 260
+      add({ t: 'laser', top, left }, 900)
+    }
     prev.current = { hits: u.hits, oks: u.oks }
-  }, [u.hits, u.oks])
-  const pct = Math.min(100, (u.done / u.goal) * 100)
+  }, [u.hits, u.oks]) // eslint-disable-line
+  const over = u.phase === 'over'
   return <>
+    <style>{CSS}</style>
     <div className="absolute cute text-4xl" style={{ left: 40, top: 66 }}>🚀 {t('疯狂控制台', 'Chaos Control')}</div>
     <div className="absolute rounded-[2rem] overflow-hidden border-4 border-white/30" style={{ left: 40, top: 130, width: 1200, height: 360, background: 'linear-gradient(180deg,#0b0b3a,#241a63)' }}>
-      {Array.from({ length: 14 }).map((_, i) => <div key={i} className="absolute" style={{ left: (i * 83 + 20) % 1180, top: (i * 61) % 320, fontSize: 4 + (i % 3) * 2, opacity: 0.7 }}>✦</div>)}
-      <div key={boom} className={`absolute text-[140px] leading-none ${boom ? 'shake' : 'floaty'}`} style={{ left: 530, top: 110 }}>{u.phase === 'over' ? (u.winner ? '🌀' : '💥') : '🚀'}</div>
-      {[0, 1, 2].map((i) => <div key={i} className="absolute text-6xl" style={{ left: 120 + i * 440, top: 20 + (i % 2) * 220, animation: `floaty ${2 + i}s ease-in-out infinite` }}>☄️</div>)}
-      {boom > 0 && <div key={'b' + boom} className="absolute text-9xl pop" style={{ left: 560, top: 80, opacity: 0.8 }}>💥</div>}
+      {Array.from({ length: 22 }).map((_, i) => <div key={i} className="absolute" style={{ left: (i * 97) % 1250, top: (i * 53) % 340, fontSize: 5 + (i % 3) * 3, opacity: 0.6, animation: `cc-star ${6 + (i % 4) * 3}s linear infinite` }}>✦</div>)}
+      {!over && METEORS.map(([top, left, secs], i) => <div key={i} className="absolute text-6xl" style={{ top, left, animation: `cc-fly ${secs}s linear infinite`, animationDelay: -i * 3 + 's' }}>☄️</div>)}
+      <div className="absolute text-[110px] leading-none" style={{ right: 20, top: 120, opacity: over && u.winner ? 1 : 0.85 }}>🌀</div>
+      <div className="absolute" style={{ left: shipX, top: 110, transition: 'left 1.1s cubic-bezier(.3,1.4,.5,1)' }}>
+        <div key={'r' + recoil} style={{ animation: recoil ? 'cc-recoil .6s' : undefined }}>
+          <div key={'b' + bump} style={{ animation: bump ? 'cc-bump .5s' : undefined }}>
+            <div className="text-[130px] leading-none" style={{ transform: 'rotate(45deg)' }}>{over && !u.winner ? '💥' : '🚀'}</div>
+            {!over && <div className="absolute text-6xl" style={{ left: -70, top: 36, animation: 'floaty .3s ease-in-out infinite' }}>🔥</div>}
+          </div>
+        </div>
+      </div>
+      {fx.map((e) => e.t === 'laser'
+        ? <div key={e.k}><div className="absolute h-2 rounded-full bg-amber-300" style={{ left: shipX + 130, top: 175, width: Math.max(40, e.left - shipX - 130), transformOrigin: 'left', animation: 'cc-laser .5s ease-out forwards', boxShadow: '0 0 18px #ffd166' }} />
+          <div className="absolute text-7xl" style={{ left: e.left, top: e.top, animation: 'cc-boom .8s ease-out forwards' }}>💥</div></div>
+        : <div key={e.k} className="absolute text-7xl" style={{ left: 1100, top: e.top, '--dx': (shipX + 60 - 1100) + 'px', '--dy': (175 - e.top) + 'px', animation: 'cc-hit .7s ease-in forwards' }}>☄️</div>)}
+      {fx.filter((e) => e.t === 'hit').map((e) => <div key={'x' + e.k} className="absolute text-8xl" style={{ left: shipX + 30, top: 110, animation: 'cc-boom .9s .6s ease-out forwards', opacity: 0 }}>💥</div>)}
     </div>
     <div className="absolute" style={{ left: 40, width: 1200, top: 520 }}>
       <div className="flex items-center gap-3 mb-3"><span className="cute text-3xl w-48">🛡️ {t('船体', 'Hull')}</span><div className="flex-1 h-9 rounded-full bg-black/30 overflow-hidden border-2 border-white/30"><div className={`h-full ${u.health <= 3 ? 'bg-rose-500' : 'bg-emerald-400'} transition-all`} style={{ width: u.health * 10 + '%' }} /></div><span className="cute text-3xl w-16">{u.health}</span></div>
-      <div className="flex items-center gap-3"><span className="cute text-3xl w-48">🌀 {t('跃迁', 'Warp')}</span><div className="flex-1 h-9 rounded-full bg-black/30 overflow-hidden border-2 border-white/30"><div className="h-full bg-sky-400 transition-all" style={{ width: pct + '%' }} /></div><span className="cute text-3xl w-16">{u.done}/{u.goal}</span></div>
+      <div className="flex items-center gap-3"><span className="cute text-3xl w-48">🌀 {t('跃迁', 'Warp')}</span><div className="flex-1 h-9 rounded-full bg-black/30 overflow-hidden border-2 border-white/30"><div className="h-full bg-sky-400 transition-all" style={{ width: pct * 100 + '%' }} /></div><span className="cute text-3xl w-16">{u.done}/{u.goal}</span></div>
     </div>
-    <div className="absolute text-center cute text-3xl text-amber-300" style={{ left: 40, width: 1200, top: 650 }}>{u.phase === 'over' ? (u.winner ? t('🎉 跃迁成功！', '🎉 WARP SUCCESS!') : t('💥 飞船爆炸了！', '💥 Ship destroyed!')) : t('大声喊出你的指令！开关在别人手机上！', 'SHOUT your commands! The switches are on other phones!')}</div>
+    <div className="absolute text-center cute text-3xl text-amber-300" style={{ left: 40, width: 1200, top: 650 }}>{over ? (u.winner ? t('🎉 跃迁成功！', '🎉 WARP SUCCESS!') : t('💥 飞船爆炸了！', '💥 Ship destroyed!')) : t('大声喊出你的指令！开关在别人手机上！', 'SHOUT your commands! The switches are on other phones!')}</div>
   </>
 }
