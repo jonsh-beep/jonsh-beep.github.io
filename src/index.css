@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* candy palette: re-map the Tailwind colours used in the views */
+@theme {
+  --color-amber-400: #ffd166;
+  --color-amber-300: #ffe08a;
+  --color-amber-200: #fff0b8;
+  --color-emerald-500: #35e0a1;
+  --color-emerald-400: #6af0bd;
+  --color-emerald-300: #9ff5d3;
+  --color-rose-600: #ff6b9d;
+  --color-rose-500: #ff7fab;
+  --color-rose-400: #ff9bbf;
+  --color-sky-600: #5ec8ff;
+  --color-purple-600: #b388ff;
+  --color-indigo-600: #8b7bff;
+  --color-indigo-700: #ff8ac0;
+  --color-indigo-300: #ffd0e6;
+}
+
+html, body, #root { height: 100%; margin: 0; color: #fff; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+body {
+  font-family: "Nunito", ui-rounded, "SF Pro Rounded", -apple-system, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  font-weight: 700;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255,138,192,.35) 0 12%, transparent 30%),
+    radial-gradient(circle at 85% 80%, rgba(94,200,255,.30) 0 12%, transparent 32%),
+    radial-gradient(circle at 80% 10%, rgba(255,209,102,.25) 0 8%, transparent 25%),
+    linear-gradient(160deg, #5b3aa8, #3a2380 55%, #2b1a66);
+  background-attachment: fixed;
+}
+h1, h2, h3, .cute { font-family: "ZCOOL KuaiLe", "Nunito", ui-rounded, "PingFang SC", sans-serif; font-weight: 400; letter-spacing: .02em; }
+.bg-white\/10 { background: rgba(255,255,255,.16) !important; border: 2px solid rgba(255,255,255,.18); border-radius: 1.25rem; }
+
+.felt {
+  background: radial-gradient(ellipse at center, #5ee6b0 0%, #2fc58f 55%, #1fa57a 100%);
+  box-shadow: inset 0 0 40px rgba(255,255,255,.25), 0 0 0 6px #ffb3d6, 0 18px 40px rgba(0,0,0,.35);
+}
+.btn {
+  @apply rounded-3xl px-4 py-3 font-extrabold text-lg transition disabled:opacity-40;
+  color: #35165f;
+  border-bottom: 5px solid rgba(0,0,0,.22);
+}
+.btn:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
+.btn.bg-white\/15, .btn.bg-white\/20 { color: #fff; }
+
+@keyframes pop { 0% { transform: scale(.5) rotate(-6deg); opacity: 0 } 70% { transform: scale(1.08) rotate(2deg) } 100% { transform: scale(1); opacity: 1 } }
+.pop { animation: pop .35s ease-out; }
+@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+.bob { animation: bob 1.1s ease-in-out infinite; }
+@keyframes floaty { 0%,100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-14px) rotate(8deg) } }
+.floaty { animation: floaty 5s ease-in-out infinite; }
+.sparkles span { position: fixed; font-size: 2rem; opacity: .35; pointer-events: none; z-index: 0; }
+#root { position: relative; z-index: 1; }
+
+@keyframes eggfly { 0% { transform: translate(0,0) rotate(0) scale(1) } 50% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5 - 70px)) rotate(360deg) scale(1.3) } 100% { transform: translate(var(--dx), var(--dy)) rotate(720deg) scale(1) ; opacity: 1 } }
+.egg-fly { animation: eggfly .7s ease-in forwards; }
+@keyframes splat { 0%,19% { transform: scale(0); opacity: 0 } 24% { transform: scale(1.3); opacity: 1 } 30% { transform: scale(1) } 90% { transform: scale(1); opacity: 1 } 100% { transform: scale(1); opacity: 0 } }
+@keyframes splatold { 100% { transform: scale(1); opacity: 1 } }
+.splat { animation: splat 3.6s ease-out forwards; }
+@keyframes shake { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-14px) } 40% { transform: translateX(12px) } 60% { transform: translateX(-8px) } 80% { transform: translateX(6px) } }
+.shake { animation: shake .5s ease-in-out 2; }

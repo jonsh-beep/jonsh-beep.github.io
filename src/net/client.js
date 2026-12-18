@@ -1,0 +1,81 @@
+import Peer from 'peerjs'
+import { ICE, peerIdFor } from './host'
+
+// `&as=2` in the URL gives a separate identity, so two phones can be tested in one browser
+const KEY = 'ph_player' + (new URLSearchParams(location.hash.split('?')[1] || '').get('as') || '')
+export function loadProfile() {
+  try { const p = JSON.parse(localStorage.getItem(KEY)); if (p?.pid) return p } catch {}
+  return null
+}
+export function saveProfile(name, avatar) {
+  const old = loadProfile()
+  const pid = old?.pid || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2))
+  const p = { pid, name, avatar }
+  localStorage.setItem(KEY, JSON.stringify(p))
+  return p
+}
+
+// Phone side. Reconnects automatically when iOS suspends the page or the link drops.
+export class Client {
+  constructor(room, profile, onUpdate) {
+    this.room = room; this.profile = profile; this.onUpdate = onUpdate
+    this.data = { conn: 'connecting', pub: null, me: null, error: null }
+    this.stopped = false
+    this.retry = 0
+    this.vis = () => { if (document.visibilityState === 'visible') this.ensure() }
+    document.addEventListener('visibilitychange', this.vis)
+    window.addEventListener('online', this.vis)
+    window.addEventListener('pageshow', this.vis)
+    this.timer = setInterval(() => this.ensure(), 4000)
+    this.connect()
+  }
+  set(patch) { this.data = { ...this.data, ...patch }; this.onUpdate(this.data) }
+  ensure() {
+    if (this.stopped) return
+    if (!this.conn || !this.conn.open) this.connect()
+  }
+  connect() {
+    if (this.stopped || this.connecting) return
+    this.connecting = true
+    this.set({ conn: 'connecting' })
+    try { this.peer?.destroy() } catch {}
+    const peer = new Peer({ config: ICE, debug: 1 })
+    this.peer = peer
+    const fail = () => {
+      this.connecting = false
+      this.set({ conn: 'offline' })
+      try { peer.destroy() } catch {}
+      if (!this.stopped) setTimeout(() => this.ensure(), Math.min(1000 * ++this.retry, 5000))
+    }
+    peer.on('error', fail)
+    peer.on('disconnected', () => { if (!this.conn?.open) fail() })
+    peer.on('open', () => {
+      const conn = peer.connect(peerIdFor(this.room), { reliable: true })
+      this.conn = conn
+      const guard = setTimeout(() => { if (!conn.open) fail() }, 8000)
+      conn.on('open', () => {
+        clearTimeout(guard)
+        this.connecting = false
+        this.retry = 0
+        conn.send({ type: 'hello', ...this.profile })
+        this.set({ conn: 'online', error: null })
+      })
+      conn.on('data', (m) => {
+        if (m.type === 'state') this.set({ pub: m.pub, me: m.me })
+        else if (m.type === 'error') { this.set({ error: m.msg }); setTimeout(() => this.set({ error: null }), 2500) }
+        else if (m.type === 'kicked') { this.stopped = true; this.set({ conn: 'kicked' }) }
+      })
+      conn.on('close', fail)
+      conn.on('error', fail)
+    })
+  }
+  send(m) { if (this.conn?.open) this.conn.send(m) }
+  destroy() {
+    this.stopped = true
+    clearInterval(this.timer)
+    document.removeEventListener('visibilitychange', this.vis)
+    window.removeEventListener('online', this.vis)
+    window.removeEventListener('pageshow', this.vis)
+    try { this.peer?.destroy() } catch {}
+  }
+}

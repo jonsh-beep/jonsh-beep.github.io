@@ -1,0 +1,56 @@
+import { describe, it, expect } from 'vitest'
+import { bestHand, compareScores, buildPots, createTable, addPlayer, sit, startHand, cutDeck, act, potTotal } from './engine'
+
+const h = (s) => s.split(' ')
+describe('evaluator', () => {
+  it('ranks categories', () => {
+    expect(bestHand(h('As Ks Qs Js Ts 2d 3c'))[0]).toBe(8)
+    expect(bestHand(h('9s 9h 9d 9c 2d 3c 4h'))[0]).toBe(7)
+    expect(bestHand(h('As Ah Kd Kc Kh 3c 4h'))[0]).toBe(6)
+    expect(bestHand(h('As 2s 3d 4c 5h 9c Kh'))[0]).toBe(4) // wheel
+  })
+  it('double K split: same pair and kickers tie', () => {
+    const board = h('Kd 7c 4s 9h 2d')
+    const a = bestHand([...h('Ks Ac'), ...board])
+    const b = bestHand([...h('Kh Ad'), ...board])
+    expect(compareScores(a, b)).toBe(0)
+  })
+  it('kicker breaks tie', () => {
+    const board = h('Kd 7c 4s 9h 2d')
+    expect(compareScores(bestHand([...h('Ks Ac'), ...board]), bestHand([...h('Kh Qd'), ...board]))).toBeGreaterThan(0)
+  })
+  it('board plays -> tie', () => {
+    const board = h('As Ks Qs Js Ts')
+    expect(compareScores(bestHand([...h('2d 3c'), ...board]), bestHand([...h('4d 5c'), ...board]))).toBe(0)
+  })
+})
+describe('side pots', () => {
+  it('builds main and side', () => {
+    const pots = buildPots([{ id: 'a', total: 50 }, { id: 'b', total: 100 }, { id: 'c', total: 100 }])
+    expect(pots).toEqual([{ amount: 150, eligible: ['a', 'b', 'c'] }, { amount: 100, eligible: ['b', 'c'] }])
+  })
+})
+describe('hand flow', () => {
+  it('chips are conserved through a full hand', () => {
+    const t = createTable({ sb: 1, bb: 2 })
+    ;['a', 'b', 'c'].forEach((id, i) => { addPlayer(t, { id, name: id, avatar: '🙂' }); sit(t, id, i, 100 + i * 50) })
+    expect(startHand(t)).toBe(null)
+    expect(t.phase).toBe('cut')
+    cutDeck(t, 20)
+    let guard = 0
+    while (t.toAct && guard++ < 50) act(t, t.toAct, 'call')
+    expect(t.phase).toBe('showdown')
+    const total = Object.values(t.players).reduce((s, p) => s + p.stack, 0)
+    expect(total).toBe(100 + 150 + 200)
+    expect(potTotal(t)).toBeGreaterThan(0)
+  })
+  it('everyone all-in runs out board', () => {
+    const t = createTable({ sb: 1, bb: 2 })
+    ;['a', 'b'].forEach((id, i) => { addPlayer(t, { id, name: id, avatar: '🙂' }); sit(t, id, i, 100) })
+    startHand(t); cutDeck(t, 10)
+    act(t, t.toAct, 'allin'); act(t, t.toAct, 'call')
+    expect(t.phase).toBe('showdown')
+    expect(t.board.length).toBe(5)
+    expect(Object.values(t.players).reduce((s, p) => s + p.stack, 0)).toBe(200)
+  })
+})

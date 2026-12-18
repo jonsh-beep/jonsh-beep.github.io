@@ -1,0 +1,231 @@
+import { useEffect, useRef, useState } from 'react'
+import { Client, loadProfile, saveProfile } from '../net/client'
+import { Card, LangToggle, PokerRules, RulesOverlay, handName } from '../components'
+import { useT } from '../i18n'
+
+const AVATARS = ['😎', '🤠', '🦊', '🐯', '🐼', '🐸', '🦄', '🐙', '👻', '🤖', '🐵', '🦁', '🐲', '🍀', '🔥', '💎']
+
+export default function Play({ room }) {
+  const { t } = useT()
+  const [profile, setProfile] = useState(loadProfile())
+  const [d, setD] = useState({ conn: 'connecting', pub: null, me: null, error: null })
+  const client = useRef(null)
+  useEffect(() => {
+    if (!profile || !room) return
+    const c = new Client(room, profile, setD)
+    client.current = c
+    return () => c.destroy()
+  }, [profile, room])
+  const send = (m) => client.current?.send(m)
+
+  if (!room) return <div className="p-8 text-center text-xl">{t('缺少房间码，请重新扫码。', 'Missing room code – scan the QR again.')}</div>
+  if (!profile) return <Join onDone={(n, a) => setProfile(saveProfile(n, a))} />
+  if (d.conn === 'kicked') return <div className="p-8 text-center text-xl">{t('你已被房主移出房间。', 'You were removed by the host.')}</div>
+  const { pub, me } = d
+  return (
+    <div className="h-full flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
+      {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
+      {!pub || !me ? <div className="flex-1 flex items-center justify-center text-xl opacity-70">{t('连接中…', 'Connecting…')}</div>
+        : pub.stage === 'lobby' ? <Lobby pub={pub} me={me} send={send} />
+        : pub.stage === 'rules' ? <Rules pub={pub} me={me} send={send} />
+        : <Game pub={pub} me={me} send={send} />}
+    </div>
+  )
+}
+
+function Join({ onDone }) {
+  const { t } = useT()
+  const [name, setName] = useState('')
+  const [av, setAv] = useState(AVATARS[0])
+  return (
+    <div className="h-full p-6 flex flex-col gap-5">
+      <div className="flex justify-between items-center"><h1 className="text-4xl">🎉 小银</h1><LangToggle /></div>
+      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={10} placeholder={t('你的名字', 'Your name')} className="rounded-2xl bg-white/10 px-4 py-4 text-2xl" />
+      <div className="grid grid-cols-4 gap-3">
+        {AVATARS.map((a) => <button key={a} onClick={() => setAv(a)} className={`text-4xl rounded-2xl py-3 ${a === av ? 'bg-amber-400 scale-105' : 'bg-white/10'}`}>{a}</button>)}
+      </div>
+      <button disabled={!name.trim()} onClick={() => onDone(name.trim(), av)} className="btn bg-emerald-500 mt-auto">{t('加入游戏', 'Join')}</button>
+    </div>
+  )
+}
+
+function Lobby({ pub, me, send }) {
+  const { t } = useT()
+  const mine = pub.players.find((p) => p.id === me.pid)
+  const [seat, setSeat] = useState(null)
+  const [buy, setBuy] = useState(pub.bb * 100)
+  const [sb, setSb] = useState(pub.sb)
+  const [bb, setBb] = useState(pub.bb)
+  const [drawer, setDrawer] = useState(false)
+  const seated = mine?.seat != null
+  return (
+    <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
+      <div className="flex justify-between items-center">
+        <div className="text-xl font-black">{mine?.avatar} {mine?.name} {me.isHost && '👑'}</div><LangToggle />
+      </div>
+      {!seated ? (
+        <>
+          <div className="font-bold">{t('选择座位（顺时针编号）', 'Pick a seat (numbered clockwise)')}</div>
+          <div className="grid grid-cols-3 gap-2">
+            {pub.seats.map((id, i) => {
+              const taken = !!id
+              const who = taken && pub.players.find((p) => p.id === id)
+              return <button key={i} disabled={taken} onClick={() => setSeat(i)} className={`rounded-2xl py-3 text-lg font-bold ${seat === i ? 'bg-amber-400 text-black' : 'bg-white/10'} disabled:opacity-40`}>{i + 1}{who ? ` ${who.avatar}` : ''}</button>
+            })}
+          </div>
+          <div className="font-bold mt-2">{t('买入筹码', 'Buy-in chips')}（{t('盲注', 'blinds')} {pub.sb}/{pub.bb}）</div>
+          <input type="number" inputMode="numeric" value={buy} onChange={(e) => setBuy(e.target.value)} className="rounded-2xl bg-white/10 px-4 py-3 text-2xl" />
+          <div className="flex gap-2">{[50, 100, 200, 500].map((m) => <button key={m} onClick={() => setBuy(pub.bb * m)} className="flex-1 rounded-xl bg-white/10 py-2">{pub.bb * m}</button>)}</div>
+          <button disabled={seat === null || !(Number(buy) >= pub.bb)} onClick={() => send({ type: 'sit', seat, buyIn: Number(buy) })} className="btn bg-emerald-500">{t('入座', 'Sit down')}</button>
+        </>
+      ) : (
+        <div className="rounded-2xl bg-white/10 p-4 text-center">
+          <div className="text-xl">{t('已入座', 'Seated')} #{mine.seat + 1}</div>
+          <div className="text-4xl font-black text-amber-300">{mine.stack}</div>
+          <div className="opacity-70 mt-1">{t('等待房主开始…', 'Waiting for the host…')}</div>
+        </div>
+      )}
+      <div className="opacity-70 text-sm">{t('已加入', 'Joined')}: {pub.players.map((p) => p.avatar + p.name).join('  ')}</div>
+      {me.isHost && (
+        <div className="mt-auto">
+          <button onClick={() => setDrawer(!drawer)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {drawer ? '▾' : '▴'}</button>
+          {drawer && (
+            <div className="rounded-2xl bg-white/10 p-3 mt-2 flex flex-col gap-2">
+              <div className="flex gap-2 items-center">
+                <label className="flex-1">{t('小盲', 'Small')}<input type="number" value={sb} onChange={(e) => setSb(e.target.value)} className="w-full rounded-xl bg-black/30 px-3 py-2 text-xl" /></label>
+                <label className="flex-1">{t('大盲', 'Big')}<input type="number" value={bb} onChange={(e) => setBb(e.target.value)} className="w-full rounded-xl bg-black/30 px-3 py-2 text-xl" /></label>
+                <button onClick={() => send({ type: 'hostSettings', sb: Number(sb), bb: Number(bb) })} className="btn bg-white/20 mt-5 !py-2">OK</button>
+              </div>
+              <div className="font-bold mt-1">{t('踢出玩家', 'Kick players')}</div>
+              {pub.players.filter((p) => p.id !== me.pid).map((p) => (
+                <div key={p.id} className="flex items-center gap-2"><span>{p.avatar} {p.name} {!p.connected && '📴'}</span><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-rose-600 text-sm">{t('踢出', 'Kick')}</button></div>
+              ))}
+              <button disabled={!pub.canStart} onClick={() => send({ type: 'hostRules' })} className="btn bg-emerald-500">{t('下一步：规则', 'Next: Rules')}</button>
+              {!pub.canStart && <div className="text-sm opacity-70">{t('至少需要 2 位已入座且有筹码的玩家', 'Need at least 2 seated players with chips')}</div>}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Rules({ pub, me, send }) {
+  const { t } = useT()
+  const ready = pub.ready.includes(me.pid)
+  return (
+    <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
+      <h2 className="text-2xl font-black">📖 {t('游戏规则', 'How to Play')}</h2>
+      <PokerRules />
+      {me.isHost
+        ? <button onClick={() => send({ type: 'hostStart' })} className="btn bg-emerald-500 mt-auto">{t('开始游戏', 'Start Game')} ({pub.ready.length}/{pub.players.filter((p) => p.seat !== null).length} {t('已准备', 'ready')})</button>
+        : <button disabled={ready} onClick={() => send({ type: 'ready' })} className="btn bg-emerald-500 mt-auto">{ready ? t('已准备 ✓', 'Ready ✓') : t('准备好了', 'Ready')}</button>}
+    </div>
+  )
+}
+
+function Game({ pub, me, send }) {
+  const { t, lang } = useT()
+  const mine = pub.players.find((p) => p.id === me.pid)
+  const [peek, setPeek] = useState(false)
+  const [showRules, setShowRules] = useState(false)
+  const L = me.legal
+  const [raise, setRaise] = useState(0)
+  const [cut, setCut] = useState(26)
+  const [rb, setRb] = useState(pub.bb * 100)
+  useEffect(() => { if (L) setRaise(L.minTo) }, [L?.minTo, pub.handNo, pub.phase])
+  const turn = pub.toAct === me.pid
+  const [hit, setHit] = useState(false)
+  const lastFx = useRef(pub.fx?.n ?? 0)
+  useEffect(() => {
+    if (pub.fx && pub.fx.n !== lastFx.current) {
+      lastFx.current = pub.fx.n
+      if (pub.fx.to === me.pid) { setHit(true); navigator.vibrate?.([80, 40, 80]); setTimeout(() => setHit(false), 2200) }
+    }
+  }, [pub.fx])
+  const [cool, setCool] = useState(0)
+  useEffect(() => { if (cool <= 0) return; const i = setTimeout(() => setCool(cool - 1), 1000); return () => clearTimeout(i) }, [cool])
+  const throwEgg = () => { send({ type: 'egg' }); setCool(3) }
+  const res = pub.results
+  const iWon = res?.pots.some((p) => p.winners.includes(me.pid))
+  const peekProps = {
+    onPointerDown: () => setPeek(true), onPointerUp: () => setPeek(false), onPointerLeave: () => setPeek(false), onPointerCancel: () => setPeek(false),
+    onContextMenu: (e) => e.preventDefault(),
+  }
+  const raiseBtn = (label, to) => L && <button onClick={() => setRaise(Math.max(L.minTo, Math.min(L.maxTo, Math.round(to))))} className="flex-1 rounded-xl bg-white/10 py-2 text-sm">{label}</button>
+  return (
+    <div className="flex-1 flex flex-col p-3 gap-3 overflow-auto relative">
+      <button onClick={() => setShowRules(true)} className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/15 font-black z-10">?</button>
+      {showRules && <RulesOverlay onClose={() => setShowRules(false)} />}
+      <div className="flex items-center gap-3">
+        <span className="text-5xl bob">{mine?.avatar}</span>
+        <div><div className="font-bold">{mine?.name}</div><div className="text-3xl font-black text-amber-300 leading-none">💰{mine?.stack}</div></div>
+        <div className="ml-auto mr-10 text-right text-sm opacity-80">{t('底池', 'Pot')} {pub.pot}<br />{t('需跟', 'To call')} {L ? L.toCall : '-'}</div>
+      </div>
+      <div className="flex gap-1 justify-center">{pub.board.map((c) => <Card key={c} c={c} small />)}</div>
+
+      <button {...peekProps} className="rounded-[2rem] bg-white/15 border-4 border-dashed border-white/40 py-4 flex flex-col items-center gap-2 touch-none">
+        <div className="flex gap-3">
+          {me.hole.length ? me.hole.map((c, i) => <Card key={c + i} c={c} back={!peek} />) : <div className="h-24 flex items-center opacity-50">{t('本手无牌', 'No cards this hand')}</div>}
+        </div>
+        <div className="text-sm opacity-70">{t('按住看牌', 'Hold to Peek')}</div>
+      </button>
+
+      {pub.phase === 'cut' && (
+        <div className="rounded-2xl bg-white/10 p-3 flex flex-col gap-2">
+          <div className="font-bold">✂️ {t('切牌：拖动选择位置', 'Cut the deck: choose a spot')}</div>
+          <input type="range" min={1} max={51} value={cut} onChange={(e) => setCut(Number(e.target.value))} />
+          <button onClick={() => send({ type: 'cut', index: cut })} className="btn bg-amber-400 text-black">{t('切！', 'Cut!')}</button>
+          {me.isHost && <button onClick={() => send({ type: 'hostDealNow' })} className="rounded-xl bg-white/15 py-2">{t('不切，直接发牌', 'Skip cut, deal now')}</button>}
+        </div>
+      )}
+
+      {turn && L && (
+        <div className="rounded-3xl bg-amber-400/20 border-4 border-amber-400 p-3 flex flex-col gap-2 pop">
+          <div className="font-black text-amber-300">{t('轮到你啦！✨', 'Your turn! ✨')}</div>
+          <div className="grid grid-cols-3 gap-2">
+            <button onClick={() => send({ type: 'act', action: 'fold' })} className="btn bg-rose-600">{t('弃牌', 'Fold')}</button>
+            {L.canCheck ? <button onClick={() => send({ type: 'act', action: 'check' })} className="btn bg-sky-600">{t('过牌', 'Check')}</button>
+              : <button onClick={() => send({ type: 'act', action: 'call' })} className="btn bg-sky-600">{t('跟注', 'Call')} {L.toCall}</button>}
+            <button onClick={() => send({ type: 'act', action: 'allin' })} className="btn bg-purple-600">{t('全下', 'All-in')}</button>
+          </div>
+          {L.canRaise && (
+            <>
+              <input type="range" min={L.minTo} max={L.maxTo} value={raise} onChange={(e) => setRaise(Number(e.target.value))} />
+              <div className="flex gap-2">{raiseBtn('Min', L.minTo)}{raiseBtn('½ ' + t('池', 'Pot'), pub.currentBet + L.pot / 2)}{raiseBtn(t('满池', 'Pot'), pub.currentBet + L.pot)}</div>
+              <button onClick={() => send({ type: 'act', action: 'raise', amount: raise })} className="btn bg-emerald-500">{t('加注到', 'Raise to')} {raise}</button>
+            </>
+          )}
+        </div>
+      )}
+      {!turn && pub.toAct && (
+        <div className="flex flex-col gap-2">
+          <div className="text-center opacity-80">{t('等待', 'Waiting for')} {pub.players.find((p) => p.id === pub.toAct)?.name}…</div>
+          <button disabled={cool > 0} onClick={throwEgg} className="btn bg-amber-400 text-xl">🥚 {t('丢鸡蛋！', 'Throw an egg!')}{cool > 0 && ` (${cool})`}</button>
+        </div>
+      )}
+      {hit && <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-yellow-200/90 text-[#35165f] shake pointer-events-none"><div className="text-8xl">🍳</div><div className="cute text-3xl mt-2">{t('你被砸鸡蛋啦！快点出牌～', 'Egged! Hurry up!')}</div></div>}
+
+      {pub.phase === 'showdown' && res && (
+        <div className="rounded-2xl bg-white/10 p-3 text-center">
+          <div className="text-2xl font-black">{iWon ? '🏆 ' + t('你赢啦！🎉', 'You won! 🎉') : t('本手结束', 'Hand over')}</div>
+          {res.pots.map((p, i) => <div key={i} className="text-sm opacity-80">{p.winners.map((id) => pub.players.find((x) => x.id === id)?.name).join(' & ')} +{p.winners.length > 1 ? p.share : p.amount}{p.hand !== null ? ' · ' + handName(lang, p.hand) : ''}</div>)}
+        </div>
+      )}
+      {me.canRebuy && (
+        <div className="rounded-2xl bg-rose-500/20 border border-rose-400 p-3 flex flex-col gap-2">
+          <div className="font-bold">💸 {t('你的筹码用完了 — 补充筹码', 'Out of chips – Rebuy')}</div>
+          <input type="number" inputMode="numeric" value={rb} onChange={(e) => setRb(e.target.value)} className="rounded-xl bg-black/30 px-3 py-2 text-xl" />
+          <button disabled={!(Number(rb) >= pub.bb)} onClick={() => send({ type: 'rebuy', amount: Number(rb) })} className="btn bg-rose-500">{t('补充筹码', 'Rebuy')}</button>
+        </div>
+      )}
+      {me.isHost && (pub.phase === 'showdown' || pub.phase === 'waiting') && (
+        <div className="mt-auto flex flex-col gap-2">
+          <button disabled={!pub.canStart} onClick={() => send({ type: 'hostNext' })} className="btn bg-emerald-500">{t('下一手 / 发牌', 'Deal next hand')}</button>
+          <button onClick={() => send({ type: 'hostLobby' })} className="rounded-xl bg-white/10 py-2 text-sm">{t('回到大厅（踢人 / 改盲注）', 'Back to lobby (kick / blinds)')}</button>
+        </div>
+      )}
+    </div>
+  )
+}
