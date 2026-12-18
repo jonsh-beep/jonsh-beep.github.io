@@ -98,7 +98,9 @@ export function TV({ v, t, name }) {
       <div className="absolute" style={{ left: shipX, top: 110, transition: 'left 1.1s cubic-bezier(.3,1.4,.5,1)' }}>
         <div key={'r' + recoil} style={{ animation: recoil ? 'cc-recoil .6s' : undefined }}>
           <div key={'b' + bump} style={{ animation: bump ? 'cc-bump .5s' : undefined }}>
-            <div className="text-[130px] leading-none" style={{ transform: 'rotate(45deg)' }}>{over && !u.winner ? '💥' : '🚀'}</div>
+            <div className="text-[130px] leading-none" style={{ transform: over && !u.winner ? 'rotate(110deg) translateY(30px)' : 'rotate(45deg)', filter: over && !u.winner ? 'grayscale(.8) brightness(.7)' : 'none', transition: 'transform 1s, filter 1s' }}>🚀</div>
+            {over && !u.winner && <div className="absolute text-[110px] leading-none pop" style={{ left: 10, top: 10 }}>💥</div>}
+            {over && !u.winner && <div className="absolute text-6xl floaty" style={{ left: 50, top: -40 }}>💨</div>}
             {!over && <div className="absolute text-6xl" style={{ left: -70, top: 36, animation: 'floaty .3s ease-in-out infinite' }}>🔥</div>}
           </div>
         </div>

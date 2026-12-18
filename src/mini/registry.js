@@ -34,7 +34,9 @@ import * as avalon from './avalon/index.jsx'
 
 import * as chaos from './chaos/index.jsx'
 
-export const MINI = { telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos }
+import * as bomb from './bomb/index.jsx'
+
+export const MINI = { telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb }
 
 export const CORE = [
   { id: 'poker', icon: '🃏', zh: '德州扑克', en: "Hold'em" },
