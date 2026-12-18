@@ -1,10 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState, lazy, Suspense, Component } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { PlayingCard } from '../../components/art/Cards'
+import { Avatar } from '../../components/art/Avatars'
+import CutIn from '../../components/ui/CutIn'
+import { Btn3D, FlipCard, Counter } from '../../components/ui/Tactile'
+import { fx } from '../../components/ui/ParticleOverlay'
+import { sfx, haptic } from '../../utils/soundEngine'
 import { shuffle } from '../../poker/engine'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'liars', icon = '🍻', zh = '骗子酒馆', en = "Liar's Bar", min = 2, max = 8
 export const defaults = {}
-const TURN_MS = 45000, RES_MS = 9000
+export const ownSound = true
+const TURN_MS = 45000, RES_MS = 12000
 const pick = (a) => a[Math.floor(Math.random() * a.length)]
 export const FACE = { A: 'A', K: 'K', Q: 'Q', J: '🤡' }
 
@@ -82,53 +90,114 @@ export function Rules({ big }) {
   </RulesBox>
 }
 
-const Card = ({ k, back, small }) => <div className={`rounded-lg border-2 border-white/60 font-black flex items-center justify-center ${small ? 'w-9 h-12 text-lg' : 'w-14 h-20 text-3xl'} ${back ? 'bg-indigo-600' : 'bg-white text-slate-800'}`}>{back ? '🂠' : FACE[k]}</div>
+const Revolver3D = typeof document !== 'undefined' ? lazy(() => import('./Revolver3D.jsx')) : null
+class Boundary extends Component { state = { e: false }; static getDerivedStateFromError() { return { e: true } } render() { return this.state.e ? this.props.fallback : this.props.children } }
+const Ring = ({ pulls, size = 40, hot = false }) => <svg viewBox="0 0 40 40" width={size} height={size}>{Array.from({ length: 6 }).map((_, i) => { const a = (i / 6) * Math.PI * 2 - Math.PI / 2, spent = i < pulls; return <circle key={i} cx={20 + Math.cos(a) * 13} cy={20 + Math.sin(a) * 13} r="5.2" fill={spent ? (hot && i === pulls - 1 ? '#ff4d6d' : '#7c3a58') : '#ffe08a'} stroke="#2b1450" strokeWidth="2" /> })}<circle cx="20" cy="20" r="3.5" fill="#9aa3b5" stroke="#2b1450" strokeWidth="2" /></svg>
+
+const CSS = `@keyframes lb-rise{from{transform:translateY(0) translateX(0);opacity:0}15%{opacity:.6}to{transform:translateY(-780px) translateX(40px);opacity:0}}
+.lb-mote{position:absolute;bottom:-12px;width:5px;height:5px;border-radius:50%;background:#ffd9a0;box-shadow:0 0 8px #ffb347;animation:lb-rise linear infinite}
+@keyframes lb-flash{from{opacity:.85}to{opacity:0}}.lb-flash{animation:lb-flash .28s ease-out forwards}
+@keyframes lb-sweep{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}`
 
 export function Phone({ pub, me, send, t }) {
-  const u = pub.mg, m = me.mg, [sel, setSel] = useState([]), [peek, setPeek] = useState(false)
+  const u = pub.mg, m = me.mg, [sel, setSel] = useState([]), [peek, setPeek] = useState(false), [verdict, setVerdict] = useState(false)
+  const myTurn = !!u && u.turn === me.pid && u.phase === 'play'
+  const resKey = u?.res ? `${u.round}-${u.res.pull}-${u.res.loser}` : null
+  useEffect(() => { setSel([]) }, [u?.round, u?.last?.pid, u?.turn])
+  useEffect(() => { if (myTurn) haptic([40, 30, 40]) }, [myTurn])
+  useEffect(() => {
+    setVerdict(false); if (!resKey) return
+    const id = setTimeout(() => { setVerdict(true); if (u.res.loser === me.pid) haptic(u.res.dead ? [300, 80, 300, 80, 300] : 60) }, 6200)
+    return () => clearTimeout(id)
+  }, [resKey]) // eslint-disable-line
   if (!m) return <Spectator t={t} />
-  const by = byIdOf(pub.players), myTurn = u.turn === me.pid && u.phase === 'play'
-  const toggle = (i) => setSel((s) => (s.includes(i) ? s.filter((x) => x !== i) : s.length < 3 ? [...s, i] : s))
-  const hand = m.hand
+  const by = byIdOf(pub.players), hand = m.hand
+  const toggle = (i) => { haptic(8); sfx.flip(); setSel((s) => (s.includes(i) ? s.filter((x) => x !== i) : s.length < 3 ? [...s, i] : s)) }
+  const losing = u.phase === 'resolve' && u.res && u.res.loser === me.pid
   return (
-    <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
-      <div className="flex items-center gap-2"><span className="cute text-xl">{t('目标牌', 'Table')}</span><span className="rounded-xl bg-amber-300 text-[#35165f] cute text-3xl px-3">{FACE[u.table]}</span><span className="ml-auto font-black text-amber-300">⏱ {secs(u.deadline)}s</span></div>
-      {u.last && <div className="rounded-2xl bg-white/10 p-2 text-center">{by[u.last.pid]?.avatar} <b>{by[u.last.pid]?.name}</b> {t(`打出了 ${u.last.n} 张 ${FACE[u.table]}`, `played ${u.last.n} × ${FACE[u.table]}`)}</div>}
-      {m.dead ? <div className="text-center cute text-2xl mt-6">💀 {t('你出局了', 'You are out')}</div> : u.phase === 'resolve' ? <div className="text-center mt-6 cute text-2xl">{u.res.dead ? '💥' : '🔫'} {by[u.res.loser]?.name} {u.res.dead ? t('中弹出局！', 'is shot!') : t('逃过一劫', 'survives')}</div> : u.phase === 'over' ? <div className="text-center mt-6 cute text-3xl">🏆 {by[u.winner]?.name}</div> : <>
-        <div className="flex gap-2 justify-center flex-wrap">{hand.map((k, i) => <button key={i} onClick={() => toggle(i)} className={`${sel.includes(i) ? '-translate-y-2 ring-4 ring-amber-300 rounded-lg' : ''}`}><Card k={k} back={!peek} /></button>)}</div>
-        <button onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)} onContextMenu={(e) => e.preventDefault()} className="btn rounded-2xl py-2 bg-white/15 font-black touch-none">👀 {t('按住偷看手牌', 'Hold to peek')}</button>
-        {myTurn && !u.forced && <button disabled={!sel.length} onClick={() => { send({ a: 'play', i: sel }); setSel([]) }} className="btn rounded-2xl py-3 bg-emerald-500 font-black disabled:opacity-40">{t('出牌', 'Play')} ({sel.length}/3)</button>}
-        {myTurn && u.last && <button onClick={() => send({ a: 'liar' })} className="btn rounded-2xl py-3 bg-rose-500 font-black text-xl">🫵 {t('质疑 / 开牌！', 'LIAR!')}{u.forced && t('（必须）', ' (forced)')}</button>}
-        {!myTurn && <div className="text-center opacity-80">{t('等待', 'Waiting for')} {by[u.turn]?.avatar}{by[u.turn]?.name}…</div>}
-      </>}
-      <div className="mt-auto text-xs opacity-70 text-center">{t('枪膛', 'Revolver')}: {'●'.repeat(u.pulls[me.pid])}{'○'.repeat(6 - u.pulls[me.pid])}</div>
+    <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto relative" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(255,170,60,.28), transparent 60%)' }}>
+      <div className="flex items-center gap-3"><div className="relative"><PlayingCard k={u.table} w={46} className="bob" /></div><div className="cute text-lg leading-tight">{t('目标牌', 'Table card')}<div className="text-sm opacity-80">{t('第', 'Round ')}{u.round}{t('轮', '')}</div></div>
+        <div className="ml-auto flex items-center gap-2"><Ring pulls={u.pulls[me.pid]} size={38} /><span className="font-black text-amber-300">⏱ {secs(u.deadline)}s</span></div></div>
+      {u.last && u.phase === 'play' && <motion.div key={u.pile} initial={{ y: -20, opacity: 0, scale: 0.9 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 20 }} className="rounded-2xl bg-white/10 p-2 flex items-center justify-center gap-2"><Avatar a={by[u.last.pid]?.avatar} size={34} /><b>{by[u.last.pid]?.name}</b> {t(`打出了 ${u.last.n} 张`, `played ${u.last.n} ×`)} <span className="rounded-md bg-amber-300 text-[#35165f] px-2 cute">{u.table}</span></motion.div>}
+      {m.dead ? <div className="flex-1 flex flex-col items-center justify-center text-center gap-2"><div className="cute text-3xl">{t('你出局了', 'You are out')}</div><div className="opacity-70">{t('看戏模式', 'Spectating')}</div></div>
+        : u.phase === 'resolve' ? <div className="flex-1 flex flex-col items-center justify-center text-center gap-3">
+          <motion.div initial={{ scale: 2, rotate: -8, opacity: 0 }} animate={{ scale: 1, rotate: -4, opacity: 1 }} className="cute text-6xl text-rose-300 neon-text">LIAR!</motion.div>
+          <div className="text-lg">{by[u.res.challenger]?.name} → {by[u.res.accused]?.name}</div>
+          {!verdict ? <div className="cute text-2xl pulse-dots opacity-90">{t('命运的转轮', 'The cylinder spins')}</div> : <motion.div initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }} className="flex flex-col items-center gap-2"><Ring pulls={u.res.pull} size={90} hot={u.res.dead} /><div className={`cute text-3xl ${u.res.dead ? 'text-rose-300' : 'text-emerald-300'}`}>{by[u.res.loser]?.name} {u.res.dead ? t('中弹出局！', 'is out!') : t('逃过一劫', 'survives')}</div>{losing && <div className="opacity-80">{u.res.dead ? t('再见了…', 'Goodbye…') : t('好险！', 'Phew!')}</div>}</motion.div>}
+        </div>
+        : u.phase === 'over' ? <div className="flex-1 flex flex-col items-center justify-center gap-2"><Avatar a={by[u.winner]?.avatar} size={110} /><div className="cute text-3xl text-amber-300">{by[u.winner]?.name}</div></div>
+        : <>
+          <div className="flex justify-center items-end pt-4 pb-1" style={{ minHeight: 120 }}>{hand.map((k, i) => (
+            <motion.button key={i} onClick={() => toggle(i)} animate={{ y: sel.includes(i) ? -22 : 0, rotate: (i - (hand.length - 1) / 2) * 4, scale: sel.includes(i) ? 1.08 : 1 }} whileTap={{ scale: 0.92 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }} style={{ marginLeft: i ? -14 : 0, zIndex: sel.includes(i) ? 10 : i, filter: sel.includes(i) ? 'drop-shadow(0 0 10px #ffd166)' : 'none' }}>
+              <FlipCard flipped={peek} w={64} h={92} front={<PlayingCard k={k} w={64} />} back={<PlayingCard back w={64} />} /></motion.button>))}</div>
+          <Btn3D tone="slate" silent onPointerDown={() => { setPeek(true); sfx.flip() }} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)} onContextMenu={(e) => e.preventDefault()} className="touch-none text-base">👀 {t('按住偷看手牌', 'Hold to peek')}</Btn3D>
+          {myTurn && !u.forced && <Btn3D tone="emerald" disabled={!sel.length} onClick={() => { send({ a: 'play', i: sel }); setSel([]) }} className="text-xl">{t('出牌', 'Play')} ({sel.length}/3)</Btn3D>}
+          {myTurn && u.last && <Btn3D tone="rose" onClick={() => { haptic([80, 40, 120]); send({ a: 'liar' }) }} className="text-2xl">{t('质疑 / 开牌！', 'LIAR!')}{u.forced && t('（必须）', ' (forced)')}</Btn3D>}
+          {!myTurn && <div className="text-center opacity-80">{t('等待', 'Waiting for')} <Avatar a={by[u.turn]?.avatar} size={24} /> {by[u.turn]?.name}…</div>}
+        </>}
     </div>
   )
 }
 
 export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players), res = u.res
-  return <>
-    <style>{`@keyframes lb-flip{0%{transform:rotateY(90deg) scale(.6);opacity:0}100%{transform:rotateY(0) scale(1);opacity:1}}@keyframes lb-bang{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.4);opacity:1}100%{transform:scale(1);opacity:1}}`}</style>
-    <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>🍻 {t('第', 'Round ')}{u.round}{t('轮', '')} · {t('目标牌', 'Table card')} <span className="rounded-xl bg-amber-300 text-[#35165f] px-3 text-5xl">{FACE[u.table]}</span> <span className="text-lg opacity-80">⏱ {secs(u.deadline)}s</span></div>
-    <div className="absolute grid gap-3" style={{ left: 40, top: 140, width: 860, gridTemplateColumns: 'repeat(4,1fr)' }}>
-      {u.order.map((p) => { const dead = !u.alive.includes(p), turn = u.turn === p && u.phase === 'play'; return (
-        <div key={p} className={`rounded-3xl p-3 text-center border-4 ${turn ? 'border-amber-300 bg-amber-300/20 bob' : 'border-white/15 bg-white/10'} ${dead ? 'opacity-40' : ''}`}>
-          <div className="text-5xl">{dead ? '💀' : by[p]?.avatar}</div><div className="font-black truncate">{name(p)}</div>
-          <div className="flex gap-0.5 justify-center my-1 h-12">{!dead && Array.from({ length: u.hands[p] || 0 }).map((_, i) => <Card key={i} back small />)}</div>
-          <div className="text-sm tracking-widest">{Array.from({ length: 6 }).map((_, i) => (i < u.pulls[p] ? '💨' : '●')).join('')}</div>
-        </div>) })}
+  const [ph, setPh] = useState('idle'), [flipped, setFlipped] = useState(0), [flash, setFlash] = useState(0), [shake, setShake] = useState(0)
+  const key = u.phase === 'resolve' && res ? `${u.round}-${res.pull}-${res.loser}` : null
+  useEffect(() => { import('./Revolver3D.jsx').catch(() => {}) }, [])
+  useEffect(() => { // new round / card played / turn change / game over sounds
+    sfx.deal(3)
+  }, [u.round])
+  useEffect(() => { if (u.pile) { sfx.flip(); sfx.thud() } }, [u.pile && u.last?.n, u.pile])
+  useEffect(() => { if (u.phase === 'over') { fx.burst('confetti'); setTimeout(() => fx.burst('chips'), 500); sfx.fanfare() } }, [u.phase])
+  useEffect(() => {
+    if (!key) { setPh('idle'); setFlipped(0); return }
+    const T = [], at = (ms, f) => T.push(setTimeout(f, ms)), n = res.cards.length
+    setPh('cutin'); setFlipped(0); sfx.drumroll(); setFlash((f) => f + 1)
+    at(1300, () => setPh('flip'))
+    res.cards.forEach((_, i) => at(1500 + i * 800, () => { setFlipped(i + 1); sfx.flip() }))
+    const g = 1500 + n * 800 + 500
+    at(g, () => setPh('gun'))
+    ;[0, 80, 170, 270, 390, 530, 700, 900, 1130].forEach((d) => at(g + 100 + d, () => sfx.click()))
+    at(g + 1700, () => { setPh('verdict'); if (res.dead) { sfx.bang(); fx.burst('smoke', { x: 0.5, y: 0.5 }); setShake((s) => s + 1) } else sfx.click() })
+    return () => T.forEach(clearTimeout)
+  }, [key]) // eslint-disable-line
+  const mote = Array.from({ length: 16 }, (_, i) => ({ l: (i * 61 + 7) % 100, d: 9 + (i % 6) * 2, dl: -((i * 1.9) % 12) }))
+  return (
+    <div key={shake} className={`absolute inset-0 ${shake ? 'shake' : ''}`}>
+      <style>{CSS}</style>
+      <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% -15%, rgba(255,176,64,.5), transparent 58%), radial-gradient(ellipse at 50% 125%, rgba(0,0,0,.65), transparent 62%), rgba(40,10,30,.35)' }} />
+      <div className="absolute inset-0 pointer-events-none overflow-hidden"><div style={{ position: 'absolute', inset: '-30%', background: 'conic-gradient(from 0deg at 50% -10%, transparent 0 42%, rgba(255,214,140,.16) 48%, transparent 54%)', animation: 'lb-sweep 9s ease-in-out infinite alternate' }} />{mote.map((m, i) => <span key={i} className="lb-mote" style={{ left: m.l + '%', animationDuration: m.d + 's', animationDelay: m.dl + 's' }} />)}</div>
+      <div className="absolute flex items-center gap-4" style={{ left: 40, top: 62 }}>
+        <PlayingCard k={u.table} w={58} className="bob" /><div><div className="cute text-3xl leading-none">{t('第', 'Round ')}{u.round}{t('轮', '')}</div><div className="cute text-xl opacity-90">{t('目标牌', 'Table card')} · <span className="text-amber-300">⏱ {secs(u.deadline)}s</span></div></div>
+      </div>
+      <div className="absolute grid gap-3" style={{ left: 40, top: 150, width: 860, gridTemplateColumns: 'repeat(4,1fr)' }}>
+        {u.order.map((p) => { const dead = !u.alive.includes(p), turn = u.turn === p && u.phase === 'play', n = u.hands[p] || 0; return (
+          <motion.div layout key={p} animate={{ scale: turn ? 1.06 : 1, opacity: dead ? 0.4 : 1 }} transition={{ type: 'spring', stiffness: 300, damping: 22 }} className="rounded-3xl p-2 text-center border-4 relative" style={{ background: 'linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,.06))', borderColor: turn ? '#ffd166' : 'rgba(255,255,255,.2)', boxShadow: turn ? '0 0 30px rgba(255,209,102,.8)' : 'none', filter: dead ? 'grayscale(1)' : 'none' }}>
+            <div className="flex justify-center"><Avatar a={by[p]?.avatar} size={70} className={turn ? 'bob' : ''} /></div>
+            <div className="font-black truncate">{name(p)}{dead && ' ☠'}</div>
+            <div className="flex justify-center items-center h-11 relative">{!dead && Array.from({ length: n }).map((_, i) => <div key={i} style={{ marginLeft: i ? -16 : 0, transform: `rotate(${(i - (n - 1) / 2) * 7}deg)` }}><PlayingCard back w={28} /></div>)}</div>
+            <div className="flex justify-center items-center gap-1"><Ring pulls={u.pulls[p]} size={32} /></div>
+          </motion.div>) })}
+      </div>
+      <div className="absolute rounded-[2rem] flex items-center justify-center gap-8" style={{ left: 40, top: 500, width: 860, height: 190, background: 'radial-gradient(ellipse at center, rgba(120,60,30,.55), rgba(40,15,10,.65))', border: '3px solid rgba(255,214,140,.35)', boxShadow: 'inset 0 0 60px rgba(0,0,0,.5)' }}>
+        {u.phase === 'play' && <>
+          <AnimatePresence mode="popLayout">{u.last ? <motion.div key={u.pile} initial={{ y: -220, scale: 1.5, rotate: -25, opacity: 0 }} animate={{ y: 0, scale: 1, rotate: 0, opacity: 1 }} exit={{ opacity: 0, x: 80 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }} className="flex items-center gap-4">
+            <Avatar a={by[u.last.pid]?.avatar} size={64} /><div><div className="cute text-3xl">{name(u.last.pid)}</div><div className="cute text-2xl text-amber-300">{t(`打出了 ${u.last.n} 张 ${u.table}`, `played ${u.last.n} × ${u.table}`)}</div></div>
+            <div className="flex">{Array.from({ length: u.last.n }).map((_, i) => <div key={i} style={{ marginLeft: i ? -26 : 0, transform: `rotate(${(i - (u.last.n - 1) / 2) * 9}deg)` }}><PlayingCard back w={62} /></div>)}</div></motion.div>
+            : <motion.div key="start" className="cute text-4xl" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>{t('开局！', 'Your move,')} <span className="text-amber-300">{name(u.turn)}</span></motion.div>}</AnimatePresence>
+          <div className="text-center"><div className="text-sm opacity-80">{t('桌面牌堆', 'Pile')}</div><div className="cute text-5xl text-amber-300"><Counter value={u.pile} /></div>{u.forced && <div className="text-rose-300 font-black text-sm">{t('必须质疑！', 'Must call LIAR!')}</div>}</div></>}
+        {u.phase === 'over' && <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }} className="flex items-center gap-5"><Avatar a={by[u.winner]?.avatar} size={110} /><div className="cute text-5xl text-amber-300 neon-text">{name(u.winner)}<div className="text-2xl text-white">{t('是最后的幸存者！', 'is the last one standing!')}</div></div></motion.div>}
+      </div>
+      <AnimatePresence>{u.phase === 'resolve' && res && <motion.div key="ov" className="absolute inset-0 z-30 flex flex-col items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ background: 'radial-gradient(circle at 50% 42%, rgba(30,10,50,.8), rgba(0,0,0,.94))' }}>
+        <div className="cute text-3xl mb-3 flex items-center gap-3"><Avatar a={by[res.challenger]?.avatar} size={52} />{name(res.challenger)} <span className="text-rose-300">→</span> <Avatar a={by[res.accused]?.avatar} size={52} />{name(res.accused)}</div>
+        <div className="flex gap-5">{res.cards.map((k, i) => <div key={i} className="flex flex-col items-center gap-1"><FlipCard flipped={flipped > i} w={120} h={168} front={<PlayingCard k={k} w={120} />} back={<PlayingCard back w={120} />} /><div className="cute text-2xl" style={{ opacity: flipped > i ? 1 : 0 }}>{k === u.table || k === 'J' ? <span className="text-emerald-300">✓</span> : <span className="text-rose-300">✗</span>}</div></div>)}</div>
+        <div className="mt-1" style={{ width: 520, height: ph === 'gun' || ph === 'verdict' ? 270 : 0, transition: 'height .4s' }}>
+          {(ph === 'gun' || ph === 'verdict') && Revolver3D && <Boundary fallback={<div className="h-full flex items-center justify-center"><Ring pulls={res.pull} size={220} hot={res.dead} /></div>}><Suspense fallback={null}><Revolver3D key={key} pull={res.pull} dead={res.dead} /></Suspense></Boundary>}</div>
+        {ph === 'verdict' && <motion.div initial={{ scale: 0.2, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 14 }} className={`cute text-5xl text-center neon-text ${res.dead ? 'text-rose-300' : 'text-emerald-300'}`}>{res.truth ? t('牌是真的！', 'It was TRUE!') : t('说谎被抓！', 'A LIE!')} {name(res.loser)} {res.dead ? t('砰！出局', 'BANG! eliminated') : t('咔嗒…安全', 'click… safe')}</motion.div>}
+      </motion.div>}</AnimatePresence>
+      <CutIn show={ph === 'cutin' && u.phase === 'resolve'} text="LIAR!" sub={`${name(res?.challenger)} ${t('质疑', 'calls out')} ${name(res?.accused)}`} />
+      {flash > 0 && <div key={flash} className="absolute inset-0 z-50 pointer-events-none lb-flash" style={{ background: '#fff' }} />}
+      <TVPanel><div className="cute text-2xl mb-2">📜 {t('记录', 'Log')}</div>{[...u.log].reverse().map((l, i) => <div key={i} className="text-base mb-1">{l.k === 'round' ? `🔔 ${t('新一轮，目标', 'New round, table')} ${FACE[l.table]}` : l.k === 'play' ? `🂠 ${name(l.pid)} ×${l.n}` : `🫵 ${name(l.challenger)} → ${name(l.accused)}: ${l.truth ? t('真', 'true') : t('假', 'lie')} · ${name(l.loser)} ${l.dead ? '💥' : '🔫'}`}</div>)}</TVPanel>
     </div>
-    <div className="absolute rounded-[2rem] text-center flex flex-col items-center justify-center gap-2 bg-black/25" style={{ left: 40, top: 470, width: 860, height: 220 }}>
-      {u.phase === 'play' && (u.last ? <div className="cute text-4xl">{by[u.last.pid]?.avatar}{name(u.last.pid)} {t(`打出了 ${u.last.n} 张 ${FACE[u.table]}`, `played ${u.last.n} × ${FACE[u.table]}`)}</div> : <div className="cute text-3xl opacity-80">{t('开局！', 'Start!')} {by[u.turn]?.avatar}{name(u.turn)}</div>)}
-      {u.phase === 'play' && <div className="text-xl opacity-80">🃏 {t('桌上', 'Pile')}: {u.pile} · {u.turn && <>{t('轮到', 'Turn')}: <b className="text-amber-300">{by[u.turn]?.avatar}{name(u.turn)}</b>{u.forced && ` ${t('（必须质疑）', '(must call LIAR)')}`}</>}</div>}
-      {res && <>
-        <div className="cute text-2xl">{by[res.challenger]?.avatar}{name(res.challenger)} {t('质疑了', 'called LIAR on')} {by[res.accused]?.avatar}{name(res.accused)}！</div>
-        <div className="flex gap-3">{res.cards.map((k, i) => <div key={i} style={{ animation: `lb-flip .5s ${0.6 + i * 0.9}s both` }}><Card k={k} /></div>)}</div>
-        <div className="cute text-3xl" style={{ animation: `lb-bang .5s ${0.8 + res.cards.length * 0.9}s both` }}>{res.truth ? t('牌是真的！', 'It was TRUE!') : t('说谎被抓！', 'A LIE!')} → {by[res.loser]?.avatar}{name(res.loser)} {res.dead ? <span className="text-rose-300">💥 {t('砰！出局', 'BANG! eliminated')}</span> : <span className="text-emerald-300">🔫 {t('咔嗒…安全', 'click… safe')}</span>}</div>
-      </>}
-      {u.phase === 'over' && <div className="cute text-5xl">🏆 {by[u.winner]?.avatar}{name(u.winner)} {t('是最后的幸存者！', 'is the last one standing!')}</div>}
-    </div>
-    <TVPanel><div className="cute text-2xl mb-2">📜 {t('记录', 'Log')}</div>{[...u.log].reverse().map((l, i) => <div key={i} className="text-base mb-1">{l.k === 'round' ? `🔔 ${t('新一轮，目标', 'New round, table')} ${FACE[l.table]}` : l.k === 'play' ? `🂠 ${name(l.pid)} ×${l.n}` : `🫵 ${name(l.challenger)} → ${name(l.accused)}: ${l.truth ? t('真', 'true') : t('假', 'lie')} · ${name(l.loser)} ${l.dead ? '💥' : '🔫'}`}</div>)}</TVPanel>
-  </>
+  )
 }

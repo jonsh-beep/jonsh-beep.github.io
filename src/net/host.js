@@ -23,6 +23,7 @@ export class Host {
     this.table = saved?.table || P.createTable({ sb: 1, bb: 2 })
     this.stage = saved?.stage || 'lobby' // lobby | rules | game
     this.hostId = saved?.hostId || null
+    setTimeout(() => this.checkHost(), 25000) // restored room: if the saved host never comes back, pass the crown on
     this.order = saved?.order || [] // join order
     this.game = saved?.game || 'poker' // poker | undercover
     this.uc = saved?.uc || null
@@ -91,10 +92,17 @@ export class Host {
       }
       if (pid) this.handle(pid, m)
     })
-    c.on('close', () => { if (pid && this.conns[pid] === c) { delete this.conns[pid]; this.emit() } })
+    c.on('close', () => { if (pid && this.conns[pid] === c) { delete this.conns[pid]; this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
     c.on('error', () => {})
   }
   isHost(pid) { return pid === this.hostId }
+  // If the host stays disconnected, hand the crown to the next connected player (first joined first).
+  scheduleHostCheck(ms) { clearTimeout(this.hostTimer); this.hostTimer = setTimeout(() => this.checkHost(), ms) }
+  checkHost() {
+    if (this.hostId && this.conns[this.hostId]) return
+    const next = this.order.find((p) => p !== this.hostId && this.conns[p] && this.table.players[p])
+    if (next) { this.hostId = next; this.emit() } else if (this.hostId) this.scheduleHostCheck(5000)
+  }
   handle(pid, m) {
     const t = this.table
     let err = null
@@ -137,6 +145,7 @@ export class Host {
       case 'hostNext': if (this.isHost(pid) && this.stage === 'game') this.deal(); break
       case 'hostDealNow': if (this.isHost(pid) && t.phase === 'cut') { P.dealHole(t); this.afterChange() } break
       case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; this.uc = null; this.tr = null; this.mgClear(); if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
+      case 'hostTransfer': if (this.isHost(pid) && m.pid !== pid && this.conns[m.pid] && t.players[m.pid]) { this.hostId = m.pid; this.emit() } break
       case 'hostKick': if (this.isHost(pid) && m.pid !== pid) { const c = this.conns[m.pid]; P.leave(t, m.pid); this.order = this.order.filter((x) => x !== m.pid); if (c) { c.send({ type: 'kicked' }); setTimeout(() => c.close(), 200); delete this.conns[m.pid] } } break
     }
     if (err) this.conns[pid]?.send({ type: 'error', msg: err })

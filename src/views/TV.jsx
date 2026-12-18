@@ -48,7 +48,7 @@ export default function TV() {
       }
       return
     }
-    if (MINI[v.game]) { miniSound(p.game === v.game ? p.mg : null, v.mg, sfx); return }
+    if (MINI[v.game]) { if (!MINI[v.game].ownSound) miniSound(p.game === v.game ? p.mg : null, v.mg, sfx); return }
     if (v.game !== 'poker') return
     const old = Object.fromEntries(p.players.map((x) => [x.id, x]))
     let acted = false
@@ -93,7 +93,7 @@ export default function TV() {
       <div className="font-black text-xl">{(allGames().find((x) => x.id === v.game) || allGames()[0]).icon} <span className="cute text-amber-300 text-3xl">小银</span> <span className="cute">{(() => { const g = allGames().find((x) => x.id === v.game) || allGames()[0]; return t(g.zh, g.en) })()}</span> <span className="opacity-60 text-base ml-2">{v.room}{v.game === 'poker' && <> · {t('盲注', 'Blinds')} {v.sb}/{v.bb}</>}</span></div>
       <div className="flex gap-2 items-center">
         {v.status !== 'ready' && <span className="text-amber-300 text-sm">{t('连接中…', 'Connecting…')} {v.status.startsWith('error') && v.status}</span>}
-        <button onClick={() => confirm(t('重置房间？所有人需要重新加入。', 'Reset room? Everyone must rejoin.')) && host.resetRoom()} className="px-3 py-1 rounded-full bg-white/10 text-sm">{t('重置', 'Reset')}</button>
+        <button onClick={() => host.resetRoom()} className="px-3 py-1 rounded-full bg-white/10 text-sm">{t('重置', 'Reset')}</button>
         <button onClick={() => { if (!soundOn()) unlock(); else setMuted(!isMuted()) }} className={`px-3 py-1 rounded-full text-sm ${soundOn() && !isMuted() ? 'bg-white/10' : 'bg-amber-400 text-[#35165f] font-black'}`}>{!soundOn() ? t('🔊 点击开启声音', '🔊 Tap to enable sound') : isMuted() ? '🔇' : '🔊'}</button>
         <LangToggle />
       </div>
