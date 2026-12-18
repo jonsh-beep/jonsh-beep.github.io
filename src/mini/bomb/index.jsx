@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as E from './engine'
+import { sfx } from '../../sfx'
 import { secs, byIdOf, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'bomb', icon = '💣', zh = '拆炸弹', en = 'Defuse the Bomb', min = 3, max = 8
@@ -71,17 +72,11 @@ export function Phone({ pub, me, send, t }) {
 export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players)
   const [shakeKey, setShakeKey] = useState(0)
-  const prev = useRef({ s: 0, st: 0, phase: '' })
-  const play = (n) => import('../../sfx').then((m) => m.sfx[n]()).catch(() => {})
-  useEffect(() => {
-    if (u.strikes > prev.current.s) { setShakeKey((k) => k + 1); play('boom') }
-    else if (u.stage > prev.current.st && u.phase === 'play') play('win')
-    if (u.phase !== prev.current.phase) { if (u.phase === 'result') play(u.outcome === 'defused' ? 'win' : 'boom') }
-    prev.current = { s: u.strikes, st: u.stage, phase: u.phase }
-  }, [u.strikes, u.stage, u.phase]) // eslint-disable-line
+  const prev = useRef({ s: 0 })
+  useEffect(() => { if (u.strikes > prev.current.s) setShakeKey((k) => k + 1); prev.current = { s: u.strikes } }, [u.strikes])
   useEffect(() => { // ticking: faster when the clock speeds up, silent while frozen
     if (u.phase !== 'play' || u.frozen) return
-    const i = setInterval(() => play('check'), 1000 / u.speed)
+    const i = setInterval(() => sfx.check(), 1000 / u.speed)
     return () => clearInterval(i)
   }, [u.phase, u.frozen, u.speed]) // eslint-disable-line
   const urgent = u.rem < 20000, boom = u.outcome === 'boom', done = u.outcome === 'defused'

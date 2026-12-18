@@ -5,8 +5,10 @@ import { Card, LangToggle, GameRules, handName } from '../components'
 import UCTV from './UCTV'
 import TRTV from './TRTV'
 import { MINI, allGames } from '../mini/registry'
+import { miniSound, countdownTick } from '../mini/sound'
+import { moodFor } from '../mini/mood'
 import { useT } from '../i18n'
-import { sfx, unlock, soundOn, isMuted, setMuted } from '../sfx'
+import { sfx, bgm, unlock, soundOn, isMuted, setMuted } from '../sfx'
 
 export default function TV() {
   const host = useMemo(() => new Host(), [])
@@ -45,10 +47,7 @@ export default function TV() {
       }
       return
     }
-    if (MINI[v.game]) {
-      if (p.mg && v.mg && p.mg.phase !== v.mg.phase) { if (v.mg.phase === 'over') setTimeout(() => sfx.win(), 400); else sfx.turn() }
-      return
-    }
+    if (MINI[v.game]) { miniSound(p.game === v.game ? p.mg : null, v.mg, sfx); return }
     if (v.game !== 'poker') return
     const old = Object.fromEntries(p.players.map((x) => [x.id, x]))
     let acted = false
@@ -70,6 +69,15 @@ export default function TV() {
     if (v.fx && v.fx.n !== p.fx?.n) sfx.egg()
     if (!acted && v.toAct && v.toAct !== p.toAct && !v.results) sfx.turn()
   }, [v])
+  useEffect(() => { // background music while a game is on
+    if (v.stage === 'game') { const m = moodFor(v.game, v.mg); bgm.set(m.mood, m.tempo) } else bgm.stop()
+  }, [v.stage, v.game, v.mg && v.mg.phase, v.mg && v.mg.speed, v.mg && v.mg.health <= 3, v.mg && v.mg.health <= 6])
+  useEffect(() => () => bgm.stop(), [])
+  useEffect(() => { // last-5-seconds ticking for any timed mini-game phase
+    if (!MINI[v.game] || !v.mg) return
+    const i = setInterval(() => countdownTick(v.mg, sfx), 1000)
+    return () => clearInterval(i)
+  }, [v.game, v.mg && v.mg.deadline])
   useEffect(() => {
     const u = () => unlock()
     addEventListener('pointerdown', u); addEventListener('keydown', u); addEventListener('touchstart', u)

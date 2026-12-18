@@ -1,11 +1,12 @@
 // Tiny synthesized sound effects (WebAudio, no audio files). TV browsers only allow sound
 // after one tap/remote-OK, so the TV shows an "enable sound" button until unlocked.
 let ctx = null, master = null
-let muted = localStorage.getItem('ph_mute') === '1'
+const ls = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }
+let muted = ls.getItem('ph_mute') === '1'
 export const isMuted = () => muted
 export function setMuted(m) {
   muted = m
-  localStorage.setItem('ph_mute', m ? '1' : '0')
+  ls.setItem('ph_mute', m ? '1' : '0')
   if (master) master.gain.value = m ? 0 : 0.9
 }
 export function unlock() {
@@ -18,10 +19,11 @@ export function unlock() {
     }
     if (ctx.state !== 'running') ctx.resume()
   } catch {}
+  bgm.resume()
 }
 export const soundOn = () => !!ctx && ctx.state === 'running'
 
-function tone(freq, dur, { type = 'sine', vol = 0.25, at = 0, to = null } = {}) {
+function tone(freq, dur, { type = 'sine', vol = 0.25, at = 0, to = null, dest = null } = {}) {
   if (!soundOn()) return
   const t = ctx.currentTime + at
   const o = ctx.createOscillator(), g = ctx.createGain()
@@ -31,10 +33,10 @@ function tone(freq, dur, { type = 'sine', vol = 0.25, at = 0, to = null } = {}) 
   g.gain.setValueAtTime(0.0001, t)
   g.gain.exponentialRampToValueAtTime(vol, t + 0.008)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  o.connect(g); g.connect(master)
+  o.connect(g); g.connect(dest || master)
   o.start(t); o.stop(t + dur + 0.02)
 }
-function noise(dur, { vol = 0.3, at = 0, from = 2000, to = 2000, q = 1, kind = 'bandpass' } = {}) {
+function noise(dur, { vol = 0.3, at = 0, from = 2000, to = 2000, q = 1, kind = 'bandpass', dest = null } = {}) {
   if (!soundOn()) return
   const t = ctx.currentTime + at
   const buf = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate)
@@ -47,7 +49,7 @@ function noise(dur, { vol = 0.3, at = 0, from = 2000, to = 2000, q = 1, kind = '
   const g = ctx.createGain()
   g.gain.setValueAtTime(vol, t)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  src.connect(f); f.connect(g); g.connect(master)
+  src.connect(f); f.connect(g); g.connect(dest || master)
   src.start(t)
 }
 const clink = (at = 0, f = 2400) => { tone(f, 0.12, { type: 'triangle', vol: 0.18, at }); tone(f * 1.5, 0.08, { type: 'sine', vol: 0.1, at }) }
@@ -69,5 +71,49 @@ export const sfx = {
     tone(90, 0.3, { type: 'sine', vol: 0.3, at: 0.7, to: 50 })
   },
   vote: () => { tone(660, 0.12, { type: 'triangle', vol: 0.2 }); tone(990, 0.16, { type: 'triangle', vol: 0.2, at: 0.1 }) },
+  tick: () => tone(1800, 0.04, { type: 'square', vol: 0.12 }),
+  pop: () => tone(520, 0.09, { type: 'sine', vol: 0.22, to: 880 }),
+  good: () => { tone(784, 0.14, { type: 'triangle', vol: 0.3 }); tone(1175, 0.22, { type: 'triangle', vol: 0.3, at: 0.1 }); tone(1568, 0.3, { type: 'sine', vol: 0.15, at: 0.18 }) },
+  bad: () => { tone(220, 0.25, { type: 'sawtooth', vol: 0.22, to: 110 }); tone(165, 0.3, { type: 'sawtooth', vol: 0.2, at: 0.12, to: 80 }) },
+  laser: () => { tone(1800, 0.22, { type: 'square', vol: 0.12, to: 300 }); noise(0.18, { vol: 0.15, from: 4000, to: 800, q: 1 }) },
+  reveal: () => { noise(0.3, { vol: 0.2, from: 500, to: 3500, q: 1.2 }); tone(660, 0.2, { type: 'triangle', vol: 0.18, at: 0.28 }); tone(990, 0.3, { type: 'triangle', vol: 0.18, at: 0.36 }) },
+  fanfare: () => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.28, { type: 'triangle', vol: 0.24, at: i * 0.1 })); tone(1047, 0.9, { type: 'square', vol: 0.06, at: 0.7 }) },
+  lose: () => { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, { type: 'sawtooth', vol: 0.16, at: i * 0.22, to: f * 0.8 })) },
   boom: () => { noise(0.5, { vol: 0.6, from: 700, to: 80, q: 0.6, kind: 'lowpass' }); tone(110, 0.5, { type: 'sine', vol: 0.5, to: 40 }) },
+}
+
+// ---- background music: tiny step sequencer, no audio files ----
+const MOODS = {
+  chill: { bpm: 92, root: 261.63, scale: [0, 2, 4, 7, 9, 7, 4, 2], chords: [0, -3, -5, -7], wave: 'triangle', mel: 0.07, hat: false },
+  party: { bpm: 124, root: 293.66, scale: [0, 4, 7, 12, 7, 4, 9, 5], chords: [0, 5, 7, 5], wave: 'triangle', mel: 0.075, hat: true },
+  tense: { bpm: 112, root: 146.83, scale: [0, 3, 0, 6, 0, 3, 7, 3], chords: [0, 0, -2, -4], wave: 'square', mel: 0.035, hat: true },
+  mystery: { bpm: 66, root: 196, scale: [0, 3, 7, 10, 12, 10, 7, 3], chords: [0, -2, -5, -2], wave: 'sine', mel: 0.09, hat: false, sparse: true },
+}
+let bgmGain = null, bgmTimer = null, bgmStep = 0, bgmNext = 0, want = null, tempo = 1, running = null
+const hz = (root, semi) => root * Math.pow(2, semi / 12)
+function bgmPump() {
+  if (!soundOn() || !running) return
+  const m = MOODS[running]
+  const dur = 60 / (m.bpm * tempo) / 2
+  if (bgmNext < ctx.currentTime) bgmNext = ctx.currentTime + 0.05
+  while (bgmNext < ctx.currentTime + 0.4) {
+    const i = bgmStep, at = bgmNext - ctx.currentTime, bar = Math.floor(i / 8) % 4, chord = m.chords[bar]
+    const opts = { dest: bgmGain }
+    if (i % 8 === 0) tone(hz(m.root / 2, chord), dur * 3.5, { ...opts, type: running === 'tense' ? 'sawtooth' : 'sine', vol: running === 'tense' ? 0.08 : 0.16, at })
+    if (running === 'tense' && i % 2 === 0) tone(hz(m.root / 2, chord), dur * 0.6, { ...opts, type: 'square', vol: 0.07, at })
+    if (!(m.sparse && i % 2)) tone(hz(m.root, m.scale[i % 8] + chord), dur * (m.sparse ? 3 : 1.4), { ...opts, type: m.wave, vol: m.mel, at })
+    if (m.hat && i % 2 === 1) noise(0.04, { ...opts, vol: 0.05, at, from: 7000, to: 6000, q: 0.5, kind: 'highpass' })
+    if (running === 'party' && i % 4 === 0) tone(120, 0.1, { ...opts, type: 'sine', vol: 0.18, at, to: 50 })
+    bgmStep++; bgmNext += dur
+  }
+}
+export const bgm = {
+  set(mood, t = 1) { want = mood; tempo = t; if (soundOn()) this.resume() },
+  resume() {
+    if (!want || !soundOn()) return
+    if (!bgmGain) { bgmGain = ctx.createGain(); bgmGain.gain.value = 0.55; bgmGain.connect(master) }
+    if (running !== want) { running = want; bgmStep = 0; bgmNext = 0 }
+    if (!bgmTimer) bgmTimer = setInterval(bgmPump, 120)
+  },
+  stop() { want = null; running = null; if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null } },
 }

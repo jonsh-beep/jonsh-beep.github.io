@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as E from './engine'
+import { sfx } from '../../sfx'
 import { byIdOf, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'chaos', icon = '🚀', zh = '疯狂控制台', en = 'Chaos Control', min = 2, max = 12
@@ -76,17 +77,21 @@ export function TV({ v, t, name }) {
   const shipX = 60 + pct * 820
   const add = (e, ms) => { const k = ++id.current; setFx((f) => [...f, { ...e, k }]); setTimeout(() => setFx((f) => f.filter((x) => x.k !== k)), ms) }
   useEffect(() => {
-    const play = (n) => import('../../sfx').then((m) => m.sfx[n]()).catch(() => {})
     if (u.hits > prev.current.hits) { // a meteor slams into the ship
-      setRecoil((b) => b + 1); play('boom')
+      setRecoil((b) => b + 1)
       add({ t: 'hit', top: 60 + Math.random() * 200 }, 900)
     } else if (u.oks > prev.current.oks) { // laser shoots a meteor, ship jumps forward
-      setBump((b) => b + 1); play('vote')
+      setBump((b) => b + 1)
       const top = 30 + Math.random() * 260, left = shipX + 260 + Math.random() * 260
       add({ t: 'laser', top, left }, 900)
     }
     prev.current = { hits: u.hits, oks: u.oks }
   }, [u.hits, u.oks]) // eslint-disable-line
+  useEffect(() => { // low-hull alarm
+    if (u.phase !== 'play' || u.health > 3) return
+    const i = setInterval(() => sfx.tick(), 600)
+    return () => clearInterval(i)
+  }, [u.phase, u.health <= 3]) // eslint-disable-line
   const over = u.phase === 'over'
   return <>
     <style>{CSS}</style>
