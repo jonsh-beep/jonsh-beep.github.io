@@ -120,7 +120,7 @@ export function TV({ v, t, name }) {
     <div key={shakeKey} className={`absolute inset-0 ${shakeKey ? 'shake' : ''}`}>
       {urgent && <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse at center, transparent 45%, rgba(255,30,30,.55))', animation: 'bm-vig .7s ease-in-out infinite' }} />}
       <div className="absolute cute text-3xl flex items-center gap-2" style={{ left: 40, top: 62 }}>💣 {t('第', 'Round ')}{u.round + 1}/{u.rounds} · {t('拆弹员', 'Defuser')} <Avatar a={by[u.defuser]?.avatar} size={44} />{u.defuser && name(u.defuser)}</div>
-      <div className="absolute" style={{ left: 40, top: 100, width: 860, height: 440 }}>
+      <div className="absolute" style={{ left: 40, top: 122, width: 860, height: 428, overflow: 'hidden' }}>
         <Boundary fallback={<div className="h-full flex items-center justify-center"><BombArt clock={clock(u.rem)} state={state === 'boom' ? 'run' : state} size={420} /></div>}>
           <Suspense fallback={null}>{Bomb3D && <Bomb3D clock={clock(u.rem)} frac={u.rem / (u.secTotal || 150000)} speed={u.speed} strikes={u.strikes} state={state} />}</Suspense>
         </Boundary>

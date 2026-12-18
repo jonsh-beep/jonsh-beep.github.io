@@ -108,7 +108,7 @@ function Scene({ clock, frac, speed, strikes, state }) {
 
 export default function Bomb3D(props) {
   return (
-    <Canvas resize={{ scroll: false, offsetSize: true }} dpr={[1, 2]} camera={{ position: [0, 0.4, 4.6], fov: 45 }} gl={{ antialias: true, alpha: true }} style={{ width: '100%', height: '100%' }}>
+    <Canvas resize={{ scroll: false, offsetSize: true }} dpr={[1, 2]} camera={{ position: [0, 0.3, 5.4], fov: 45 }} gl={{ antialias: true, alpha: true }} style={{ width: '100%', height: '100%' }}>
       <Scene {...props} />
     </Canvas>
   )
