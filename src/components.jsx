@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useLayoutEffect } from 'react'
 import { useT, setLang } from './i18n'
 import { HAND_NAMES, HAND_NAMES_EN } from './poker/engine'
 import { MINI } from './mini/registry'
@@ -63,6 +63,15 @@ export function TerritoryRules({ big }) {
       <div><b className="text-amber-300">{t('陷阱', 'Trap')}</b>：{t('花 2 能量在自己的地上埋一个隐藏陷阱🪤。这轮任何向它出价的人，每人损失 3 能量，陷阱随即消失。', 'Pay 2 energy to hide a 🪤 trap on your zone. Everyone who bids on it that round loses 3 energy, then the trap is used up.')}</div>
     </div>
   )
+}
+// Scales its content down so it always fits the box (TV rules never get clipped).
+export function FitBox({ children, className = '' }) {
+  const box = useRef(null), inner = useRef(null), [k, setK] = useState(1)
+  useLayoutEffect(() => {
+    const f = () => { const b = box.current, i = inner.current; if (!b || !i) return; setK(Math.min(1, (b.clientHeight - 4) / (i.scrollHeight / (k || 1)))) }
+    f(); const ro = new ResizeObserver(f); ro.observe(box.current); return () => ro.disconnect()
+  }) // eslint-disable-line
+  return <div ref={box} className={`relative overflow-hidden ${className}`}><div ref={inner} style={{ width: `${100 / k}%`, transform: `scale(${k})`, transformOrigin: 'top left' }}>{children}</div></div>
 }
 export function GameRules({ game, big }) {
   const M = MINI[game]

@@ -145,9 +145,17 @@ export function sit(t, id, seat, buyIn) {
 export function leave(t, id) {
   const p = t.players[id]
   if (!p) return
-  if (t.phase !== 'waiting' && t.phase !== 'showdown' && p.inHand && !p.folded) {
+  const midHand = t.phase !== 'waiting' && t.phase !== 'showdown' && p.inHand
+  if (midHand && !p.folded && t.phase !== 'cut') {
     p.folded = true // forfeit
     advanceAfterAction(t, id)
+  } else if (midHand && !p.folded) p.folded = true
+  if (midHand && p.total > 0 && t.phase !== 'waiting') {
+    // keep chips already committed in the pot until the hand ends (ghost record, cleared next hand)
+    const gid = `${id}#left${t.handNo}`
+    t.players[gid] = { ...p, id: gid, seat: null, stack: 0, left: true, folded: true }
+    if (t.sbId === id) t.sbId = gid
+    if (t.bbId === id) t.bbId = gid
   }
   if (p.seat !== null) t.seats[p.seat] = null
   delete t.players[id]
@@ -183,6 +191,7 @@ export function canStart(t) {
 
 export function startHand(t) {
   if (!(t.phase === 'waiting' || t.phase === 'showdown') || !canStart(t)) return 'cannot start'
+  Object.keys(t.players).forEach((k) => { if (t.players[k].left) delete t.players[k] })
   Object.values(t.players).forEach((p) => {
     p.hole = []; p.bet = 0; p.total = 0; p.folded = false; p.allIn = false; p.acted = false; p.lastAction = ''
     p.inHand = p.seat !== null && ready(p)

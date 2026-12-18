@@ -4,7 +4,7 @@ import NeonBackdrop from '../components/ui/NeonBackdrop'
 import { Avatar } from '../components/art/Avatars'
 import { fx } from '../components/ui/ParticleOverlay'
 import { sfx } from '../utils/soundEngine'
-import { GameRules } from '../components'
+import { GameRules, FitBox } from '../components'
 import { allGames } from '../mini/registry'
 import { PORTALS } from '../net/world'
 
@@ -108,7 +108,7 @@ export function RulesTV({ v, t, header }) {
       <NeonBackdrop count={10} />
       {header}
       <div className="relative z-[1] h-full pt-16 px-10 pb-6 flex gap-8">
-        <div className="neon-card flex-1 p-7 overflow-hidden"><div className="mb-4"><span className="ribbon"><span className="cute text-4xl">📖 {t('游戏规则', 'How to Play')}</span></span></div><GameRules game={v.game} big /></div>
+        <div className="neon-card flex-1 p-7 overflow-hidden flex flex-col"><div className="mb-4"><span className="ribbon"><span className="cute text-4xl">📖 {t('游戏规则', 'How to Play')}</span></span></div><FitBox className="flex-1 min-h-0"><GameRules game={v.game} big /></FitBox></div>
         <div className="neon-card w-80 p-5 flex flex-col gap-3">
           <div className="cute text-3xl">{t('准备状态', 'Ready?')} <span className="text-amber-300">{v.ready.length}/{list.length}</span></div>
           {list.map((p) => { const r = v.ready.includes(p.id); return <div key={p.id} className="flex items-center gap-3"><Avatar a={p.avatar} size={52} /><span className="cute text-2xl truncate flex-1">{p.name}</span>{r ? <span key="y" className="join-pop text-4xl">✅</span> : <span className="opacity-60 text-3xl pulse-dots">⏳</span>}</div> })}

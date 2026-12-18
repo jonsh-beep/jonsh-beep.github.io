@@ -1,3 +1,4 @@
+import { useT } from '../i18n'
 import { Avatar } from '../components/art/Avatars'
 // Small shared pieces for the mini games
 export const secs = (deadline) => (deadline ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0)
@@ -37,7 +38,18 @@ export function PlayerGrid({ players, ids, onPick, picked = null, disabled = fal
 }
 export const Spectator = ({ t }) => <div className="flex-1 flex items-center justify-center opacity-70 p-6 text-center">{t('这局你是围观群众～', 'Spectating this game.')}</div>
 export const RulesBox = ({ big, children }) => <div className={`flex flex-col ${big ? 'text-2xl gap-4' : 'text-base gap-3'}`}>{children}</div>
-export const R = ({ k, children }) => <div><b className="text-amber-300">{k}</b>：{children}</div>
+// Rules are authored as "中文 / English"; show only the active language so pages stay short.
+const pickLang = (str, lang) => {
+  if (typeof str !== 'string') return str
+  const i = str.search(/ \/ (?=[A-Za-z0-9"'“(⚡🚕🎲])/)
+  if (i < 0 || !/[\u4e00-\u9fff]/.test(str.slice(0, i))) return str
+  return lang === 'zh' ? str.slice(0, i) : str.slice(i + 3)
+}
+export const R = ({ k, children }) => {
+  const { lang } = useT()
+  const kk = typeof k === 'string' && /^[\u4e00-\u9fff]+ [A-Za-z]/.test(k) ? (lang === 'zh' ? k.split(' ')[0] : k.split(' ').slice(1).join(' ')) : k
+  return <div><b className="text-amber-300">{kk}</b>{lang === 'zh' ? '：' : ': '}{pickLang(children, lang)}</div>
+}
 
 export const cardUrl = (n) => `${import.meta.env?.BASE_URL || './'}assets/cards/${n}.webp`
 export const CardImg = ({ n, w = 64, h, dead, style }) => <img src={cardUrl(n)} alt="" draggable={false} style={{ width: w, height: h, maxWidth: 'none', borderRadius: Math.round(w * .07), boxShadow: '0 3px 6px rgba(0,0,0,.4)', filter: dead ? 'grayscale(1) brightness(.6)' : 'none', ...style }} />

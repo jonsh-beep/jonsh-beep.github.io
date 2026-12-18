@@ -349,7 +349,7 @@ export class Host {
   publicView() {
     const t = this.table
     const rev = t.results?.revealed || {}
-    const players = Object.values(t.players).map((p) => ({
+    const players = Object.values(t.players).filter((p) => !p.left).map((p) => ({
       id: p.id, name: p.name, avatar: p.avatar, seat: p.seat, stack: p.stack, buyIn: p.buyIn, bet: p.bet, total: p.total,
       folded: p.folded, allIn: p.allIn, inHand: p.inHand, lastAction: p.lastAction,
       connected: !!this.conns[p.id] || this.bots.has(p.id), bot: this.bots.has(p.id), hasCards: p.hole.length > 0, hole: rev[p.id]?.hole || null,

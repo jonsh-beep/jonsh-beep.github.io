@@ -1,4 +1,5 @@
 // Dev/QA route: #/pv?g=<gameId>&s=<steps>  — renders a game's TV + two phones from a locally stepped state (no network).
+import { GameRules, FitBox } from '../components'
 import { useMemo } from 'react'
 import { MINI } from '../mini/registry'
 import MapStage from '../mini/MapStage.jsx'
@@ -32,6 +33,16 @@ export default function GamePreview() {
   const pub = G.pub(st)
   const v = { players, mg: pub, stage: 'game', game: g, hostId: 'a', room: 'TEST' }
   const phone = (pid) => <div key={pid} style={{ width: 390, height: 780, position: 'relative', overflow: 'hidden', borderRadius: 28, border: '4px solid #24292e' }} className="phone-shell"><div className="h-full flex flex-col phone-theme"><G.Phone pub={{ players, mg: pub, game: g, stage: 'game' }} me={{ pid, mg: G.priv(st, pid), isHost: pid === 'a' }} send={() => {}} t={t} /></div></div>
+  if (q.get('rules')) return (
+    <div className="p-4" style={{ zoom: Number(q.get('z') || 0.7) }}>
+      <div className="relative overflow-hidden" style={{ width: 1280, height: 720 }}>
+        <div className="relative z-[1] h-full pt-16 px-10 pb-6 flex gap-8">
+          <div className="neon-card flex-1 p-7 overflow-hidden flex flex-col"><div className="mb-4"><span className="ribbon"><span className="cute text-4xl">📖 How to Play</span></span></div><FitBox className="flex-1 min-h-0"><GameRules game={g} big /></FitBox></div>
+          <div className="neon-card w-80 p-5" />
+        </div>
+      </div>
+    </div>
+  )
   return (
     <div className="min-h-screen p-4 flex gap-5 items-start" style={{ width: 'max-content', zoom: Number(q.get('z') || 0.5) }}>
       <div style={{ width: 1280, height: 720, position: 'relative', overflow: 'hidden', borderRadius: 18, border: '4px solid #24292e' }}><NeonBackdrop count={8} /><div className="tvroot" style={{ position: 'absolute', inset: 0 }}>{gameBg(g, v.mg) && <MapStage src={gameBg(g, v.mg)} />}<G.TV v={v} t={t} name={name} /></div></div>
