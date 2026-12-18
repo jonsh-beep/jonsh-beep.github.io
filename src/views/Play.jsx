@@ -4,9 +4,11 @@ import { Card, LangToggle, GameRules, RulesOverlay, handName } from '../componen
 import { GamePicker, UCLobby, UCGame } from './UCPhone'
 import { TRLobby, TRGame } from './TRPhone'
 import MiniLobby, { MiniGame } from './MiniLobby'
+import LobbyPad from './LobbyPad'
+import { sfx } from '../utils/soundEngine'
 import { MINI } from '../mini/registry'
 import { useT } from '../i18n'
-import { Avatar, AVATAR_KEYS } from '../components/art/Avatars'
+import { Avatar, AVATAR_KEYS, CHARS } from '../components/art/Avatars'
 import { Btn3D } from '../components/ui/Tactile'
 import NeonBackdrop from '../components/ui/NeonBackdrop'
 import { fx } from '../components/ui/ParticleOverlay'
@@ -35,7 +37,7 @@ export default function Play({ room }) {
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
       {!pub || !me ? <div className="flex-1 flex items-center justify-center text-xl opacity-70">{t('连接中…', 'Connecting…')}</div>
-        : pub.stage === 'lobby' ? (pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />)
+        : pub.stage === 'lobby' ? <div className="flex-1 flex flex-col min-h-0"><div className="flex-1 flex flex-col min-h-0 overflow-auto">{pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />}</div><LobbyPad pub={pub} me={me} send={send} /></div>
         : pub.stage === 'rules' ? <Rules pub={pub} me={me} send={send} />
         : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRGame pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
     </div>
@@ -43,17 +45,18 @@ export default function Play({ room }) {
 }
 
 function Join({ onDone }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const [name, setName] = useState('')
   const [av, setAv] = useState(AVATARS[0])
   return (
     <div className="h-full p-5 flex flex-col gap-4 relative overflow-hidden">
       <NeonBackdrop count={7} />
       <div className="relative z-[1] flex justify-between items-center"><h1 className="text-4xl neon-text text-amber-300">🎉 小银</h1><LangToggle /></div>
-      <div className="relative z-[1] flex justify-center"><div key={av} className="join-pop"><Avatar a={av} size={110} /></div></div>
+      <div className="relative z-[1] flex justify-center"><div key={av} className="join-pop"><Avatar a={av} size={130} /></div></div>
       <input value={name} onChange={(e) => setName(e.target.value)} maxLength={10} placeholder={t('你的名字', 'Your name')} className="relative z-[1] rounded-2xl bg-white/10 px-4 py-3 text-2xl text-center" />
+      <div className="relative z-[1] text-center cute text-lg" style={{ color: '#fdeec4' }}>{CHARS.find((c) => c[3] === av)?.[lang === 'zh' ? 1 : 2]}</div>
       <div className="relative z-[1] grid grid-cols-4 gap-2">
-        {AVATARS.map((a) => <button key={a} onClick={() => setAv(a)} className={`rounded-2xl py-1.5 flex justify-center transition ${a === av ? 'bg-amber-400/90 scale-110 shadow-[0_0_18px_rgba(255,209,102,.9)]' : 'bg-white/10'}`}><Avatar a={a} size={52} /></button>)}
+        {CHARS.map(([k, zh, en, a]) => <button key={k} onClick={() => { setAv(a); sfx.chime(CHARS.findIndex((c) => c[3] === a)) }} className="rounded-2xl py-1.5 flex flex-col items-center transition" style={{ background: a === av ? '#faf6ec' : 'rgba(250,246,236,.16)', border: `3px solid ${a === av ? '#24292e' : 'transparent'}`, transform: a === av ? 'scale(1.08)' : 'none', boxShadow: a === av ? '0 4px 0 rgba(0,0,0,.35)' : 'none' }}><Avatar a={a} size={58} /><span className="text-[11px] font-black" style={{ color: a === av ? '#24292e' : '#fff' }}>{lang === 'zh' ? zh : en.split(' ').slice(-2).join(' ')}</span></button>)}
       </div>
       <Btn3D tone="emerald" disabled={!name.trim()} onClick={() => onDone(name.trim(), av)} className="relative z-[1] mt-auto text-xl">{t('加入游戏', 'Join')} 🚀</Btn3D>
     </div>

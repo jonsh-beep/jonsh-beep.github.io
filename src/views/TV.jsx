@@ -13,7 +13,7 @@ import { useT } from '../i18n'
 import { sfx, bgm, unlock, soundOn, isMuted, setMuted } from '../sfx'
 
 export default function TV() {
-  const host = useMemo(() => new Host(), [])
+  const host = useMemo(() => { const h = new Host(); if (import.meta.env.DEV) window.__host = h; return h }, [])
   const [v, setV] = useState(host.publicView())
   const { t, lang } = useT()
   useEffect(() => { setV(host.publicView()); return host.subscribe(setV) }, [host])
@@ -101,7 +101,7 @@ export default function TV() {
     </div>
   )
 
-  if (v.stage === 'lobby') return <Stage><LobbyTV v={v} t={t} url={url} header={header} /></Stage>
+  if (v.stage === 'lobby') return <Stage><LobbyTV v={v} t={t} url={url} header={header} host={host} /></Stage>
 
   if (v.stage === 'rules') return <Stage><RulesTV v={v} t={t} header={header} /></Stage>
 

@@ -72,6 +72,7 @@ export const sfx = {
   },
   vote: () => { tone(660, 0.12, { type: 'triangle', vol: 0.2 }); tone(990, 0.16, { type: 'triangle', vol: 0.2, at: 0.1 }) },
   pop: () => { tone(520, 0.09, { type: 'sine', vol: 0.2, to: 900 }); tone(1040, 0.05, { type: 'triangle', vol: 0.08, at: 0.02 }) },
+  chime: (i = 0) => { const f = [523, 587, 659, 784, 880, 1047, 1175][((i % 7) + 7) % 7]; tone(f, 0.7, { type: 'sine', vol: 0.15 }); tone(f * 2, 0.5, { type: 'sine', vol: 0.05, at: 0.01 }); tone(f * 3, 0.3, { type: 'triangle', vol: 0.025, at: 0.02 }) },
   join: () => { [659, 880, 1175].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.18, at: i * 0.08 })); tone(1568, 0.35, { type: 'sine', vol: 0.1, at: 0.24 }) },
   flip: () => { noise(0.07, { vol: 0.25, from: 6000, to: 2500, q: 0.6, kind: 'highpass' }); tone(300, 0.08, { type: 'triangle', vol: 0.12, at: 0.05, to: 500 }) },
   drumroll: () => { for (let i = 0; i < 18; i++) noise(0.07, { vol: 0.12 + i * 0.012, at: i * 0.075, from: 500, to: 300, q: 1.2, kind: 'lowpass' }) },

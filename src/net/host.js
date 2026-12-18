@@ -4,6 +4,7 @@ import * as U from '../undercover/engine'
 import * as T from '../territory/engine'
 import { MINI } from '../mini/registry'
 import { WORD_PAIRS } from '../data/undercoverWords'
+import { World } from './world'
 
 export const ICE = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }],
@@ -18,6 +19,7 @@ const USED = 'ph_uc_used'
 // down the one DataConnection that belongs to that player.
 export class Host {
   constructor() {
+    this.world = new World(); this.portals = {}
     const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE)) } catch { return null } })()
     this.room = saved?.room || newCode()
     this.table = saved?.table || P.createTable({ sb: 1, bb: 2 })
@@ -86,10 +88,12 @@ export class Host {
         this.conns[pid] = c
         if (!this.order.includes(pid)) this.order.push(pid)
         if (!this.hostId || !this.table.players[this.hostId] && !this.order.includes(this.hostId)) this.hostId = pid
+        this.world.ensure(pid)
         P.addPlayer(this.table, { id: pid, name: String(m.name || '玩家').slice(0, 10), avatar: m.avatar || '🙂' })
         this.emit()
         return
       }
+      if (pid && (m.type === 'move' || m.type === 'dash' || m.type === 'emote')) { this.world.input(pid, m); return } // overworld input: high-rate, never re-broadcast state
       if (pid) this.handle(pid, m)
     })
     c.on('close', () => { if (pid && this.conns[pid] === c) { delete this.conns[pid]; this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
@@ -285,6 +289,7 @@ export class Host {
     Object.values(t.players).forEach((p) => { p.stack += p.total; p.total = 0; p.bet = 0; p.hole = [] })
     t.phase = 'waiting'; t.toAct = null; t.board = []
   }
+  setPortals(map) { const a = JSON.stringify(map); if (a !== JSON.stringify(this.portals)) { this.portals = map; this.emit() } }
   publicView() {
     const t = this.table
     const rev = t.results?.revealed || {}
@@ -294,7 +299,7 @@ export class Host {
       connected: !!this.conns[p.id], hasCards: p.hole.length > 0, hole: rev[p.id]?.hole || null,
     }))
     return {
-      room: this.room, status: this.status, stage: this.stage, hostId: this.hostId,
+      room: this.room, status: this.status, stage: this.stage, hostId: this.hostId, portals: this.portals,
       ready: [...this.ready], players, seats: t.seats, sb: t.sb, bb: t.bb, phase: t.phase,
       dealer: t.dealer, sbId: t.sbId, bbId: t.bbId, board: t.board, pot: P.potTotal(t), currentBet: t.currentBet,
       toAct: t.toAct, handNo: t.handNo, results: t.results, cutDeadline: this.cutDeadline,

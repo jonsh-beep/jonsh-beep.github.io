@@ -3,6 +3,7 @@ import { Avatar, AVATAR_KEYS } from '../components/art/Avatars'
 import { fx } from '../components/ui/ParticleOverlay'
 import { Btn3D, FlipCard, Counter } from '../components/ui/Tactile'
 import NeonBackdrop from '../components/ui/NeonBackdrop'
+import LobbyPad from './LobbyPad'
 import { sfx } from '../utils/soundEngine'
 
 export default function ArtGallery() {
@@ -20,6 +21,7 @@ export default function ArtGallery() {
         <div className="neon-card p-5 flex gap-8 items-center"><FlipCard flipped={flip} front={<Card k="A" />} back={<div className="w-full h-full rounded-xl border-4 border-white bg-gradient-to-br from-indigo-500 to-fuchsia-500" />} /><Btn3D tone="amber" onClick={() => { setFlip(!flip); sfx.flip() }}>Flip card</Btn3D>
           <div className="cute text-6xl text-amber-300"><Counter value={n} /></div><Btn3D tone="emerald" onClick={() => setN(n + 250)}>+250</Btn3D></div>
       </div>
-    </div>
+      <div className="neon-card p-4"><div className="cute text-2xl mb-2">Lobby controller (host view)</div><div style={{ maxWidth: 390 }} className="rounded-2xl overflow-hidden"><LobbyPad pub={{ portals: { party: ['x'] }, players: [{ connected: true }, { connected: true }] }} me={{ isHost: true }} send={(m) => console.log('send', JSON.stringify(m))} /></div></div>
+</div>
   )
 }

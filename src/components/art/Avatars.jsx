@@ -41,10 +41,16 @@ const M = {
   '🔥': () => <><path d="M52 -2 C58 18 90 26 90 56 C90 80 72 98 50 98 C28 98 10 80 10 56 C10 38 26 30 30 14 C38 24 46 18 52 -2Z" fill="#f2733a" stroke={OL} strokeWidth={SW} strokeLinejoin="round" /><path d="M50 36 C58 52 76 58 76 74 C76 88 64 94 50 94 C36 94 24 88 24 74 C24 58 42 52 50 36Z" fill="#ffd36a" /><Eyes y="62" dx="14" rx="11" ry="13" /><Smile y="80" /></>,
   '💎': () => <><path d="M26 10 H74 L96 38 L50 98 L4 38Z" fill="#6fd8c4" stroke={OL} strokeWidth={SW} strokeLinejoin="round" /><path d="M4 38 H96 M26 10 L38 38 L50 98 L62 38 L74 10" stroke="#fff" strokeWidth="2" opacity=".5" fill="none" /><Eyes y="46" dx="14" rx="11" ry="14" /><Smile y="66" /></>,
 }
-export const AVATAR_KEYS = Object.keys(M)
+// The 8 selectable characters (cut out of public/assets/characters-grid.webp into char-1..8.png)
+// Player profiles store a text-safe emoji (so every existing text context still works); <Avatar> draws the sprite for it.
+export const CHARS = [['c1', '小黑猫', 'Black Cat Spirit', '🐈‍⬛'], ['c2', '白发师父', 'Silver-Haired Mentor', '👴'], ['c3', '双丸子少女', 'Twin-Bun Girl', '👧'], ['c4', '树叶兔', 'Leaf Bunny', '🐇'], ['c5', '围巾狐', 'Scarf Fox', '🧣'], ['c6', '嫩芽精', 'Sprout Sprite', '🌱'], ['c7', '绿衣少年', 'Forest Youth', '🧑‍🌾'], ['c8', '云朵团', 'Cloud Pet', '☁️']]
+export const AVATAR_KEYS = CHARS.map((c) => c[3])
+const SPR = Object.fromEntries(CHARS.flatMap((c) => [[c[0], c[0]], [c[3], c[0]]]))
+export const charSrc = (a) => `${import.meta.env?.BASE_URL || './'}assets/char-${String(SPR[a] || a).slice(1)}.png`
 
 export function Avatar({ a, size = 48, className = '', style }) {
   const u = 'av' + useId().replace(/[^a-z0-9]/gi, '')
+  if (SPR[a]) return <img src={charSrc(a)} alt={a} draggable={false} className={className} style={{ width: size, height: size, maxWidth: 'none', objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 3px 2px rgba(20,40,20,.3))', ...style }} />
   const Art = M[a]
   if (!Art) return <span className={className} style={{ fontSize: size * 0.8, lineHeight: 1, display: 'inline-block', width: size, textAlign: 'center', ...style }}>{a}</span>
   return <svg viewBox="-4 -6 108 108" width={size} height={size} className={className} style={{ display: 'inline-block', flexShrink: 0, overflow: 'visible', filter: 'drop-shadow(0 3px 2px rgba(6,30,34,.35))', ...style }}><Art u={u} /></svg>
