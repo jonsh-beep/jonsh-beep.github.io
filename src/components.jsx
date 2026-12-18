@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useT, setLang } from './i18n'
 import { HAND_NAMES, HAND_NAMES_EN } from './poker/engine'
+import { MINI } from './mini/registry'
 
 const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' }
 export function Card({ c, back, small, className = '' }) {
@@ -63,7 +64,11 @@ export function TerritoryRules({ big }) {
     </div>
   )
 }
-export function GameRules({ game, big }) { return game === 'undercover' ? <UndercoverRules big={big} /> : game === 'territory' ? <TerritoryRules big={big} /> : <PokerRules big={big} /> }
+export function GameRules({ game, big }) {
+  const M = MINI[game]
+  if (M) return <M.Rules big={big} />
+  return game === 'undercover' ? <UndercoverRules big={big} /> : game === 'territory' ? <TerritoryRules big={big} /> : <PokerRules big={big} />
+}
 
 export function RulesOverlay({ onClose, game }) {
   const { t } = useT()

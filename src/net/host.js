@@ -2,6 +2,7 @@ import Peer from 'peerjs'
 import * as P from '../poker/engine'
 import * as U from '../undercover/engine'
 import * as T from '../territory/engine'
+import { MINI } from '../mini/registry'
 import { WORD_PAIRS } from '../data/undercoverWords'
 
 export const ICE = {
@@ -31,6 +32,9 @@ export class Host {
     this.trSettings = saved?.trSettings || { rounds: 7 }
     this.trKey = null
     this.trDeadline = null
+    this.mg = saved?.mg || null // state of a plug-in mini game
+    this.mgSettings = saved?.mgSettings || {}
+    this.mgTimers = {}
     this.speakKey = null
     this.speakDeadline = null
     this.ready = new Set()
@@ -65,7 +69,7 @@ export class Host {
     Object.entries(this.conns).forEach(([pid, c]) => { if (c.open) c.send({ type: 'state', pub: this.publicView(), me: this.privateView(pid) }) })
   }
   save() {
-    try { localStorage.setItem(SAVE, JSON.stringify({ room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings })) } catch {}
+    try { localStorage.setItem(SAVE, JSON.stringify({ room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgSettings: this.mgSettings })) } catch {}
   }
   resetRoom() {
     localStorage.removeItem(SAVE)
@@ -111,11 +115,14 @@ export class Host {
       }
       case 'leave': P.leave(t, pid); break
       case 'hostSettings': if (this.isHost(pid) && t.phase === 'waiting') { t.sb = Math.max(1, Math.floor(m.sb) || 1); t.bb = Math.max(t.sb, Math.floor(m.bb) || 2) } break
-      case 'hostGame': if (this.isHost(pid) && this.stage === 'lobby' && ['poker', 'undercover', 'territory'].includes(m.game)) this.game = m.game; break
+      case 'hostGame': if (this.isHost(pid) && this.stage === 'lobby' && (['poker', 'undercover', 'territory'].includes(m.game) || MINI[m.game])) this.game = m.game; break
       case 'hostUcSettings': if (this.isHost(pid)) this.ucSettings = { spies: Math.max(1, Math.min(3, Math.floor(m.spies) || 1)), white: !!m.white }; break
       case 'hostUcCustom': if (this.isHost(pid)) { const a = String(m.a || '').trim().slice(0, 12), b = String(m.b || '').trim().slice(0, 12); this.custom = a && b && a !== b ? { a, b } : null; if (m.a || m.b) { if (!this.custom) err = 'need two different words' } } break
       case 'hostUcReset': if (this.isHost(pid)) { localStorage.removeItem(USED); this.usedNote = null } break
       case 'hostTrSettings': if (this.isHost(pid)) this.trSettings = { rounds: Math.max(6, Math.min(8, Math.floor(m.rounds) || 7)) }; break
+      case 'hostMgSettings': if (this.isHost(pid) && MINI[this.game]) this.mgSettings[this.game] = { ...(this.mgSettings[this.game] || {}), ...m.settings }; break
+      case 'mg': { const G = MINI[this.game]; if (G && this.mg) err = G.handle(this.mg, pid, m, this.mgCtx(pid)) || null; break }
+      case 'hostMgAgain': if (this.isHost(pid) && this.mg?.phase === 'over') this.mgStart(); break
       case 'tLock': if (this.tr) err = T.submit(this.tr, pid, m.bids, m.trap); break
       case 'hostTrNext': if (this.isHost(pid) && this.tr) { if (this.tr.phase === 'plan') T.resolve(this.tr); else if (this.tr.phase === 'reveal') T.nextRound(this.tr) } break
       case 'hostTrAgain': if (this.isHost(pid) && this.tr?.phase === 'over') this.trStart(); break
@@ -126,10 +133,10 @@ export class Host {
       case 'hostUcNext': if (this.isHost(pid) && this.uc) { const u = this.uc; if (u.phase === 'reveal') U.forceStart(u); else if (u.phase === 'speak') U.doneSpeaking(u); else if (u.phase === 'vote') U.forceTally(u); else if (u.phase === 'guess') U.skipGuess(u); else if (u.phase === 'result') U.nextRound(u) } break
       case 'hostUcAgain': if (this.isHost(pid) && this.uc?.phase === 'over') this.ucStart(); break
       case 'hostRules': if (this.isHost(pid) && this.canStart()) { this.stage = 'rules'; this.ready = new Set([pid]) } break
-      case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; if (this.game === 'undercover') this.ucStart(); else if (this.game === 'territory') this.trStart(); else this.deal() } break
+      case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; if (this.game === 'undercover') this.ucStart(); else if (this.game === 'territory') this.trStart(); else if (MINI[this.game]) this.mgStart(); else this.deal() } break
       case 'hostNext': if (this.isHost(pid) && this.stage === 'game') this.deal(); break
       case 'hostDealNow': if (this.isHost(pid) && t.phase === 'cut') { P.dealHole(t); this.afterChange() } break
-      case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; this.uc = null; this.tr = null; if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
+      case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; this.uc = null; this.tr = null; this.mgClear(); if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
       case 'hostKick': if (this.isHost(pid) && m.pid !== pid) { const c = this.conns[m.pid]; P.leave(t, m.pid); this.order = this.order.filter((x) => x !== m.pid); if (c) { c.send({ type: 'kicked' }); setTimeout(() => c.close(), 200); delete this.conns[m.pid] } } break
     }
     if (err) this.conns[pid]?.send({ type: 'error', msg: err })
@@ -137,7 +144,31 @@ export class Host {
     this.trAfter()
     this.emit()
   }
+  mgCtx(pid = null) {
+    return { pid, isHost: pid === this.hostId, now: Date.now(), timer: (name, ms) => this.mgTimer(name, ms) }
+  }
+  mgTimer(name, ms) {
+    clearTimeout(this.mgTimers[name])
+    if (ms == null) return
+    this.mgTimers[name] = setTimeout(() => {
+      const G = MINI[this.game]
+      if (!G || !this.mg) return
+      G.onTimer?.(this.mg, name, this.mgCtx())
+      this.emit()
+    }, ms)
+  }
+  mgClear() { Object.values(this.mgTimers).forEach(clearTimeout); this.mgTimers = {}; this.mg = null }
+  mgStart() {
+    const G = MINI[this.game]
+    this.mgClear()
+    const ids = this.order.filter((id) => this.table.players[id])
+    const st = G.create(ids, { ...G.defaults, ...(this.mgSettings[this.game] || {}) }, this.mgCtx())
+    if (st.error) { this.stage = 'lobby'; this.conns[this.hostId]?.send({ type: 'error', msg: st.error }); return }
+    this.mg = st
+  }
   canStart() {
+    const MG = MINI[this.game]
+    if (MG) { const n = Object.keys(this.table.players).length; return n >= MG.min && n <= MG.max }
     if (this.game === 'territory') { const n = Object.keys(this.table.players).length; return n >= 2 && n <= 8 }
     if (this.game === 'undercover') {
       const n = Object.keys(this.table.players).length
@@ -260,6 +291,8 @@ export class Host {
       toAct: t.toAct, handNo: t.handNo, results: t.results, cutDeadline: this.cutDeadline,
       canStart: this.canStart(), fx: this.fx,
       game: this.game, ucSettings: this.ucSettings, uc: this.ucPublic(), tr: this.trPublic(), trSettings: this.trSettings,
+      mg: this.mg && MINI[this.game] ? MINI[this.game].pub(this.mg) : null,
+      mgSettings: MINI[this.game] ? { ...MINI[this.game].defaults, ...(this.mgSettings[this.game] || {}) } : null,
       ucUsed: (() => { try { return (JSON.parse(localStorage.getItem(USED)) || []).length } catch { return 0 } })(), ucTotal: WORD_PAIRS.length,
       ucNote: this.usedNote || null, ucCustom: !!this.custom,
     }
@@ -270,6 +303,7 @@ export class Host {
     return {
       pid, isHost: this.isHost(pid), hole: p?.hole || [], legal: P.legal(t, pid), canRebuy: P.canRebuy(t, pid),
       seated: p ? p.seat !== null : false,
+      mg: this.mg && MINI[this.game] ? MINI[this.game].priv(this.mg, pid) : null,
       tr: (() => {
         const s = this.tr, q = s?.players[pid]
         return q ? { energy: q.energy, locked: q.locked, bids: q.bids, trap: q.trap, trapZones: s.zones.filter((z) => z.trap === pid).map((z) => z.id), legal: T.legalZones(s, pid), income: T.income(s, pid) } : null

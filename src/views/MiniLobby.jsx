@@ -1,0 +1,62 @@
+import { useState } from 'react'
+import { MINI, allGames } from '../mini/registry'
+import { GamePicker } from './UCPhone'
+import { LangToggle } from '../components'
+import { useT } from '../i18n'
+
+export default function MiniLobby({ pub, me, send }) {
+  const { t } = useT()
+  const G = MINI[pub.game]
+  const mine = pub.players.find((p) => p.id === me.pid)
+  const [open, setOpen] = useState(false)
+  const Settings = G.Settings
+  return (
+    <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
+      <div className="flex justify-between items-center"><div className="text-xl font-black">{mine?.avatar} {mine?.name} {me.isHost && '👑'}</div><LangToggle /></div>
+      <GamePicker pub={pub} me={me} send={send} />
+      <div className="rounded-3xl bg-white/10 p-4 text-center">
+        <div className="text-5xl">{G.icon}</div>
+        <div className="cute text-2xl mt-1">{t(G.zh, G.en)}</div>
+        <div className="opacity-80 mt-1">{t('已加入', 'Joined')} {pub.players.length} {t('人', 'players')}（{G.min}–{G.max}）</div>
+      </div>
+      <div className="text-sm opacity-80">{pub.players.map((p) => p.avatar + p.name).join('  ')}</div>
+      {me.isHost && (
+        <div className="mt-auto">
+          <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>
+          {open && (
+            <div className="rounded-3xl bg-white/10 p-3 mt-2 flex flex-col gap-2">
+              {Settings && <Settings settings={pub.mgSettings} set={(s) => send({ type: 'hostMgSettings', settings: s })} />}
+              <div className="font-bold mt-1">{t('踢出玩家', 'Kick players')}</div>
+              {pub.players.filter((p) => p.id !== me.pid).map((p) => (
+                <div key={p.id} className="flex items-center gap-2"><span>{p.avatar} {p.name} {!p.connected && '📴'}</span><button onClick={() => send({ type: 'hostKick', pid: p.id })} className="ml-auto px-3 py-1 rounded-lg bg-rose-600 text-[#35165f] font-black text-sm">{t('踢出', 'Kick')}</button></div>
+              ))}
+              <button disabled={!pub.canStart} onClick={() => send({ type: 'hostRules' })} className="btn bg-emerald-500">{t('下一步：规则', 'Next: Rules')}</button>
+              {!pub.canStart && <div className="text-sm opacity-70">{t('需要', 'Need')} {G.min}–{G.max} {t('位玩家', 'players')}</div>}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function MiniGame({ pub, me, send }) {
+  const { t } = useT()
+  const G = MINI[pub.game]
+  const Phone = G.Phone
+  if (!pub.mg) return <div className="flex-1 flex items-center justify-center opacity-70">{t('加载中…', 'Loading…')}</div>
+  return (
+    <div className="flex-1 flex flex-col overflow-hidden relative">
+      <Phone pub={pub} me={me} send={(m) => send({ type: 'mg', ...m })} t={t} />
+      {me.isHost && (
+        <div className="p-3 pt-0 flex gap-2">
+          {pub.mg.phase === 'over'
+            ? <><button onClick={() => send({ type: 'hostMgAgain' })} className="btn bg-emerald-500 flex-1 !py-2">{t('再来一局', 'Play again')}</button>
+              <button onClick={() => send({ type: 'hostLobby' })} className="rounded-xl bg-white/10 px-4 text-sm">{t('大厅', 'Lobby')}</button></>
+            : <><button onClick={() => send({ type: 'mg', a: 'next' })} className="btn bg-amber-400 flex-1 !py-2 !text-base">👑 {t('跳过 / 下一步', 'Skip / next')}</button>
+              <button onClick={() => confirm(t('结束游戏回到大厅？', 'End game and go to lobby?')) && send({ type: 'hostLobby' })} className="rounded-xl bg-white/10 px-4 text-sm">{t('大厅', 'Lobby')}</button></>}
+        </div>
+      )}
+    </div>
+  )
+}

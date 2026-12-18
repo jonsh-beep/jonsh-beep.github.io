@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
 import { LangToggle, RulesOverlay } from '../components'
 import { useT } from '../i18n'
+import { allGames } from '../mini/registry'
 
 export const ROLE = { civ: ['平民', 'Civilian', '🙂'], spy: ['卧底', 'Undercover', '🕵️'], white: ['白板', 'Mr. White', '⬜'] }
 
 export function GamePicker({ pub, me, send }) {
   const { t } = useT()
-  const games = [['poker', '🃏', t('德州扑克', "Hold'em")], ['undercover', '🕵️', t('谁是卧底', 'Undercover')], ['territory', '🗺️', t('领地战', 'Territory')]]
   return (
-    <div className="flex gap-2">
-      {games.map(([k, ic, nm]) => (
-        <button key={k} disabled={!me.isHost || pub.stage !== 'lobby'} onClick={() => send({ type: 'hostGame', game: k })}
-          className={`flex-1 rounded-2xl py-2 text-sm font-black border-4 ${pub.game === k ? 'bg-amber-400 text-[#35165f] border-white' : 'bg-white/10 border-transparent opacity-70'}`}>{ic} {nm}</button>
+    <div className="grid grid-cols-3 gap-2">
+      {allGames().map((g) => (
+        <button key={g.id} disabled={!me.isHost || pub.stage !== 'lobby'} onClick={() => send({ type: 'hostGame', game: g.id })}
+          className={`rounded-2xl py-2 px-1 text-sm font-black border-4 leading-tight ${pub.game === g.id ? 'bg-amber-400 text-[#35165f] border-white' : 'bg-white/10 border-transparent opacity-70'}`}><div className="text-2xl">{g.icon}</div>{t(g.zh, g.en)}</button>
       ))}
     </div>
   )

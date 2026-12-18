@@ -3,6 +3,8 @@ import { Client, loadProfile, saveProfile } from '../net/client'
 import { Card, LangToggle, GameRules, RulesOverlay, handName } from '../components'
 import { GamePicker, UCLobby, UCGame } from './UCPhone'
 import { TRLobby, TRGame } from './TRPhone'
+import MiniLobby, { MiniGame } from './MiniLobby'
+import { MINI } from '../mini/registry'
 import { useT } from '../i18n'
 
 const AVATARS = ['😎', '🤠', '🦊', '🐯', '🐼', '🐸', '🦄', '🐙', '👻', '🤖', '🐵', '🦁', '🐲', '🍀', '🔥', '💎']
@@ -29,9 +31,9 @@ export default function Play({ room }) {
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
       {!pub || !me ? <div className="flex-1 flex items-center justify-center text-xl opacity-70">{t('连接中…', 'Connecting…')}</div>
-        : pub.stage === 'lobby' ? (pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />)
+        : pub.stage === 'lobby' ? (pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />)
         : pub.stage === 'rules' ? <Rules pub={pub} me={me} send={send} />
-        : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
+        : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRGame pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
     </div>
   )
 }

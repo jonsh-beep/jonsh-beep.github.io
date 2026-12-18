@@ -4,6 +4,7 @@ import { Host } from '../net/host'
 import { Card, LangToggle, GameRules, handName } from '../components'
 import UCTV from './UCTV'
 import TRTV from './TRTV'
+import { MINI, allGames } from '../mini/registry'
 import { useT } from '../i18n'
 import { sfx, unlock, soundOn, isMuted, setMuted } from '../sfx'
 
@@ -44,6 +45,10 @@ export default function TV() {
       }
       return
     }
+    if (MINI[v.game]) {
+      if (p.mg && v.mg && p.mg.phase !== v.mg.phase) { if (v.mg.phase === 'over') setTimeout(() => sfx.win(), 400); else sfx.turn() }
+      return
+    }
     if (v.game !== 'poker') return
     const old = Object.fromEntries(p.players.map((x) => [x.id, x]))
     let acted = false
@@ -76,7 +81,7 @@ export default function TV() {
 
   const header = (
     <div className="absolute top-3 left-4 right-4 flex justify-between items-center z-10">
-      <div className="font-black text-xl">{v.game === 'undercover' ? '🕵️' : v.game === 'territory' ? '🗺️' : '🃏'} <span className="cute text-amber-300 text-3xl">小银</span> <span className="cute">{v.game === 'undercover' ? t('谁是卧底', 'Undercover') : v.game === 'territory' ? t('领地争夺战', 'Territory') : t('德州扑克', "Texas Hold'em")}</span> <span className="opacity-60 text-base ml-2">{v.room}{v.game === 'poker' && <> · {t('盲注', 'Blinds')} {v.sb}/{v.bb}</>}</span></div>
+      <div className="font-black text-xl">{(allGames().find((x) => x.id === v.game) || allGames()[0]).icon} <span className="cute text-amber-300 text-3xl">小银</span> <span className="cute">{(() => { const g = allGames().find((x) => x.id === v.game) || allGames()[0]; return t(g.zh, g.en) })()}</span> <span className="opacity-60 text-base ml-2">{v.room}{v.game === 'poker' && <> · {t('盲注', 'Blinds')} {v.sb}/{v.bb}</>}</span></div>
       <div className="flex gap-2 items-center">
         {v.status !== 'ready' && <span className="text-amber-300 text-sm">{t('连接中…', 'Connecting…')} {v.status.startsWith('error') && v.status}</span>}
         <button onClick={() => confirm(t('重置房间？所有人需要重新加入。', 'Reset room? Everyone must rejoin.')) && host.resetRoom()} className="px-3 py-1 rounded-full bg-white/10 text-sm">{t('重置', 'Reset')}</button>
@@ -108,7 +113,7 @@ export default function TV() {
           ))}
           {!v.players.length && <div className="opacity-50 text-xl">🐣 {t('等小伙伴们扫码啦…', 'Waiting for friends to scan…')}</div>}
         </div>
-        <div className="mt-6 opacity-70 text-lg">{v.game === 'territory' ? t('🗺️ 本局游戏：领地争夺战。房主在手机上设置并开始。', '🗺️ Game: Territory. The host sets up and starts from their phone.') : v.game === 'undercover' ? t('🕵️ 本局游戏：谁是卧底。房主在手机上设置并开始。', '🕵️ Game: Undercover. The host sets up and starts from their phone.') : t('🃏 本局游戏：德州扑克。房主在手机上设置盲注并开始。', "🃏 Game: Texas Hold'em. The host sets blinds and starts from their phone.")}</div>
+        <div className="mt-6 opacity-70 text-lg">{MINI[v.game] ? t(MINI[v.game].icon + ' 本局游戏：' + MINI[v.game].zh + '。房主在手机上设置并开始。', MINI[v.game].icon + ' Game: ' + MINI[v.game].en + '. The host sets up and starts from their phone.') : v.game === 'territory' ? t('🗺️ 本局游戏：领地争夺战。房主在手机上设置并开始。', '🗺️ Game: Territory. The host sets up and starts from their phone.') : v.game === 'undercover' ? t('🕵️ 本局游戏：谁是卧底。房主在手机上设置并开始。', '🕵️ Game: Undercover. The host sets up and starts from their phone.') : t('🃏 本局游戏：德州扑克。房主在手机上设置盲注并开始。', "🃏 Game: Texas Hold'em. The host sets blinds and starts from their phone.")}</div>
       </div>
     </div>
   )
@@ -126,6 +131,7 @@ export default function TV() {
     </div>
   )
 
+  if (MINI[v.game] && v.mg) { const G = MINI[v.game]; return <Stage>{header}<G.TV v={v} t={t} name={name} /></Stage> }
   if (v.game === 'territory' && v.tr) return <Stage>{header}<TRTV v={v} t={t} name={name} /></Stage>
   if (v.game === 'undercover' && v.uc) return <Stage>{header}<UCTV v={v} t={t} name={name} /></Stage>
   return <Stage>{header}<Table v={v} t={t} lang={lang} name={name} eggs={eggs} /></Stage>
