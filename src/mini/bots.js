@@ -51,4 +51,10 @@ const take5 = (st, pid) => (st.phase === 'pick' && st.picked[pid] == null && st.
 
 const camel = (st, pid) => (st.phase === 'play' && camelTurn(st) === pid ? { a: 'roll' } : null)
 
-export const BOTS = { werewolf, monopoly, auction, take5, camel }
+import { BOTS_A } from './botsets/batchA'
+import { BOTS_B } from './botsets/batchB'
+import { BOTS_C } from './botsets/batchC'
+import { BOTS_D } from './botsets/batchD'
+import { BOTS_E } from './botsets/batchE'
+
+export const BOTS = { werewolf, monopoly, auction, take5, camel, ...BOTS_A, ...BOTS_B, ...BOTS_C, ...BOTS_D, ...BOTS_E }
