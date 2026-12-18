@@ -60,3 +60,7 @@ h1, h2, h3, .cute { font-family: "ZCOOL KuaiLe", "Nunito", ui-rounded, "PingFang
 .splat { animation: splat 3.6s ease-out forwards; }
 @keyframes shake { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-14px) } 40% { transform: translateX(12px) } 60% { transform: translateX(-8px) } 80% { transform: translateX(6px) } }
 .shake { animation: shake .5s ease-in-out 2; }
+
+/* stop TV / WebView "force dark" from inverting the cards and table */
+:root { color-scheme: only light; }
+* { forced-color-adjust: none; }

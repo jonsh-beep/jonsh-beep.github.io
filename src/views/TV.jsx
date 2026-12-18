@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { Host } from '../net/host'
 import { Card, LangToggle, PokerRules, handName } from '../components'
 import { useT } from '../i18n'
+import { sfx, unlock, soundOn, isMuted, setMuted } from '../sfx'
 
 export default function TV() {
   const host = useMemo(() => new Host(), [])
@@ -22,6 +23,37 @@ export default function TV() {
       setTimeout(() => setEggs((x) => x.filter((y) => y.k !== e.k)), 3600)
     }
   }, [v.fx])
+  // ---- sound effects driven by state changes (TV only) ----
+  const prev = useRef(null)
+  useEffect(() => {
+    const p = prev.current
+    prev.current = v
+    if (!p || v.stage !== 'game' || v.game === 'undercover') return
+    const old = Object.fromEntries(p.players.map((x) => [x.id, x]))
+    let acted = false
+    v.players.forEach((x) => {
+      const a = x.lastAction
+      if (a && a !== old[x.id]?.lastAction) {
+        acted = true
+        if (a.startsWith('加注')) sfx.raise()
+        else if (a === '全下') sfx.allin()
+        else if (a === '弃牌') sfx.fold()
+        else if (a === '过牌') sfx.check()
+        else if (a === '跟注') sfx.call()
+      }
+    })
+    if (v.phase === 'cut' && p.phase !== 'cut') sfx.shuffle()
+    else if (p.phase === 'cut' && v.phase !== 'cut') sfx.deal(4)
+    else if (v.board.length > p.board.length && v.board.length > 0) sfx.deal(v.board.length - p.board.length)
+    if (!p.results && v.results) setTimeout(() => sfx.win(), 500)
+    if (v.fx && v.fx.n !== p.fx?.n) sfx.egg()
+    if (!acted && v.toAct && v.toAct !== p.toAct && !v.results) sfx.turn()
+  }, [v])
+  useEffect(() => {
+    const u = () => unlock()
+    addEventListener('pointerdown', u); addEventListener('keydown', u); addEventListener('touchstart', u)
+    return () => { removeEventListener('pointerdown', u); removeEventListener('keydown', u); removeEventListener('touchstart', u) }
+  }, [])
   const url = `${location.origin}${location.pathname}#/play?room=${v.room}`
   const byId = Object.fromEntries(v.players.map((p) => [p.id, p]))
   const name = (id) => byId[id]?.name || '?'
@@ -32,6 +64,7 @@ export default function TV() {
       <div className="flex gap-2 items-center">
         {v.status !== 'ready' && <span className="text-amber-300 text-sm">{t('连接中…', 'Connecting…')} {v.status.startsWith('error') && v.status}</span>}
         <button onClick={() => confirm(t('重置房间？所有人需要重新加入。', 'Reset room? Everyone must rejoin.')) && host.resetRoom()} className="px-3 py-1 rounded-full bg-white/10 text-sm">{t('重置', 'Reset')}</button>
+        <button onClick={() => { if (!soundOn()) unlock(); else setMuted(!isMuted()) }} className={`px-3 py-1 rounded-full text-sm ${soundOn() && !isMuted() ? 'bg-white/10' : 'bg-amber-400 text-[#35165f] font-black'}`}>{!soundOn() ? t('🔊 点击开启声音', '🔊 Tap to enable sound') : isMuted() ? '🔇' : '🔊'}</button>
         <LangToggle />
       </div>
     </div>
@@ -84,18 +117,18 @@ export default function TV() {
 function Stage({ children }) {
   const [s, setS] = useState(1)
   useEffect(() => {
-    const f = () => setS(Math.min(innerWidth / 1280, innerHeight / 720))
+    const f = () => setS(Math.min(document.documentElement.clientWidth / 1280, document.documentElement.clientHeight / 720))
     f(); addEventListener('resize', f)
     return () => removeEventListener('resize', f)
   }, [])
   return (
-    <div className="h-full w-full overflow-hidden flex items-center justify-center">
-      <div style={{ width: 1280, height: 720, transform: `scale(${s})`, flex: 'none' }} className="relative">{children}</div>
+    <div className="fixed inset-0 overflow-hidden">
+      <div style={{ position: 'absolute', left: '50%', top: '50%', width: 1280, height: 720, transform: `translate(-50%, -50%) scale(${s})` }}>{children}</div>
     </div>
   )
 }
 
-const CX = 520, CY = 370, RX = 440, RY = 235
+const CX = 450, CY = 370, RX = 380, RY = 235
 const seatXY = (s) => {
   const a = (90 + s * 40) * (Math.PI / 180)
   return { x: CX + RX * Math.cos(a), y: CY + RY * Math.sin(a) }
@@ -140,8 +173,8 @@ function Table({ v, t, lang, name, eggs }) {
   return (
     <>
       {/* pro stadium table */}
-      <div className="absolute felt" style={{ left: CX - 420, top: CY - 190, width: 840, height: 380, borderRadius: 190, border: '12px solid #fff3c9' }} />
-      <div className="absolute" style={{ left: CX - 380, top: CY - 150, width: 760, height: 300, borderRadius: 150, border: '3px dashed rgba(255,255,255,.35)' }} />
+      <div className="absolute felt" style={{ left: CX - 380, top: CY - 190, width: 760, height: 380, borderRadius: 190, border: '12px solid #fff3c9' }} />
+      <div className="absolute" style={{ left: CX - 340, top: CY - 150, width: 680, height: 300, borderRadius: 150, border: '3px dashed rgba(255,255,255,.35)' }} />
       <div className="absolute text-center" style={{ left: CX - 200, top: CY - 135, width: 400 }}>
         <div className="inline-flex items-center gap-2 bg-black/25 rounded-full px-5 py-1 cute text-2xl">{t('底池', 'Pot')} <span className="text-amber-300">{v.pot}</span></div>
       </div>
@@ -212,18 +245,19 @@ function Table({ v, t, lang, name, eggs }) {
       ))}
       {eggs.length > 0 && <div className="absolute left-1/2 -translate-x-1/2 bottom-3 cute text-xl text-amber-200 z-20">{eggs.slice(-1).map((e) => <span key={e.k} className="pop">🥚 {name(e.from)} → {name(e.to)}</span>)}</div>}
 
-      {/* ledger */}
-      <div className="absolute rounded-3xl bg-white/10 p-3" style={{ left: 1030, top: 70, width: 235 }}>
-        <h3 className="text-lg mb-1">📒 {t('战绩账本', 'Night Ledger')}</h3>
-        <table className="w-full text-xs">
-          <thead className="opacity-60"><tr><th className="text-left">{t('玩家', 'Player')}</th><th>{t('买入', 'In')}</th><th>{t('筹码', 'Chips')}</th><th>{t('盈亏', 'Net')}</th></tr></thead>
-          <tbody>
-            {[...seated].map((p) => ({ p, net: p.stack + (inHandPhase ? p.total : 0) - p.buyIn })).sort((a, b) => b.net - a.net).map(({ p, net }) => (
-              <tr key={p.id} className="border-t border-white/10"><td className="py-1 truncate max-w-[70px]">{p.avatar}{p.name}</td><td className="text-center">{p.buyIn}</td><td className="text-center">{p.stack}</td><td className={`text-center font-black ${net >= 0 ? 'text-emerald-300' : 'text-rose-400'}`}>{net >= 0 ? '+' : ''}{net}</td></tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="mt-2 opacity-60 text-xs">{t('第', 'Hand #')}{v.handNo}{t('手', '')}</div>
+      {/* ledger: whole list, big */}
+      <div className="absolute rounded-[2rem] p-4" style={{ left: 930, top: 64, width: 335, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>
+        <h3 className="text-2xl mb-2">📒 {t('战绩账本', 'Night Ledger')}</h3>
+        <div className="grid text-sm opacity-70 pb-1" style={{ gridTemplateColumns: '1fr 52px 56px 62px' }}><span>{t('玩家', 'Player')}</span><span className="text-right">{t('买入', 'In')}</span><span className="text-right">{t('筹码', 'Chips')}</span><span className="text-right">{t('盈亏', 'Net')}</span></div>
+        {[...seated].map((p) => ({ p, net: p.stack + (inHandPhase ? p.total : 0) - p.buyIn })).sort((a, b) => b.net - a.net).map(({ p, net }, i) => (
+          <div key={p.id} className="grid items-center border-t border-white/15 py-1.5 text-lg" style={{ gridTemplateColumns: '1fr 52px 56px 62px' }}>
+            <span className="truncate font-extrabold">{i === 0 && net > 0 ? '👑' : p.avatar} {p.name}</span>
+            <span className="text-right">{p.buyIn}</span>
+            <span className="text-right font-black text-amber-200">{p.stack}</span>
+            <span className={`text-right font-black ${net >= 0 ? 'text-emerald-300' : 'text-rose-400'}`}>{net >= 0 ? '+' : ''}{net}</span>
+          </div>
+        ))}
+        <div className="absolute bottom-3 left-4 opacity-60 text-sm">{t('第', 'Hand #')}{v.handNo}{t('手', '')}</div>
       </div>
     </>
   )
