@@ -23,7 +23,18 @@ import * as idiom from './idiom/index.jsx'
 
 import * as werewolf from './werewolf/index.jsx'
 
-export const MINI = { telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf }
+import * as take5 from './take5/index.jsx'
+import * as incan from './incan/index.jsx'
+
+import * as quiplash from './quiplash/index.jsx'
+
+import * as coup from './coup/index.jsx'
+
+import * as avalon from './avalon/index.jsx'
+
+import * as chaos from './chaos/index.jsx'
+
+export const MINI = { telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos }
 
 export const CORE = [
   { id: 'poker', icon: '🃏', zh: '德州扑克', en: "Hold'em" },

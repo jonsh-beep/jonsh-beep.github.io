@@ -1,0 +1,82 @@
+import { useEffect, useRef, useState } from 'react'
+import * as E from './engine'
+import { byIdOf, Spectator, RulesBox, R } from '../ui'
+
+export const id = 'chaos', icon = '🚀', zh = '疯狂控制台', en = 'Chaos Control', min = 2, max = 12
+export { defaults } from './engine'
+export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
+
+export function Settings({ settings, set }) {
+  return <div><div className="font-bold">难度 / Difficulty</div><div className="flex gap-2">{[['easy', '轻松 Easy'], ['normal', '普通 Normal'], ['hard', '疯狂 Hard']].map(([k, l]) => <button key={k} onClick={() => set({ speed: k })} className={`flex-1 rounded-xl py-2 font-black text-sm ${settings.speed === k ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{l}</button>)}</div></div>
+}
+export function Rules({ big }) {
+  return <RulesBox big={big}>
+    <R k="目标 Goal">全体合作！在飞船被陨石撞毁之前，完成足够多的指令让飞船跃迁！ / Everyone vs the game: complete enough commands to warp before the ship is destroyed!</R>
+    <R k="指令 Command">你的手机顶部会出现一条指令，例如「把「加速马桶」打开」。但那个开关<b>在别人的手机上</b>！ / A command appears on your phone – but the switch is on SOMEONE ELSE'S phone!</R>
+    <R k="大喊 Shout">大声喊出你的指令，同时听别人喊的，找到你面板上的开关去操作。谁操作都算数！ / Shout your command and listen for others'. Anyone flipping the right control completes it.</R>
+    <R k="超时 Timeout">指令超时，飞船受损 💥。生命值归零就爆炸！ / A timed-out command damages the ship. 0 health = boom!</R>
+  </RulesBox>
+}
+
+export function Phone({ pub, me, send, t }) {
+  const u = pub.mg, m = me.mg
+  const [, tick] = useState(0)
+  useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 200); return () => clearInterval(i) }, [])
+  const [shake, setShake] = useState(false)
+  const lastText = useRef(null)
+  const [flash, setFlash] = useState(null)
+  useEffect(() => {
+    if (m?.cmd && lastText.current && lastText.current !== m.cmd.text) { setFlash(u.hits); setTimeout(() => setFlash(null), 500) }
+    lastText.current = m?.cmd?.text
+  }, [m?.cmd?.text]) // eslint-disable-line
+  if (!m) return <Spectator t={t} />
+  if (u.phase === 'over') return <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center"><div className="text-7xl">{u.winner ? '🚀' : '💥'}</div><div className="cute text-3xl text-amber-300">{u.winner ? t('跃迁成功！大家太棒了！', 'WARP SUCCESS! Great team!') : t('飞船爆炸了…', 'The ship exploded…')}</div></div>
+  const cmd = m.cmd, frac = cmd ? Math.max(0, Math.min(1, (cmd.deadline - Date.now()) / cmd.dur)) : 0
+  return (
+    <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
+      <div className="flex items-center gap-2 text-sm"><span>🚀 {'❤️'.repeat(Math.max(0, u.health))}</span><span className="ml-auto font-black text-amber-300">🌀 {u.done}/{u.goal}</span></div>
+      <div className={`rounded-3xl p-4 text-center border-4 ${frac < 0.3 ? 'border-rose-400 bg-rose-500/25 shake' : 'border-amber-300 bg-amber-300/15'}`}>
+        <div className="text-xs opacity-70 mb-1">{t('你的指令（喊出来！）', 'Your command (shout it!)')}</div>
+        <div className="cute text-3xl leading-snug">{cmd ? cmd.text : '…'}</div>
+        <div className="h-3 rounded-full bg-black/30 mt-3 overflow-hidden"><div className={`h-full ${frac < 0.3 ? 'bg-rose-400' : 'bg-amber-300'}`} style={{ width: frac * 100 + '%' }} /></div>
+      </div>
+      <div className="text-xs opacity-70 text-center">{t('你的控制面板（别人会喊指令给你）', 'Your panel – others will shout commands at you')}</div>
+      <div className="grid grid-cols-2 gap-2">
+        {m.controls.map((c) => (
+          <div key={c.id} className="rounded-2xl bg-white/10 p-2 flex flex-col gap-1 items-stretch">
+            <div className="cute text-sm text-center leading-tight min-h-[2.2em] flex items-center justify-center">{c.label}</div>
+            {c.type === 'button' && <button onClick={() => send({ a: 'ctl', id: c.id })} className="rounded-xl bg-rose-500 py-3 font-black active:scale-95">🔴 {t('按', 'PRESS')}</button>}
+            {c.type === 'toggle' && <button onClick={() => send({ a: 'ctl', id: c.id, v: c.val ? 0 : 1 })} className={`rounded-xl py-3 font-black ${c.val ? 'bg-emerald-500' : 'bg-slate-600'}`}>{c.val ? '🟢 ON' : '⚫ OFF'}</button>}
+            {c.type === 'slider' && <div className="flex gap-1">{[0, 1, 2, 3, 4].map((i) => <button key={i} onClick={() => send({ a: 'ctl', id: c.id, v: i })} className={`flex-1 rounded-lg py-3 font-black text-sm ${c.val === i ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{i + 1}</button>)}</div>}
+          </div>))}
+      </div>
+    </div>
+  )
+}
+
+export function TV({ v, t, name }) {
+  const u = v.mg
+  const [boom, setBoom] = useState(0)
+  const prev = useRef({ hits: 0, oks: 0 })
+  useEffect(() => {
+    const play = (n) => import('../../sfx').then((m) => m.sfx[n]()).catch(() => {})
+    if (u.hits > prev.current.hits) { setBoom((b) => b + 1); play('boom') }
+    else if (u.oks > prev.current.oks) play('vote')
+    prev.current = { hits: u.hits, oks: u.oks }
+  }, [u.hits, u.oks])
+  const pct = Math.min(100, (u.done / u.goal) * 100)
+  return <>
+    <div className="absolute cute text-4xl" style={{ left: 40, top: 66 }}>🚀 {t('疯狂控制台', 'Chaos Control')}</div>
+    <div className="absolute rounded-[2rem] overflow-hidden border-4 border-white/30" style={{ left: 40, top: 130, width: 1200, height: 360, background: 'linear-gradient(180deg,#0b0b3a,#241a63)' }}>
+      {Array.from({ length: 14 }).map((_, i) => <div key={i} className="absolute" style={{ left: (i * 83 + 20) % 1180, top: (i * 61) % 320, fontSize: 4 + (i % 3) * 2, opacity: 0.7 }}>✦</div>)}
+      <div key={boom} className={`absolute text-[140px] leading-none ${boom ? 'shake' : 'floaty'}`} style={{ left: 530, top: 110 }}>{u.phase === 'over' ? (u.winner ? '🌀' : '💥') : '🚀'}</div>
+      {[0, 1, 2].map((i) => <div key={i} className="absolute text-6xl" style={{ left: 120 + i * 440, top: 20 + (i % 2) * 220, animation: `floaty ${2 + i}s ease-in-out infinite` }}>☄️</div>)}
+      {boom > 0 && <div key={'b' + boom} className="absolute text-9xl pop" style={{ left: 560, top: 80, opacity: 0.8 }}>💥</div>}
+    </div>
+    <div className="absolute" style={{ left: 40, width: 1200, top: 520 }}>
+      <div className="flex items-center gap-3 mb-3"><span className="cute text-3xl w-48">🛡️ {t('船体', 'Hull')}</span><div className="flex-1 h-9 rounded-full bg-black/30 overflow-hidden border-2 border-white/30"><div className={`h-full ${u.health <= 3 ? 'bg-rose-500' : 'bg-emerald-400'} transition-all`} style={{ width: u.health * 10 + '%' }} /></div><span className="cute text-3xl w-16">{u.health}</span></div>
+      <div className="flex items-center gap-3"><span className="cute text-3xl w-48">🌀 {t('跃迁', 'Warp')}</span><div className="flex-1 h-9 rounded-full bg-black/30 overflow-hidden border-2 border-white/30"><div className="h-full bg-sky-400 transition-all" style={{ width: pct + '%' }} /></div><span className="cute text-3xl w-16">{u.done}/{u.goal}</span></div>
+    </div>
+    <div className="absolute text-center cute text-3xl text-amber-300" style={{ left: 40, width: 1200, top: 650 }}>{u.phase === 'over' ? (u.winner ? t('🎉 跃迁成功！', '🎉 WARP SUCCESS!') : t('💥 飞船爆炸了！', '💥 Ship destroyed!')) : t('大声喊出你的指令！开关在别人手机上！', 'SHOUT your commands! The switches are on other phones!')}</div>
+  </>
+}
