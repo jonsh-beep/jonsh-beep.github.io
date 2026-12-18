@@ -1,21 +1,22 @@
 // 画画接龙 (Telephone): write -> draw -> guess -> draw -> guess ...
 import { shuffle } from '../../poker/engine'
 
-export const defaults = { steps: 3 }
+export const defaults = { steps: 3, mode: 'parallel' } // parallel = everyone at once; serial = one chain at a time, passed player to player
 export const TEXT_MS = 60000, DRAW_MS = 90000
 export const stepType = (step) => (step % 2 === 1 ? 'text' : 'draw')
 const dur = (step) => (stepType(step) === 'draw' ? DRAW_MS : TEXT_MS)
 
-export function create(ids, { steps = 3 } = {}, ctx) {
+export function create(ids, { steps = 3, mode = 'parallel' } = {}, ctx) {
   const n = ids.length
   const maxS = n % 2 ? n : n - 1 // nobody should get a chain they already touched
   steps = Math.max(3, Math.min(steps, maxS))
   if (steps % 2 === 0) steps--
   const order = shuffle(ids)
-  const st = { phase: 'step', step: 1, steps, order, chains: order.map((id) => ({ origin: id, entries: [] })), submitted: {}, pb: null, deadline: null }
+  const st = { mode: mode === 'serial' ? 'serial' : 'parallel', c: 0, phase: 'step', step: 1, steps, order, chains: order.map((id) => ({ origin: id, entries: [] })), submitted: {}, pb: null, deadline: null }
   arm(st, ctx)
   return st
 }
+export const actor = (st) => st.order[(st.c + st.step - 1) % st.order.length]
 export const chainFor = (st, pid, step) => { const i = st.order.indexOf(pid); return (((i - (step - 1)) % st.order.length) + st.order.length) % st.order.length }
 
 function arm(st, ctx) {
@@ -23,15 +24,20 @@ function arm(st, ctx) {
   ctx?.timer('step', dur(st.step))
 }
 function fill(st) {
-  st.order.forEach((pid) => {
+  const who = st.mode === 'serial' ? [actor(st)] : st.order
+  who.forEach((pid) => {
     if (st.submitted[pid]) return
     const e = stepType(st.step) === 'draw' ? { by: pid, type: 'draw', strokes: [], auto: true } : { by: pid, type: 'text', text: st.step === 1 ? '（没写）' : '（没猜）', auto: true }
-    st.chains[chainFor(st, pid, st.step)].entries.push(e)
+    st.chains[cIdx(st, pid)].entries.push(e)
     st.submitted[pid] = true
   })
 }
+const cIdx = (st, pid) => (st.mode === 'serial' ? st.c : chainFor(st, pid, st.step))
 function advance(st, ctx) {
-  if (st.step >= st.steps) { startPlayback(st, ctx); return }
+  if (st.step >= st.steps) {
+    if (st.mode === 'serial' && st.c + 1 < st.order.length) { st.c++; st.step = 1; st.submitted = {}; arm(st, ctx); return }
+    startPlayback(st, ctx); return
+  }
   st.step++; st.submitted = {}
   arm(st, ctx)
 }
@@ -59,6 +65,7 @@ export function handle(st, pid, msg, ctx) {
   }
   if (msg.a !== 'submit' || st.phase !== 'step') return null
   if (!st.order.includes(pid) || st.submitted[pid]) return 'already submitted'
+  if (st.mode === 'serial' && pid !== actor(st)) return 'not your turn'
   const type = stepType(st.step)
   let entry
   if (type === 'text') {
@@ -69,9 +76,9 @@ export function handle(st, pid, msg, ctx) {
     const strokes = (Array.isArray(msg.strokes) ? msg.strokes : []).slice(0, 80).map((k) => ({ c: String(k.c).slice(0, 9), w: Math.min(40, Number(k.w) || 8), p: (k.p || []).slice(0, 400).map((p) => [Math.round(p[0]), Math.round(p[1])]) })).filter((k) => k.p.length)
     entry = { by: pid, type, strokes }
   }
-  st.chains[chainFor(st, pid, st.step)].entries.push(entry)
+  st.chains[cIdx(st, pid)].entries.push(entry)
   st.submitted[pid] = true
-  if (st.order.every((id) => st.submitted[id])) advance(st, ctx)
+  if (st.mode === 'serial' || st.order.every((id) => st.submitted[id])) advance(st, ctx)
   return null
 }
 export function onTimer(st, name, ctx) {
@@ -79,11 +86,11 @@ export function onTimer(st, name, ctx) {
   else if (name === 'pb' && st.phase === 'play') stepPlayback(st, ctx)
 }
 export function pub(st) {
-  return { phase: st.phase, step: st.step, steps: st.steps, order: st.order, type: stepType(st.step), done: Object.keys(st.submitted), deadline: st.deadline, pb: st.pb, chains: st.phase === 'play' || st.phase === 'over' ? st.chains : null }
+  return { mode: st.mode, c: st.c, actor: st.phase === 'step' && st.mode === 'serial' ? actor(st) : null, phase: st.phase, step: st.step, steps: st.steps, order: st.order, type: stepType(st.step), done: Object.keys(st.submitted), deadline: st.deadline, pb: st.pb, chains: st.phase === 'play' || st.phase === 'over' ? st.chains : null }
 }
 export function priv(st, pid) {
   if (!st.order.includes(pid)) return null
-  const out = { done: !!st.submitted[pid] }
-  if (st.phase === 'step' && st.step > 1) out.from = st.chains[chainFor(st, pid, st.step)].entries[st.step - 2] || null
+  const out = { done: !!st.submitted[pid] || (st.mode === 'serial' && st.phase === 'step' && pid !== actor(st)) }
+  if (st.phase === 'step' && st.step > 1 && !out.done) out.from = st.chains[cIdx(st, pid)].entries[st.step - 2] || null
   return out
 }

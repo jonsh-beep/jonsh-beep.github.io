@@ -38,4 +38,16 @@ describe('telephone', () => {
     while (st.phase === 'play' && guard++ < 100) E.onTimer(st, 'pb', ctx)
     expect(st.phase).toBe('over')
   })
+  it('serial mode: one actor at a time, chains in turn, nobody repeats in a chain', () => {
+    const st = E.create(ids, { steps: 3, mode: 'serial' }, ctx)
+    let guard = 0
+    while (st.phase === 'step' && guard++ < 50) {
+      const a = E.actor(st)
+      ids.filter((i) => i !== a).forEach((i) => expect(E.handle(st, i, { a: 'submit', text: 'x' }, ctx)).toBe('not your turn'))
+      const t = E.stepType(st.step)
+      E.handle(st, a, t === 'draw' ? { a: 'submit', strokes } : { a: 'submit', text: 'w' }, ctx)
+    }
+    expect(st.phase).toBe('play')
+    st.chains.forEach((c) => { expect(c.entries.length).toBe(3); expect(new Set(c.entries.map((e) => e.by)).size).toBe(3) })
+  })
 })

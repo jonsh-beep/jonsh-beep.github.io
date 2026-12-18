@@ -11,6 +11,9 @@ export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.
 export function Settings({ settings, set }) {
   return (
     <div className="flex flex-col gap-1">
+      <div className="font-bold">模式 / Mode</div>
+      <div className="flex gap-2">{[['parallel', '同时进行', 'Everyone at once'], ['serial', '一个接一个', 'One by one']].map(([k, zh, en]) => <button key={k} onClick={() => set({ mode: k })} className={`flex-1 rounded-xl py-2 font-black text-sm ${settings.mode === k ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{zh}<br />{en}</button>)}</div>
+      <div className="text-xs opacity-70 mb-1">同时进行：所有人同时写/画/猜 · 一个接一个：一条接龙依次传给每个人，其他人看电视</div>
       <div className="font-bold">步数 / Steps</div>
       <div className="flex gap-2">{[3, 5].map((n) => <button key={n} onClick={() => set({ steps: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.steps === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div>
       <div className="text-xs opacity-70">3 = 写→画→猜 · 5 = 再多画一轮 (needs 5+ players)</div>
@@ -43,7 +46,10 @@ export function Phone({ pub, me, send, t }) {
   if (!m) return <div className="flex-1 flex items-center justify-center opacity-70 p-6 text-center">{t('这局你是围观群众～', 'Spectating this game.')}</div>
   const left = u.deadline ? Math.max(0, Math.ceil((u.deadline - Date.now()) / 1000)) : 0
   if (u.phase !== 'step') return <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center"><div className="text-6xl bob">📺</div><div className="cute text-2xl">{t('看电视！正在播放接龙…', 'Watch the TV – playback time!')}</div></div>
-  if (m.done) return <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center"><div className="text-6xl">✅</div><div className="cute text-2xl">{t('已提交！等待其他人…', 'Submitted! Waiting for others…')}</div><div className="opacity-70">{u.done.length}/{u.order.length}</div></div>
+  if (m.done) {
+    const a = pub.players.find((p) => p.id === u.actor)
+    return <div className="flex-1 flex flex-col items-center justify-center gap-2 p-6 text-center"><div className="text-6xl">{u.mode === 'serial' ? '👀' : '✅'}</div><div className="cute text-2xl">{u.mode === 'serial' ? (a ? `${t('轮到', 'Now:')} ${a.avatar} ${a.name} ${t('，看电视等待', '– watch the TV')}` : t('等待中…', 'Waiting…')) : t('已提交！等待其他人…', 'Submitted! Waiting for others…')}</div>{u.mode !== 'serial' && <div className="opacity-70">{u.done.length}/{u.order.length}</div>}</div>
+  }
   return (
     <div className="flex-1 flex flex-col p-3 gap-3 overflow-auto">
       <div className="flex items-center"><div className="cute text-2xl">{t('第', 'Step ')}{u.step}/{u.steps}{t('步', '')}：{label(t, u.type, u.step)}</div><div className="ml-auto font-black text-amber-300">⏱ {left}s</div></div>
@@ -90,14 +96,19 @@ export function TV({ v, t, name }) {
         <div className="absolute cute text-5xl" style={{ left: 60, top: 90 }}>{t('第', 'Step ')}{u.step}/{u.steps}{t('步', '')}：{label(t, u.type, u.step)}</div>
         <div className="absolute cute text-4xl text-amber-300" style={{ right: 60, top: 96 }}>⏱ {left}s</div>
         <div className="absolute flex flex-wrap gap-5 justify-center content-center" style={{ left: 60, top: 190, width: 1160, height: 420 }}>
-          {u.order.map((id) => (
+          {u.order.map((id) => u.mode === 'serial' ? (
+            <div key={id} className={`rounded-[2rem] p-4 w-[200px] text-center border-4 ${u.actor === id ? 'border-amber-300 bg-amber-300/25 bob' : 'border-white/20 bg-white/10 opacity-60'}`}>
+              <div className="text-6xl">{byId[id]?.avatar}</div><div className="font-extrabold text-xl truncate">{byId[id]?.name}</div>
+              <div className="text-2xl">{u.actor === id ? (u.type === 'draw' ? '🎨' : '✍️') : '👀'}</div>
+            </div>
+          ) : (
             <div key={id} className={`rounded-[2rem] p-4 w-[200px] text-center border-4 ${u.done.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}>
               <div className="text-6xl">{byId[id]?.avatar}</div><div className="font-extrabold text-xl truncate">{byId[id]?.name}</div>
               <div className="text-2xl">{u.done.includes(id) ? '✅' : u.type === 'draw' ? '🎨' : '✍️'}</div>
             </div>
           ))}
         </div>
-        <div className="absolute text-center cute text-3xl opacity-80" style={{ left: 0, width: 1280, top: 640 }}>{t('悬念中…最后会变成什么样？', 'Suspense… how will it mutate?')} ({u.done.length}/{u.order.length})</div>
+        <div className="absolute text-center cute text-3xl opacity-80" style={{ left: 0, width: 1280, top: 640 }}>{u.mode === 'serial' ? `${t('第', 'Chain ')}${u.c + 1}/${u.order.length}${t('条接龙', '')} · ${t('悬念中…', 'Suspense…')}` : <>{t('悬念中…最后会变成什么样？', 'Suspense… how will it mutate?')} ({u.done.length}/{u.order.length})</>}</div>
       </>
     )
   }
