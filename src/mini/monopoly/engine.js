@@ -1,16 +1,27 @@
 // Spirit Town Monopoly (妖灵大富翁) – pure game logic. 32-tile clockwise loop.
 export const N = 32
-// tile centres as % of the 16:9 map (exact layout from the art spec)
-export const pctOf = (i) => {
-  if (i === 0) return [18, 20]
-  if (i <= 9) return [28 + (i - 1) * (44 / 8), 16]
-  if (i === 10) return [80, 20]
-  if (i <= 15) return [84.5, 31 + (i - 11) * (37 / 4)]
-  if (i === 16) return [80, 80]
-  if (i <= 25) return [72 - (i - 17) * (44 / 8), 85]
-  if (i === 26) return [18, 80]
-  return [15.5, 68 - (i - 27) * (37 / 4)]
+// Tile centres, laid along the stone ring of public/assets/monopoly-map.png (rounded-rectangle loop, 1280x720 space).
+const XL = 210, XR = 1098, YT = 141, YB = 627, RR = 215
+const cxL = XL + RR, cxR = XR - RR, cyT = YT + RR, cyB = YB - RR, D = RR * Math.SQRT1_2
+const sq = (v) => Math.sqrt(Math.max(0, v))
+const topY = (x) => (x < cxL ? cyT - sq(RR * RR - (cxL - x) ** 2) : x > cxR ? cyT - sq(RR * RR - (x - cxR) ** 2) : YT)
+const botY = (x) => (x < cxL ? cyB + sq(RR * RR - (cxL - x) ** 2) : x > cxR ? cyB + sq(RR * RR - (x - cxR) ** 2) : YB)
+const leftX = (y) => (y < cyT ? cxL - sq(RR * RR - (cyT - y) ** 2) : y > cyB ? cxL - sq(RR * RR - (y - cyB) ** 2) : XL)
+const rightX = (y) => (y < cyT ? cxR + sq(RR * RR - (cyT - y) ** 2) : y > cyB ? cxR + sq(RR * RR - (y - cyB) ** 2) : XR)
+const X0 = cxL - D, X1 = cxR + D, Y0 = cyT - D, Y1 = cyB + D
+export const posOf = (i) => {
+  if (i === 0) return [X0, Y0]
+  if (i <= 9) { const x = X0 + ((X1 - X0) / 10) * i; return [x, topY(x)] }
+  if (i === 10) return [X1, Y0]
+  if (i <= 15) { const y = Y0 + ((Y1 - Y0) / 6) * (i - 10); return [rightX(y), y] }
+  if (i === 16) return [X1, Y1]
+  if (i <= 25) { const x = X1 - ((X1 - X0) / 10) * (i - 16); return [x, botY(x)] }
+  if (i === 26) return [X0, Y1]
+  const y = Y1 - ((Y1 - Y0) / 6) * (i - 26); return [leftX(y), y]
 }
+export const pctOf = (i) => { const [x, y] = posOf(i); return [(x / 1280) * 100, (y / 720) * 100] }
+// which way is "inside" the ring (where houses/shops are built)
+export const inward = (i) => (i === 0 ? [0.7, 0.7] : i === 10 ? [-0.7, 0.7] : i === 16 ? [-0.7, -0.7] : i === 26 ? [0.7, -0.7] : i <= 9 ? [0, 1] : i <= 15 ? [-1, 0] : i <= 25 ? [0, -1] : [1, 0])
 export const GROUPS = [
   { c: '#3fae6e', zh: '翠竹' }, { c: '#8fd14f', zh: '青竹' }, { c: '#2c8f6b', zh: '竹海' },
   { c: '#f4a261', zh: '灯笼' }, { c: '#e76f51', zh: '红灯' },
@@ -197,10 +208,10 @@ export function roll(st, ctx) {
   if (dbl) st.doubles++; else st.doubles = 0
   if (st.doubles >= 3) { st.move = { pid: p, from: st.pos[p], steps: 0, n: st.rollN }; goJail(st, p, ctx); st.phase = 'moving'; return arm(st, 1800, ctx) }
   const from = st.pos[p], steps = a + b, dest = (from + steps) % N
-  st.move = { pid: p, from, steps, n: st.rollN }
+  st.move = { pid: p, from, steps, n: st.rollN, roll: true }
   if (from + steps >= N) { st.cash[p] += GO_BONUS; banner(st, '💰', `经过起点 +${GO_BONUS}`, 'good') }
   st.pos[p] = dest; st.depth = 0
-  st.phase = 'moving'; arm(st, steps * MS.hop + 700, ctx)
+  st.phase = 'moving'; arm(st, steps * MS.hop + 1700, ctx)
 }
 function endAuction(st, ctx) {
   const a = st.auction

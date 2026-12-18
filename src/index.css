@@ -178,3 +178,5 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .dice-roll > * { animation: diceRoll .6s ease-in-out; }
 @keyframes pulseBadge { 0%,100% { transform: scale(1) } 50% { transform: scale(1.07) } }
 .pulse-badge { animation: pulseBadge 1.4s ease-in-out infinite; }
+@keyframes dieToss { 0% { transform: translateY(0) } 35% { transform: translateY(-70px) scale(1.15) } 70% { transform: translateY(0) scale(1) } 82% { transform: translateY(-12px) } 100% { transform: translateY(0) } }
+.die-toss { animation: dieToss 1s ease-out; }

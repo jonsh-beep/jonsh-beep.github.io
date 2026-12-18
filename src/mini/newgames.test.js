@@ -20,9 +20,9 @@ describe('monopoly engine', () => {
       expect(st.phase).toBe('over'); expect(st.winner).toBeTruthy()
     }
   })
-  it('tile layout is the 32-loop from the spec', () => {
+  it('32-tile loop with specials at the corners', () => {
     expect(M.TILES.length).toBe(32)
-    expect(M.pctOf(0)).toEqual([18, 20]); expect(M.pctOf(10)).toEqual([80, 20]); expect(M.pctOf(16)).toEqual([80, 80]); expect(M.pctOf(26)).toEqual([18, 80])
     expect(M.TILES[10].t).toBe('inn'); expect(M.TILES[16].t).toBe('pot'); expect(M.TILES[26].t).toBe('jail')
+    for (let i = 0; i < 32; i++) { const [x, y] = M.pctOf(i); expect(x).toBeGreaterThan(5); expect(x).toBeLessThan(95); expect(y).toBeGreaterThan(5); expect(y).toBeLessThan(95) }
   })
 })

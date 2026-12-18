@@ -13,7 +13,27 @@ export const defaults = { money: 1500, mode: 'r15' }
 export const ownSound = true
 const COL = ['#e76f51', '#3d9970', '#4895ef', '#f4a261', '#c77dff', '#f15bb5', '#2a9d8f', '#8d6e63']
 const FACE = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }
-const Die = ({ n, size = 56 }) => <div style={{ width: size, height: size, background: '#fffdf5', border: '3px solid #24292e', borderRadius: size / 5, display: 'grid', gridTemplate: 'repeat(3,1fr)/repeat(3,1fr)', padding: size / 9, boxShadow: '0 3px 0 rgba(36,41,46,.4)' }}>{Array.from({ length: 9 }, (_, i) => <span key={i} style={{ margin: 'auto', width: size / 7, height: size / 7, borderRadius: '50%', background: (FACE[n] || []).includes(i) ? '#24292e' : 'transparent' }} />)}</div>
+const ORI = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] }
+const FACES = [[1, 'rotateY(0deg)'], [6, 'rotateY(180deg)'], [3, 'rotateY(90deg)'], [4, 'rotateY(-90deg)'], [2, 'rotateX(90deg)'], [5, 'rotateX(-90deg)']]
+// A real 3D cube: tumbles through extra full turns and lands showing `n` on the front.
+function Die3D({ n, roll, size = 64, spins = 2 }) {
+  const h = size / 2, [rx, ry] = ORI[n] || ORI[1], k = roll * spins * 360
+  return <div style={{ perspective: 600, width: size, height: size }}><div key={roll} className="die-toss" style={{ width: size, height: size }}>
+    <div style={{ width: size, height: size, position: 'relative', transformStyle: 'preserve-3d', transform: `rotateX(${rx + k}deg) rotateY(${ry + k}deg)`, transition: roll ? 'transform 1s cubic-bezier(.15,.7,.2,1)' : 'none' }}>
+      {FACES.map(([v, tf]) => <div key={v} style={{ position: 'absolute', inset: 0, transform: `${tf} translateZ(${h}px)`, background: 'linear-gradient(145deg,#fffdf5,#efe6cf)', border: '3px solid #24292e', borderRadius: size / 5, display: 'grid', gridTemplate: 'repeat(3,1fr)/repeat(3,1fr)', padding: size / 9, backfaceVisibility: 'hidden' }}>{Array.from({ length: 9 }, (_, i) => <span key={i} style={{ margin: 'auto', width: size / 7, height: size / 7, borderRadius: '50%', background: (FACE[v] || []).includes(i) ? (v === 1 ? '#c8473a' : '#24292e') : 'transparent' }} />)}</div>)}
+    </div></div></div>
+}
+// Houses / shops / spirit halls built beside owned tiles (level 1 / 2 / 3). Roof colour = owner colour.
+function Bldg({ lv, color, shop, dim }) {
+  const roof = color, wall = '#f6ecd2', ink = '#24292e'
+  return <svg width="62" height="62" viewBox="0 0 62 62" style={{ opacity: dim ? 0.45 : 1, filter: 'drop-shadow(0 3px 2px rgba(0,0,0,.35))' }}>
+    <ellipse cx="31" cy="56" rx="24" ry="5" fill="rgba(0,0,0,.22)" />
+    {lv === 0 && <g><rect x="29" y="22" width="3" height="32" fill="#8d6e63" stroke={ink} strokeWidth="2" /><path d="M32 22 L52 28 L32 35Z" fill={color} stroke={ink} strokeWidth="2.5" strokeLinejoin="round" /></g>}
+    {lv === 1 && <g><rect x="12" y="30" width="38" height="24" fill={wall} stroke={ink} strokeWidth="3" /><path d="M7 32 L31 12 L55 32Z" fill={roof} stroke={ink} strokeWidth="3" strokeLinejoin="round" /><rect x="26" y="40" width="10" height="14" fill="#8d6e63" stroke={ink} strokeWidth="2" />{shop && <g><path d="M12 36 H50 V42 H12Z" fill="#f4a261" stroke={ink} strokeWidth="2" /><path d="M18 36v6M26 36v6M34 36v6M42 36v6" stroke="#fff" strokeWidth="3" /></g>}</g>}
+    {lv === 2 && <g><rect x="12" y="36" width="38" height="18" fill={wall} stroke={ink} strokeWidth="3" /><path d="M8 38 L31 26 L54 38Z" fill={roof} stroke={ink} strokeWidth="3" strokeLinejoin="round" /><rect x="18" y="22" width="26" height="14" fill={wall} stroke={ink} strokeWidth="3" /><path d="M14 24 L31 9 L48 24Z" fill={roof} stroke={ink} strokeWidth="3" strokeLinejoin="round" /><rect x="27" y="42" width="8" height="12" fill="#8d6e63" stroke={ink} strokeWidth="2" /><rect x="26" y="27" width="10" height="6" fill="#ffd166" stroke={ink} strokeWidth="2" /></g>}
+    {lv >= 3 && <g><rect x="10" y="42" width="42" height="12" fill={wall} stroke={ink} strokeWidth="3" /><path d="M4 44 L31 33 L58 44Z" fill={roof} stroke={ink} strokeWidth="3" strokeLinejoin="round" /><rect x="16" y="30" width="30" height="8" fill={wall} stroke={ink} strokeWidth="3" /><path d="M11 32 L31 21 L51 32Z" fill={roof} stroke={ink} strokeWidth="3" strokeLinejoin="round" /><rect x="22" y="19" width="18" height="6" fill={wall} stroke={ink} strokeWidth="3" /><path d="M18 20 L31 6 L44 20Z" fill="#f4c542" stroke={ink} strokeWidth="3" strokeLinejoin="round" /><circle cx="31" cy="5" r="3" fill="#e76f51" stroke={ink} strokeWidth="2" /></g>}
+  </svg>
+}
 const fillName = (txt, name) => String(txt || '').replace(/\{([^}]+)\}/g, (_, i) => name(i))
 
 export function Settings({ settings, set }) {
@@ -42,8 +62,7 @@ export function TV({ v, t, name }) {
   const [bn, setBn] = useState(null)
   const lastMove = useRef(0), lastBn = useRef(0), lastEm = useRef(0), prevCash = useRef(null)
   const rollKey = useRef(0)
-  const [rolling, setRolling] = useState(false)
-  // hop tile by tile
+    // hop tile by tile
   useEffect(() => {
     const m = u.move
     if (!m || m.n === lastMove.current) { if (!m) setDisp(u.pos); return }
@@ -52,10 +71,11 @@ export function TV({ v, t, name }) {
     if (m.warp || !m.steps) { setDisp((d) => ({ ...d, [p]: u.pos[p] })); sfx.pop(); return }
     const dir = m.steps > 0 ? 1 : -1, n = Math.abs(m.steps)
     let i = 0, pos = m.from
-    const iv = setInterval(() => { i++; pos = (pos + dir + E.N) % E.N; setDisp((d) => ({ ...d, [p]: pos })); setHopKey((k) => k + 1); sfx.pop(); if (i >= n) { clearInterval(iv); setDisp((d) => ({ ...d, [p]: u.pos[p] })) } }, E.MS.hop)
-    return () => clearInterval(iv)
+    let iv = null
+    const t0 = setTimeout(() => { iv = setInterval(() => { i++; pos = (pos + dir + E.N) % E.N; setDisp((d) => ({ ...d, [p]: pos })); setHopKey((k) => k + 1); sfx.pop(); if (i >= n) { clearInterval(iv); setDisp((d) => ({ ...d, [p]: u.pos[p] })) } }, E.MS.hop) }, m.roll ? 1050 : 0)
+    return () => { clearTimeout(t0); clearInterval(iv) }
   }, [u.move?.n]) // eslint-disable-line
-  useEffect(() => { if (u.rollN !== rollKey.current && u.phase === 'moving' && u.move && u.doubles >= 0) { rollKey.current = u.rollN; setRolling(true); sfx.flip(); setTimeout(() => setRolling(false), 700) } }, [u.rollN, u.phase]) // eslint-disable-line
+  useEffect(() => { if (u.rollN !== rollKey.current && u.phase === 'moving' && u.move?.roll) { rollKey.current = u.rollN; sfx.flip(); setTimeout(() => sfx.thud(), 850) } }, [u.rollN, u.phase]) // eslint-disable-line
   useEffect(() => {
     const b = u.banner; if (!b || b.n === lastBn.current) return
     lastBn.current = b.n; setBn(b); const tm = setTimeout(() => setBn((x) => (x && x.n === b.n ? null : x)), 3000)
@@ -77,8 +97,12 @@ export function TV({ v, t, name }) {
   }
   return (
     <MapStage src="monopoly-map.png">
-      {/* owner flags */}
-      {Object.entries(u.props).map(([ti, pr]) => { const [x, y] = E.pctOf(+ti), oi = u.order.indexOf(pr.o); return <div key={ti} className="absolute flex items-center justify-center font-black" style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(8px,-30px)', minWidth: 26, height: 22, padding: '0 5px', borderRadius: 8, background: COL[oi % 8], border: '2px solid #24292e', color: '#fff', fontSize: 12, opacity: pr.mort ? .45 : 1, zIndex: 3 }}>{pr.mort ? '押' : pr.lv ? ['', '屋', '阁', '殿'][pr.lv] : '⚑'}{pr.lv > 1 ? pr.lv : ''}</div> })}
+      {/* tile plates on the stone ring */}
+      {E.TILES.map((tl) => { const [x, y] = E.posOf(tl.i), c = [0, 10, 16, 26].includes(tl.i), w = c ? 74 : 56, h = c ? 62 : 46, gcol = tl.g != null ? E.GROUPS[tl.g].c : null
+        const bg = { go: '#f4c45a', inn: '#f0966e', pot: '#78c8e6', jail: '#b08ad0', chance: '#fae18c', fate: '#dcbef0', tax: '#e2e2e2', lux: '#e2e2e2', warp: '#96e6dc' }[tl.t] || '#f3ecd6'
+        return <div key={tl.i} className="absolute flex flex-col items-center justify-center text-center" style={{ left: x - w / 2, top: y - h / 2, width: w, height: h, borderRadius: 10, background: bg, border: '3px solid #24292e', color: '#24292e', fontSize: c ? 15 : 11, fontWeight: 900, lineHeight: 1.05, boxShadow: '0 3px 0 rgba(36,41,46,.35)', opacity: .94, zIndex: 2, overflow: 'hidden' }}>{gcol && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 8, background: gcol, borderBottom: '2px solid #24292e' }} />}<span style={{ marginTop: gcol ? 8 : 0 }}>{tl.zh}</span>{tl.price && <span style={{ fontSize: 10, opacity: .7 }}>{tl.price}</span>}</div> })}
+      {/* houses / shops built on the lots inside the ring */}
+      {Object.entries(u.props).map(([ti, pr]) => { const [x, y] = E.posOf(+ti), [nx, ny] = E.inward(+ti), oi = u.order.indexOf(pr.o); return <div key={ti} className="absolute" style={{ left: x + nx * 52 - 31, top: y + ny * 52 - 40, zIndex: 3 + Math.round(y / 100), transition: 'transform .3s' }}><div key={pr.lv} className={pr.lv ? 'pop' : ''}><Bldg lv={pr.lv} color={COL[oi % 8]} shop={+ti % 2 === 0} dim={pr.mort} /></div></div> })}
       {/* tokens */}
       {Object.entries(atTile).flatMap(([ti, arr]) => arr.map((p, k) => { const [x, y] = E.pctOf(+ti); const on = p === curId; return <div key={p} className="absolute" style={{ left: `${x}%`, top: `${y}%`, transform: `translate(${-28 + (k - (arr.length - 1) / 2) * 26}px, ${-58}px)`, transition: 'left .22s, top .22s', zIndex: 5 + (on ? 2 : 0) }}><div key={on ? hopKey : 0} className={on ? 'hop' : ''} style={{ filter: on ? 'drop-shadow(0 0 8px #f4a261)' : undefined }}><Avatar a={by[p]?.avatar} size={56} /></div></div> }))}
       {/* HUD */}
@@ -87,7 +111,7 @@ export function TV({ v, t, name }) {
       <div className="absolute px-4 py-1 rounded-full font-black" style={{ left: '50%', top: 188, transform: 'translateX(-50%)', background: 'rgba(250,246,236,.96)', border: '3px solid #24292e', color: '#24292e', zIndex: 9 }}>{u.rounds ? `第 ${u.round}/${u.rounds} 回合` : `第 ${u.round} 回合`} · ⛲ {u.pot}{u.deadline && u.phase !== 'after' && u.phase !== 'moving' ? ` · ⏱ ${secs(u.deadline)}s` : ''}</div>
       {/* centre island */}
       <div className="absolute flex flex-col items-center gap-3" style={{ left: '50%', top: '50%', transform: 'translate(-50%,-50%)', zIndex: 8, width: 420 }}>
-        {u.phase !== 'over' && <div className={`flex gap-3 ${rolling ? 'dice-roll' : ''}`}><Die n={u.dice[0]} size={62} /><Die n={u.dice[1]} size={62} /></div>}
+        {u.phase !== 'over' && <div className="flex gap-4"><Die3D n={u.dice[0]} roll={u.rollN} size={64} spins={2} /><Die3D n={u.dice[1]} roll={u.rollN} size={64} spins={3} /></div>}
         <div className="rounded-3xl px-5 py-3 text-center" style={{ background: 'rgba(250,246,236,.97)', border: '3px solid #24292e', color: '#24292e', minWidth: 300, boxShadow: '0 5px 0 rgba(36,41,46,.35)' }}>
           {u.phase === 'over' ? <div><div className="cute text-3xl">🏆 {name(u.winner)} 获胜！</div>{u.ranking.map((p, i) => <div key={p} className="text-lg font-bold flex items-center justify-center gap-2"><span>{i + 1}.</span><Avatar a={by[p]?.avatar} size={28} />{by[p]?.name} · {u.nw[p]}</div>)}</div>
             : bn ? <div className="cute text-2xl pop">{bn.icon} {fillName(bn.text, name)}</div>
