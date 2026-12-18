@@ -20,7 +20,7 @@ export function Scores({ order, scores, players, highlight = null, gain = null, 
 }
 
 export function TVPanel({ children }) {
-  return <div className="tvpanel absolute p-4 overflow-hidden" style={{ left: 930, top: 64, width: 335, bottom: 20 }}>{children}</div>
+  return <div className="tvpanel absolute p-4 overflow-hidden" style={{ left: 930, top: 64, width: 335, maxHeight: 640 }}>{children}</div>
 }
 
 export function PlayerGrid({ players, ids, onPick, picked = null, disabled = false, cols = 2, skip = [] }) {

@@ -126,9 +126,9 @@ export function TV({ v, t, name }) {
   const pend = u.phase === 'reveal' && u.last ? u.last.events.slice(k) : []
   return <>
     <div className="absolute cute text-3xl" style={{ left: 40, top: 70, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>🐂 {t('回合', 'Turn')} {u.turn}/10{u.handsTotal > 1 && ` · ${t('第', 'Hand ')}${u.hand}/${u.handsTotal}${t('局', '')}`}</div>
-    <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.phase === 'pick' ? `⏱ ${secs(u.deadline)}s` : ''}</div>
+    <div className="absolute cute text-3xl text-amber-300" style={{ left: 40, top: 110, textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>{u.phase === 'pick' ? `⏱ ${secs(u.deadline)}s` : ''}</div>
     <div className="absolute" style={{ left: 0, top: 0, width: 0, height: 0 }}>
-      {rows.map((r, i) => <div key={i} style={{ position: 'absolute', left: 262, top: 129 + i * 132, width: 700, height: 68 }} className={`flex gap-2 items-center rounded-2xl px-3 ${fresh && fresh.row === i ? 'bg-amber-300/20' : 'bg-white/10'}`}><span className="cute text-2xl w-6 opacity-70">{i + 1}</span>{r.map((c, j) => <CardChip key={c} n={c} glow={fresh && fresh.row === i && fresh.card === c} />)}{Array.from({ length: 5 - r.length }).map((_, j) => <div key={j} className="w-16 h-[3.6rem] rounded-lg border-2 border-dashed border-white/20" />)}{r.length >= 5 && <span className="text-xl">⚠️</span>}</div>)}
+      {rows.map((r, i) => <div key={i} style={{ position: 'absolute', left: 262, top: 129 + i * 132, width: 760, height: 68 }} className={`flex gap-2 items-center rounded-2xl px-3 ${fresh && fresh.row === i ? 'bg-amber-300/20' : 'bg-white/10'}`}><span className="cute text-2xl w-6 opacity-70">{i + 1}</span>{r.map((c, j) => <CardChip key={c} n={c} glow={fresh && fresh.row === i && fresh.card === c} />)}{Array.from({ length: 5 - r.length }).map((_, j) => <div key={j} className="w-16 h-[3.6rem] rounded-lg border-2 border-dashed border-white/20" />)}{r.length >= 5 && <span className="text-xl">⚠️</span>}</div>)}
     </div>
     {u.phase === 'pick' && <div className="absolute flex gap-3 justify-center flex-wrap" style={{ left: 80, width: 840, top: 636 }}>{u.order.map((id) => <div key={id} className={`rounded-2xl px-3 py-1 text-center border-4 ${u.locked.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><span className="text-2xl"><Avatar a={by[id]?.avatar} size="1.3em" /></span> {u.locked.includes(id) ? '🂠' : '🤔'}</div>)}</div>}
     {u.phase === 'reveal' && <div className="absolute flex gap-2 justify-center flex-wrap" style={{ left: 80, width: 840, top: 622 }}>
@@ -136,9 +136,8 @@ export function TV({ v, t, name }) {
       {fresh?.pen > 0 && <div className="w-full text-center cute text-3xl text-rose-300 pop">😱 {name(fresh.pid)} {t('吃了', 'took')} {fresh.pen} 🐂{fresh.forced ? t('（牌太小）', ' (too low)') : ''}</div>}
     </div>}
     {u.phase === 'over' && <div className="absolute cute text-5xl text-amber-300 text-center pop" style={{ left: 80, width: 840, top: 636 }}>🎉 {t('游戏结束 · 牛头最少者胜', 'Game over – fewest 🐂 wins')}</div>}
-    <TVPanel>
-      <div className="cute text-2xl mb-2">🐂 {t('罚分（越少越好）', 'Penalty (low wins)')}</div>
-      {[...u.order].sort((a, b) => u.pen[a] - u.pen[b]).map((id, i) => <div key={id} className="flex items-center gap-2 rounded-2xl px-2 py-1.5 mb-1 text-lg"><span>{i === 0 ? '👑' : ''}</span><span className="text-2xl"><Avatar a={by[id]?.avatar} size="1.3em" /></span><span className="font-extrabold truncate flex-1">{by[id]?.name}</span>{u.phase === 'pick' && <span>{u.locked.includes(id) ? '🂠' : ''}</span>}<span className="font-black">{u.pen[id]}</span></div>)}
-    </TVPanel>
+    <div className="absolute flex gap-2 flex-wrap justify-end" style={{ left: 330, width: 910, top: 60 }}>
+      {[...u.order].sort((a, b) => u.pen[a] - u.pen[b]).map((id, i) => <div key={id} className={`rounded-xl px-2 py-1 tvpanel flex items-center gap-1 text-sm ${u.phase === 'pick' && u.locked.includes(id) ? 'ring-4 ring-emerald-400' : ''}`}>{i === 0 && u.pen[id] === 0 ? '' : ''}{i === 0 ? '👑' : ''}<Avatar a={by[id]?.avatar} size="1.4em" /><b className="truncate" style={{ maxWidth: 70 }}>{by[id]?.name}</b><b className="text-rose-700">🐂{u.pen[id]}</b>{u.phase === 'pick' && <span>{u.locked.includes(id) ? '✅' : '🤔'}</span>}</div>)}
+    </div>
   </>
 }

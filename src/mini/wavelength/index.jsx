@@ -111,7 +111,7 @@ export function TV({ v, t, name }) {
       <div className="absolute text-center cute text-3xl" style={{ left: 30, width: 860, top: 640, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>
         {u.phase === 'guess' ? <>🔒 {u.locked.length}/{u.order.length - 1} {t('已锁定 · 等灵感者的提示', 'locked · listen to the Psychic')}</> : u.phase === 'over' ? <span className="text-amber-300">🎉 {t('游戏结束', 'Game over')}</span> : <span className="text-amber-300">{t('灵感者得', 'Psychic +')}{u.last.psychicPts}{t('分', '')}</span>}
       </div>
-      <div className="absolute rounded-[2rem] p-4 tvpanel" style={{ left: 930, top: 64, width: 335, bottom: 20 }}>
+      <div className="absolute rounded-[2rem] p-4 tvpanel" style={{ left: 930, top: 64, width: 335, maxHeight: 640, overflow: 'hidden' }}>
         <div className="cute text-2xl mb-2">🏆 {t('积分榜', 'Scoreboard')}</div>
         {[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((id, i) => (
           <div key={id} className={`flex items-center gap-2 rounded-2xl px-2 py-1.5 mb-1 ${id === u.psychic ? 'bg-amber-300/20' : ''}`}>

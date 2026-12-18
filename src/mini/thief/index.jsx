@@ -1,5 +1,5 @@
 import { shuffle } from '../../poker/engine'
-import { Avatar } from '../../components/art/Avatars'
+import { Avatar, charSrc } from '../../components/art/Avatars'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'thief', icon = '🦹', zh = '怪盗大逃亡', en = 'Phantom Thief', min = 3, max = 7
@@ -76,16 +76,23 @@ export function Rules({ big }) {
   </RulesBox>
 }
 
-export function MapSvg({ by, detAt = {}, thiefAt = null, ghost = null, options = [], onPick = null, locked = [], me = null, trail = null }) {
+const BOARD = `${import.meta.env?.BASE_URL || './'}assets/thief-board.jpg`
+const Sprite = ({ a, x, y, r, ring, glow }) => <g>
+  <circle cx={x} cy={y} r={r + 3} fill={ring} stroke="#fff" strokeWidth="3" style={glow ? { filter: 'drop-shadow(0 0 6px #f472b6)' } : undefined} />
+  <clipPath id={`c${Math.round(x)}_${Math.round(y)}`}><circle cx={x} cy={y} r={r} /></clipPath>
+  <image href={charSrc(a)} x={x - r * 1.25} y={y - r * 1.2} width={r * 2.5} height={r * 2.5} style={{ maxWidth: 'none' }} clipPath={`url(#c${Math.round(x)}_${Math.round(y)})`} />
+</g>
+export function MapSvg({ by, detAt = {}, thiefAt = null, ghost = null, options = [], onPick = null, locked = [], me = null, thief = null }) {
   const opt = new Set(options.map((o) => o.to))
+  const ta = by[thief]?.avatar
   return (
-    <svg viewBox="0 0 860 520" className="w-full rounded-3xl bg-slate-900/70 border-2 border-white/20">
-      {EDGES.map(([a, b, t], i) => { const A = pos(a), B = pos(b); return <line key={i} x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke={t === 'taxi' ? '#fbbf24' : t === 'bus' ? '#34d399' : '#fb7185'} strokeWidth={t === 'taxi' ? 4 : t === 'bus' ? 5 : 6} strokeDasharray={t === 'subway' ? '12 8' : t === 'bus' ? '4 0' : '0'} opacity={t === 'taxi' ? 0.45 : 0.55} /> })}
+    <svg viewBox="0 0 860 520" className="w-full rounded-3xl" style={{ background: '#1e2a3a', border: '3px solid #24292e' }}>
+      <image href={BOARD} x="0" y="0" width="860" height="520" preserveAspectRatio="none" style={{ maxWidth: 'none' }} />
       {Array.from({ length: N }).map((_, i) => { const P = pos(i), ok = opt.has(i); return <g key={i} onClick={ok && onPick ? () => onPick(i) : undefined} style={{ cursor: ok ? 'pointer' : 'default' }}>
-        <circle cx={P.x} cy={P.y} r={44} fill="transparent" /><circle cx={P.x} cy={P.y} r={ok ? 28 : 22} fill={ok ? '#fde047' : '#1e293b'} stroke="#e2e8f0" strokeWidth="4" className={ok ? 'bob' : ''} /><text x={P.x} y={P.y + 6} textAnchor="middle" fontSize="18" fontWeight="900" fill={ok ? '#35165f' : '#94a3b8'}>{i + 1}</text></g> })}
-      {ghost !== null && (() => { const P = pos(ghost); return <g><circle cx={P.x} cy={P.y} r={36} fill="none" stroke="#f472b6" strokeWidth="5" strokeDasharray="8 6" /><text x={P.x} y={P.y - 42} textAnchor="middle" fontSize="28">🦹</text></g> })()}
-      {thiefAt !== null && (() => { const P = pos(thiefAt); return <text x={P.x} y={P.y + 14} textAnchor="middle" fontSize="44">🦹</text> })()}
-      {Object.entries(detAt).map(([p, n]) => { const P = pos(n), off = Object.keys(detAt).indexOf(p) * 7 - 12; return <g key={p}><circle cx={P.x + off} cy={P.y - 24} r={20} fill={p === me ? '#38bdf8' : '#6366f1'} stroke="#fff" strokeWidth="3" />{locked.includes(p) && <circle cx={P.x + off + 14} cy={P.y - 40} r={7} fill="#4ade80" />}<text x={P.x + off} y={P.y - 17} textAnchor="middle" fontSize="22">{by[p]?.avatar || '🕵️'}</text></g> })}
+        <circle cx={P.x} cy={P.y} r={44} fill="transparent" /><circle cx={P.x} cy={P.y} r={ok ? 28 : 24} fill={ok ? '#fde047' : '#6b4a2b'} stroke={ok ? '#fff' : '#e8dcc0'} strokeWidth="4" className={ok ? 'bob' : ''} /><text x={P.x} y={P.y + 7} textAnchor="middle" fontSize="20" fontWeight="900" fill={ok ? '#35165f' : '#fff3d6'}>{i + 1}</text></g> })}
+      {ghost !== null && (() => { const P = pos(ghost); return <g><circle cx={P.x} cy={P.y} r={36} fill="none" stroke="#f472b6" strokeWidth="5" strokeDasharray="8 6" />{ta ? <Sprite a={ta} x={P.x} y={P.y - 52} r={16} ring="#f472b6" glow /> : <text x={P.x} y={P.y - 42} textAnchor="middle" fontSize="28">🦹</text>}</g> })()}
+      {thiefAt !== null && (() => { const P = pos(thiefAt); return ta ? <g><Sprite a={ta} x={P.x} y={P.y - 4} r={26} ring="#f472b6" glow /><text x={P.x + 22} y={P.y - 22} fontSize="22">🦹</text></g> : <text x={P.x} y={P.y + 14} textAnchor="middle" fontSize="44">🦹</text> })()}
+      {Object.entries(detAt).map(([p, n]) => { const P = pos(n), off = Object.keys(detAt).indexOf(p) * 7 - 12; return <g key={p}><Sprite a={by[p]?.avatar} x={P.x + off} y={P.y - 28} r={19} ring={p === me ? '#38bdf8' : '#6366f1'} />{locked.includes(p) && <circle cx={P.x + off + 16} cy={P.y - 44} r={7} fill="#4ade80" stroke="#fff" strokeWidth="2" />}</g> })}
     </svg>
   )
 }
@@ -99,7 +106,7 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">{head}
       <div className="text-center text-sm">{m.role === 'thief' ? (u.phase === 'thief' ? t('你是怪盗！选择一个发亮的车站逃跑', "You're the Thief! Pick a glowing station") + (m.left > 1 ? ' ×2' : '') : t('侦探们正在行动…', 'Detectives are moving…')) : (m.moved ? t('已移动，等待队友…', 'Moved – waiting…') : u.phase === 'hunt' ? t('商量好后点选发亮的相邻车站', 'Discuss, then tap a glowing neighbour') : t('怪盗正在逃跑…', 'Thief is moving…'))}</div>
-      <MapSvg by={by} detAt={u.detAt} thiefAt={m.role === 'thief' ? m.at : null} ghost={m.role === 'det' && u.seen ? u.seen.node : null} options={canMove ? m.options : []} locked={u.locked} me={me.pid} onPick={(to) => send({ a: 'move', to })} />
+      <MapSvg by={by} detAt={u.detAt} thiefAt={m.role === 'thief' ? m.at : null} thief={u.thief} ghost={m.role === 'det' && u.seen ? u.seen.node : null} options={canMove ? m.options : []} locked={u.locked} me={me.pid} onPick={(to) => send({ a: 'move', to })} />
       {m.role === 'thief' && u.phase === 'thief' && u.tickets.double > 0 && m.left === 1 && <button onClick={() => send({ a: 'double' })} className="btn rounded-2xl py-2 bg-fuchsia-500 font-black">⚡ {t('双倍移动', 'Double Move')}</button>}
       {m.role === 'det' && u.phase === 'hunt' && !m.moved && <button onClick={() => send({ a: 'stay' })} className="btn rounded-2xl py-2 bg-white/15 font-black">⏸ {t('原地不动', 'Stay')}</button>}
       <div className="text-xs opacity-80 text-center">{t('怪盗足迹', 'Thief trail')}: {u.trail.map((x) => (u.seen && x.turn === u.seen.turn ? '📍' : '') + ICON[x.type]).join(' ')}</div>
@@ -110,7 +117,7 @@ export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players)
   return <>
     <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>🦹 {t('回合', 'Turn')} {u.turn}/{u.turns} · {u.phase === 'thief' ? <>{t('怪盗行动中…', 'Thief on the move…')}</> : u.phase === 'hunt' ? <>{t('侦探行动！', 'Detectives, move!')} <span className="text-amber-300 text-2xl">⏱ {secs(u.deadline)}s</span></> : ''}{(u.turn % 3 === 0 && u.phase === 'hunt') ? ' 📍' : ''}</div>
-    <div className="absolute" style={{ left: 40, top: 110, width: 860 }}><MapSvg by={by} detAt={u.detAt} thiefAt={u.phase === 'over' ? u.thiefAt : u.phase === 'hunt' && u.seen && u.seen.turn === u.turn ? u.seen.node : null} ghost={u.seen && u.seen.turn !== u.turn ? u.seen.node : null} locked={u.locked} /></div>
+    <div className="absolute" style={{ left: 40, top: 110, width: 860 }}><MapSvg by={by} thief={u.thief} detAt={u.detAt} thiefAt={u.phase === 'over' ? u.thiefAt : u.phase === 'hunt' && u.seen && u.seen.turn === u.turn ? u.seen.node : null} ghost={u.seen && u.seen.turn !== u.turn ? u.seen.node : null} locked={u.locked} /></div>
     <div className="absolute cute text-2xl text-center" style={{ left: 40, top: 640, width: 860 }}>{u.phase === 'over' ? (u.winner === 'thief' ? t('🦹 怪盗成功逃脱！', '🦹 The Thief escaped!') : t('🚔 侦探们抓到了怪盗！', '🚔 Thief caught!')) : u.seen ? `📍 ${t('第', 'Turn ')}${u.seen.turn}${t('回合曾在 ', ' seen at ')}#${u.seen.node + 1}` : t('怪盗还没露面…', 'Thief not seen yet…')}</div>
     <TVPanel><div className="cute text-2xl mb-2">🦹 <Avatar a={by[u.thief]?.avatar} size="1.3em" />{name(u.thief)}</div><div className="text-lg mb-2">{['taxi', 'bus', 'subway'].map((k) => `${ICON[k]}${u.tickets[k]}`).join('  ')} {u.dbl ? '⚡' : u.tickets.double ? '⚡1' : ''}</div>
       <div className="text-sm opacity-80 mb-1">{t('怪盗使用的交通', 'Transport used')}</div><div className="flex flex-wrap gap-1 text-2xl">{u.trail.map((x, i) => <span key={i} className={u.seen && x.turn === u.seen.turn ? 'rounded bg-pink-400/40' : ''}>{ICON[x.type]}</span>)}</div>
