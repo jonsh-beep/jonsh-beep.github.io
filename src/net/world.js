@@ -20,7 +20,7 @@ const blocked = (x, y) => x < BOUNDS[0] || x > BOUNDS[2] || y < BOUNDS[1] || y >
 const SPEED = 230, DASH = 540
 
 export class World {
-  constructor() { this.p = {}; this.ls = new Set() }
+  constructor() { this.p = {}; this.ls = new Set(); this.ai = { bots: new Set(), host: () => null }; this.aiS = {} }
   on(fn) { this.ls.add(fn); return () => this.ls.delete(fn) }
   fire(kind, d) { this.ls.forEach((f) => f(kind, d)) }
   ensure(pid) {
@@ -39,7 +39,26 @@ export class World {
       if (now >= q.dashReady) { q.dashUntil = now + 350; q.dashReady = now + 1200; this.fire('dust', { x: q.x, y: q.y }); setTimeout(() => this.fire('dust', { x: q.x, y: q.y }), 160) }
     } else if (m.type === 'emote') this.fire('emote', { pid, k: ['wave', 'heart', 'laugh'].includes(m.k) ? m.k : 'wave' })
   }
+  // computer players wander the plaza (new target every 3-6s, sometimes an emote) and follow the host into a portal
+  aiTick(now) {
+    const hq = this.p[this.ai.host()]
+    const hp = hq && PORTALS.find((P) => Math.hypot(hq.x - P.x, hq.y - P.y) < PORTAL_R * 1.2)
+    let k = 0
+    for (const id of this.ai.bots) {
+      const q = this.ensure(id), a = (this.aiS[id] = this.aiS[id] || { next: 0, tx: q.x, ty: q.y })
+      k++
+      if (hp) { a.tx = hp.x + Math.cos(k * 2.4) * 26; a.ty = hp.y + Math.sin(k * 2.4) * 22; a.next = now + 1500; a.at = hp.id }
+      else if (now >= a.next || a.at) {
+        a.at = null; a.next = now + 3000 + Math.random() * 3000
+        for (let i = 0; i < 30; i++) { const x = BOUNDS[0] + Math.random() * (BOUNDS[2] - BOUNDS[0]), y = BOUNDS[1] + Math.random() * (BOUNDS[3] - BOUNDS[1]); if (!blocked(x, y)) { a.tx = x; a.ty = y; break } }
+        if (Math.random() < 0.3) this.fire('emote', { pid: id, k: ['wave', 'heart', 'laugh'][Math.floor(Math.random() * 3)] })
+      }
+      const dx = a.tx - q.x, dy = a.ty - q.y, d = Math.hypot(dx, dy)
+      this.input(id, { type: 'move', vx: d > 10 ? (dx / d) * 0.55 : 0, vy: d > 10 ? (dy / d) * 0.55 : 0, facing: dx > 2 ? 1 : dx < -2 ? -1 : undefined }, now)
+    }
+  }
   step(dt, now = performance.now()) {
+    if (this.ai.bots.size) this.aiTick(now)
     for (const q of Object.values(this.p)) {
       if (now - q.last > 450) { q.vx = 0; q.vy = 0 }
       const len = Math.hypot(q.vx, q.vy), sp = (now < q.dashUntil ? DASH : SPEED) * Math.min(1, len)

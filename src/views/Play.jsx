@@ -135,6 +135,12 @@ function Rules({ pub, me, send }) {
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <div><span className="ribbon"><span className="cute text-2xl">📖 {t('游戏规则', 'How to Play')}</span></span></div>
       <div className="neon-card p-4 !rounded-3xl"><GameRules game={pub.game} /></div>
+      {me.isHost && pub.botSupport === 'full' && (() => { const min = MINI[pub.game]?.min ?? 2; const max = MINI[pub.game]?.max ?? 8; return (
+        <div className="flex gap-2 flex-wrap text-sm">
+          <button disabled={pub.players.length >= max} onClick={() => send({ type: 'hostAddBot' })} className="btn bg-sky-500 flex-1">＋ {t('添加电脑', 'Add Bot')}</button>
+          <button disabled={!pub.botCount} onClick={() => send({ type: 'hostRemoveBots' })} className="btn bg-rose-400 flex-1">－ {t('移除电脑', 'Remove Bots')}</button>
+          {pub.players.length < min && <button onClick={() => send({ type: 'hostFillBots' })} className="btn bg-amber-400 w-full">⚡ {t('一键补齐人数', 'Auto-fill to minimum')}</button>}
+        </div>) })()}
       {me.isHost
         ? <Btn3D tone="emerald" onClick={() => { send({ type: 'hostStart' }); fx.burst('confetti', { y: 0.8 }) }} className="mt-auto text-xl">{t('开始游戏', 'Start Game')} ({pub.ready.length}/{pub.players.filter((p) => pub.game !== 'poker' || p.seat !== null).length} {t('已准备', 'ready')})</Btn3D>
         : <Btn3D tone="emerald" disabled={ready} onClick={() => send({ type: 'ready' })} className="mt-auto text-xl">{ready ? t('已准备 ✓', 'Ready ✓') : t('准备好了 👍', "I'm Ready 👍")}</Btn3D>}

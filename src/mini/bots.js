@@ -2,6 +2,23 @@
 import * as M from './monopoly/engine'
 import { turnPid as camelTurn } from './camel/index.jsx'
 
+import * as T from '../territory/engine'
+import { zonePoints } from '../territory/map'
+
+// Territory: split energy over 2-3 high-value / adjacent zones, sometimes trap an owned zone
+export function territoryPlan(st, pid) {
+  const p = st.players[pid], legal = T.legalZones(st, pid)
+  let trap = null, energy = p.energy
+  const own = legal.filter((z) => st.zones[z].owner === pid && !st.zones[z].trap)
+  if (own.length && energy >= 6 && Math.random() < 0.3) { trap = own[Math.floor(Math.random() * own.length)]; energy -= T.TRAP_COST }
+  const ranked = legal.map((z) => [z, zonePoints(z) + (st.zones[z].owner === pid ? 0 : 1) + Math.random() * 2]).sort((a, b) => b[1] - a[1]).map((x) => x[0])
+  const picks = ranked.slice(0, Math.min(ranked.length, Math.random() < 0.5 ? 2 : 3))
+  const bids = {}
+  let left = energy
+  picks.forEach((z, i) => { const n = i === picks.length - 1 ? left : Math.max(1, Math.floor(left / (picks.length - i) * (0.8 + Math.random() * 0.4))); if (n >= 1 && left >= 1) { bids[z] = Math.min(n, left); left -= bids[z] } })
+  return { bids, trap }
+}
+
 const pick = (a) => a[Math.floor(Math.random() * a.length)]
 
 const werewolf = (st, pid) => {
@@ -57,4 +74,18 @@ import { BOTS_C } from './botsets/batchC'
 import { BOTS_D } from './botsets/batchD'
 import { BOTS_E } from './botsets/batchE'
 
-export const BOTS = { werewolf, monopoly, auction, take5, camel, ...BOTS_A, ...BOTS_B, ...BOTS_C, ...BOTS_D, ...BOTS_E }
+// Chaos Control: a bot reacts 1.8-3.5s after a callout it can serve (10% chance of an extra 1s hesitation)
+const chaosHuman = (st, pid) => {
+  const m = BOTS_D.chaos(st, pid)
+  const bt = (st._botAt = st._botAt || {})
+  if (!m) return null
+  const key = pid + ':' + m.id + ':' + (m.v ?? '')
+  const now = Date.now()
+  if (bt[key] == null) { bt[key] = now + 1800 + Math.random() * 1700 + (Math.random() < 0.1 ? 1000 : 0); return null }
+  if (now < bt[key]) return null
+  delete bt[key]
+  return m
+}
+const { telephone: _t, fakeartist: _f, ...A_OK } = BOTS_A // drawing games stay human-only
+const { justone: _j, ...B_OK } = BOTS_B                  // Just One needs real word sense
+export const BOTS = { werewolf, monopoly, auction, take5, camel, ...A_OK, ...B_OK, ...BOTS_C, ...BOTS_D, chaos: chaosHuman, ...BOTS_E }
