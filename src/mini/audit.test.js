@@ -39,7 +39,7 @@ function run(game, n, withGarbage) {
   return { st, steps }
 }
 
-const GAMES = Object.keys(MINI).filter((g) => g !== 'bomb')
+const GAMES = Object.keys(MINI).filter((g) => !['bomb', 'mirror'].includes(g)) // no bots: co-op / asymmetric
 describe('audit: every game completes with bots, any legal player count', () => {
   for (const g of GAMES) {
     const G = MINI[g]
@@ -48,6 +48,19 @@ describe('audit: every game completes with bots, any legal player count', () => 
     }
     it(`${g} survives garbage input and still finishes`, () => { for (let k = 0; k < 3; k++) expect(run(g, Math.max(G.min, 4 > G.max ? G.max : 4), true).st.phase).toBe('over') })
   }
+  it('mirror: garbage and random play never throw, host skips reach the end', () => {
+    const G = MINI.mirror, S = { tm: null }, ctx = ctxFor(S), ids = ['a', 'b', 'c', 'd'], st = G.create(ids, { ...G.defaults }, ctx())
+    const acts = [...['up', 'down', 'left', 'right'].map((d) => ({ a: 'move', d })), { a: 'reset' }]
+    for (let i = 0; i < 4000; i++) {
+      const pid = ids[i % 4], adj = G.priv(st, pid).adj
+      const m = i % 7 === 0 ? GARBAGE[i % GARBAGE.length] : adj.length && rnd() < 0.3 ? { a: 'rotate', key: adj[0] } : acts[Math.floor(rnd() * (acts.length - (rnd() < 0.98 ? 1 : 0)))]
+      G.handle(st, pid, JSON.parse(JSON.stringify(m)), ctx(pid))
+      if (i % 50 === 0) JSON.stringify(G.pub(st))
+    }
+    for (let i = 0; i < 20 && st.phase !== 'over'; i++) G.handle(st, 'a', { a: 'next' }, { ...ctx('a'), isHost: true })
+    expect(st.phase).toBe('over')
+    expect(st.results.length).toBe(4)
+  })
   it('bomb: garbage never throws', () => {
     const G = MINI.bomb, S = { tm: null }, ctx = ctxFor(S), ids = ['a', 'b', 'c'], st = G.create(ids, { ...G.defaults }, ctx())
     for (let i = 0; i < 400; i++) { G.handle(st, ids[i % 3], JSON.parse(JSON.stringify(GARBAGE[i % GARBAGE.length])), ctx(ids[i % 3])); if (i % 20 === 0) G.onTimer?.(st, S.tm || 't', ctx()); JSON.stringify(G.pub(st)); JSON.stringify(G.priv(st, 'a')) }

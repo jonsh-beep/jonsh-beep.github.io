@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { MINI, allGames } from '../mini/registry'
 import { GamePicker } from './UCPhone'
-import { LangToggle } from '../components'
+import { LangToggle, MeChip } from '../components'
 import { useT } from '../i18n'
 import { Avatar } from '../components/art/Avatars'
 
@@ -13,7 +13,7 @@ export default function MiniLobby({ pub, me, send }) {
   const Settings = G.Settings
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
-      <div className="flex justify-between items-center"><div className="text-xl font-black flex items-center gap-2"><Avatar a={mine?.avatar} size={40} /> {mine?.name} {me.isHost && '👑'}</div><LangToggle /></div>
+      <div className="flex justify-between items-center"><MeChip p={mine} host={me.isHost} /><LangToggle /></div>
       <GamePicker pub={pub} me={me} send={send} />
       <div className="rounded-3xl bg-white/10 p-4 text-center">
         <div className="text-5xl">{G.icon}</div>

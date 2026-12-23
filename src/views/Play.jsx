@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Client, loadProfile, saveProfile } from '../net/client'
-import { Card, LangToggle, GameRules, RulesOverlay, handName } from '../components'
+import { Client, loadProfile, saveProfile, clearProfile } from '../net/client'
+import { Card, LangToggle, GameRules, RulesOverlay, MeChip, handName } from '../components'
 import { GamePicker, UCLobby, UCGame } from './UCPhone'
 import { TRLobby, TRGame } from './TRPhone'
 import MiniLobby, { MiniGame } from './MiniLobby'
@@ -20,25 +20,33 @@ export default function Play({ room }) {
   const [profile, setProfile] = useState(loadProfile())
   const [d, setD] = useState({ conn: 'connecting', pub: null, me: null, error: null })
   const client = useRef(null)
+  const [editing, setEditing] = useState(false)
+  useEffect(() => { const f = () => setEditing(true); addEventListener('ph:profile', f); return () => removeEventListener('ph:profile', f) }, [])
+  const rename = (n, a) => { const next = saveProfile(n, a); setProfile(next); client.current?.updateProfile(next); setEditing(false) }
+  const logout = () => {
+    client.current?.logout()
+    setTimeout(() => { clearProfile(); setEditing(false); setD({ conn: 'connecting', pub: null, me: null, error: null }); setProfile(null) }, 300) // let the message flush first
+  }
   useEffect(() => {
     if (!profile || !room) return
     const c = new Client(room, profile, setD)
     client.current = c
     return () => c.destroy()
-  }, [profile, room])
+  }, [profile?.pid, room]) // eslint-disable-line -- renames are sent over the same connection
   const send = (m) => client.current?.send(m)
 
   if (!room) return <div className="p-8 text-center text-xl">{t('缺少房间码，请重新扫码。', 'Missing room code – scan the QR again.')}</div>
-  if (!profile) return <Join onDone={(n, a) => setProfile(saveProfile(n, a))} />
+  if (!profile) return <Join key="new" onDone={(n, a) => setProfile(saveProfile(n, a))} />
   if (d.conn === 'kicked') return <div className="p-8 text-center text-xl">{t('你已被房主移出房间。', 'You were removed by the host.')}</div>
   const { pub, me } = d
+  if (editing && pub?.stage !== 'game') return <Join key="edit" initial={profile} onDone={rename} onCancel={() => setEditing(false)} onLogout={logout} />
   return (
     <div className="phone-theme h-full flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <NeonBackdrop count={4} light />
       <div className="pt-content">
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
-      {!pub || !me ? <div className="flex-1 flex items-center justify-center text-xl opacity-70">{t('连接中…', 'Connecting…')}</div>
+      {!pub || !me ? <div className="flex-1 flex flex-col items-center justify-center gap-4 text-xl"><span className="opacity-70">{t('连接中…', 'Connecting…')}</span><MeChip p={profile} /></div>
         : pub.stage === 'lobby' ? <div className="flex-1 flex flex-col min-h-0"><div className="flex-1 flex flex-col min-h-0 overflow-auto">{pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />}</div><LobbyPad pub={pub} me={me} send={send} /></div>
         : pub.stage === 'rules' ? <Rules pub={pub} me={me} send={send} />
         : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRGame pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
@@ -47,12 +55,12 @@ export default function Play({ room }) {
   )
 }
 
-function Join({ onDone }) {
+function Join({ onDone, initial = null, onCancel, onLogout }) {
   const { t, lang } = useT()
-  const [name, setName] = useState('')
-  const [av, setAv] = useState(AVATARS[0])
+  const [name, setName] = useState(initial?.name || '')
+  const [av, setAv] = useState(initial?.avatar && AVATARS.includes(initial.avatar) ? initial.avatar : AVATARS[0])
   return (
-    <div className="h-full p-5 flex flex-col gap-4 relative overflow-hidden">
+    <div className="h-full p-5 flex flex-col gap-4 relative overflow-y-auto">
       <NeonBackdrop count={7} />
       <div className="relative z-[1] flex justify-between items-center"><h1 className="text-4xl neon-text text-amber-300">🎉 小银</h1><LangToggle /></div>
       <div className="relative z-[1] flex justify-center"><div key={av} className="join-pop"><Avatar a={av} size={130} /></div></div>
@@ -61,12 +69,16 @@ function Join({ onDone }) {
       <div className="relative z-[1] grid grid-cols-4 gap-2">
         {CHARS.map(([k, zh, en, a]) => <button key={k} onClick={() => { setAv(a); sfx.chime(CHARS.findIndex((c) => c[3] === a)) }} className="rounded-2xl py-1.5 flex flex-col items-center transition" style={{ background: a === av ? '#faf6ec' : 'rgba(250,246,236,.16)', border: `3px solid ${a === av ? '#24292e' : 'transparent'}`, transform: a === av ? 'scale(1.08)' : 'none', boxShadow: a === av ? '0 4px 0 rgba(0,0,0,.35)' : 'none' }}><Avatar a={a} size={58} /><span className="text-[11px] font-black" style={{ color: a === av ? '#24292e' : '#fff' }}>{lang === 'zh' ? zh : en.split(' ').slice(-2).join(' ')}</span></button>)}
       </div>
-      <Btn3D tone="emerald" disabled={!name.trim()} onClick={() => onDone(name.trim(), av)} className="relative z-[1] mt-auto text-xl">{t('加入游戏', 'Join')} 🚀</Btn3D>
+      <Btn3D tone="emerald" disabled={!name.trim()} onClick={() => onDone(name.trim(), av)} className="relative z-[1] mt-auto text-xl">{initial ? t('保存', 'Save') : t('加入游戏', 'Join')} {initial ? '✅' : '🚀'}</Btn3D>
+      {initial && <div className="relative z-[1] flex gap-2">
+        <button onClick={onCancel} className="btn bg-white/20 flex-1 !py-2">{t('取消', 'Cancel')}</button>
+        <button onClick={() => confirm(t('退出后会离开房间，确定吗？', 'Log out and leave the room?')) && onLogout()} className="btn bg-rose-600 flex-1 !py-2">🚪 {t('退出登录', 'Log out')}</button>
+      </div>}
     </div>
   )
 }
 
-function Lobby({ pub, me, send }) {
+export function Lobby({ pub, me, send }) {
   const { t } = useT()
   const mine = pub.players.find((p) => p.id === me.pid)
   const [seat, setSeat] = useState(null)
@@ -78,7 +90,7 @@ function Lobby({ pub, me, send }) {
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <div className="flex justify-between items-center">
-        <div className="text-xl font-black flex items-center gap-2"><Avatar a={mine?.avatar} size={40} /> {mine?.name} {me.isHost && '👑'}</div><LangToggle />
+        <MeChip p={mine} host={me.isHost} /><LangToggle />
       </div>
       <GamePicker pub={pub} me={me} send={send} />
       {!seated ? (
@@ -128,12 +140,12 @@ function Lobby({ pub, me, send }) {
   )
 }
 
-function Rules({ pub, me, send }) {
+export function Rules({ pub, me, send }) {
   const { t } = useT()
   const ready = pub.ready.includes(me.pid)
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
-      <div><span className="ribbon"><span className="cute text-2xl">📖 {t('游戏规则', 'How to Play')}</span></span></div>
+      <div className="flex justify-between items-center gap-2"><span className="ribbon"><span className="cute text-2xl">📖 {t('游戏规则', 'How to Play')}</span></span><MeChip p={pub.players.find((p) => p.id === me.pid)} /></div>
       <div className="neon-card p-4 !rounded-3xl"><GameRules game={pub.game} /></div>
       {me.isHost && pub.botSupport === 'full' && (() => { const min = MINI[pub.game]?.min ?? 2; const max = MINI[pub.game]?.max ?? 8; return (
         <div className="flex gap-2 flex-wrap text-sm">

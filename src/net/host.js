@@ -153,6 +153,15 @@ export class Host {
     }, 1300)
   }
   isHost(pid) { return pid === this.hostId }
+  // A player logged out: free their slot and pass the crown on if they held it.
+  dropPlayer(pid) {
+    P.leave(this.table, pid)
+    this.order = this.order.filter((x) => x !== pid)
+    this.ready.delete(pid)
+    delete this.world.p[pid]
+    delete this.conns[pid]
+    if (this.hostId === pid) this.hostId = this.order.find((p) => this.conns[p] && this.table.players[p]) || null
+  }
   // If the host stays disconnected, hand the crown to the next connected player (first joined first).
   scheduleHostCheck(ms) { clearTimeout(this.hostTimer); this.hostTimer = setTimeout(() => this.checkHost(), ms) }
   checkHost() {
@@ -179,6 +188,7 @@ export class Host {
         break
       }
       case 'leave': P.leave(t, pid); break
+      case 'logout': if (this.stage !== 'game') this.dropPlayer(pid); break
       case 'hostSettings': if (this.isHost(pid) && t.phase === 'waiting') { t.sb = Math.max(1, Math.floor(m.sb) || 1); t.bb = Math.max(t.sb, Math.floor(m.bb) || 2) } break
       case 'hostGame': if (this.isHost(pid) && this.stage === 'lobby' && (['poker', 'undercover', 'territory'].includes(m.game) || MINI[m.game])) { this.game = m.game; if (this.bots.size && !BOTS[m.game] && m.game !== 'territory') this.removeBots() } break
       case 'hostUcSettings': if (this.isHost(pid)) this.ucSettings = { spies: Math.max(1, Math.min(3, Math.floor(m.spies) || 1)), white: !!m.white }; break

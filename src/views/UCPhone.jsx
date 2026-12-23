@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Avatar } from '../components/art/Avatars'
-import { LangToggle, RulesOverlay } from '../components'
+import { LangToggle, RulesOverlay, MeChip } from '../components'
 import { useT } from '../i18n'
 import { allGames } from '../mini/registry'
 
@@ -26,7 +26,7 @@ export function UCLobby({ pub, me, send }) {
   const [ca, setCa] = useState(''), [cb, setCb] = useState('')
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
-      <div className="flex justify-between items-center"><div className="text-xl font-black"><Avatar a={mine?.avatar} size="1.3em" /> {mine?.name} {me.isHost && '👑'}</div><LangToggle /></div>
+      <div className="flex justify-between items-center"><MeChip p={mine} host={me.isHost} /><LangToggle /></div>
       <GamePicker pub={pub} me={me} send={send} />
       <div className="rounded-3xl bg-white/10 p-4 text-center">
         <div className="text-5xl">🕵️</div>

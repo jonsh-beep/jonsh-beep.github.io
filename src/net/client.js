@@ -15,6 +15,8 @@ export function saveProfile(name, avatar) {
   return p
 }
 
+export function clearProfile() { localStorage.removeItem(KEY) }
+
 // Phone side. Reconnects automatically when iOS suspends the page or the link drops.
 export class Client {
   constructor(room, profile, onUpdate) {
@@ -70,6 +72,8 @@ export class Client {
     })
   }
   send(m) { if (this.conn?.open) this.conn.send(m) }
+  updateProfile(p) { this.profile = p; this.send({ type: 'hello', ...p }) }
+  logout() { this.send({ type: 'logout' }); this.stopped = true }
   destroy() {
     this.stopped = true
     clearInterval(this.timer)

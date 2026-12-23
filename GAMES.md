@@ -37,6 +37,7 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 27 | 估价大王 Wits & Wagers | 3–12 | Estimate, bet on answers | Number line | ★ | Market-street background, betting-mat art |
 | 28 | 内幕股神 Insider Stock | 3–10 | Insider tips, trade stocks | Charts | ★★ | Stock-ticker board backdrop, company logos (spirit-themed) |
 | 29 | 怪盗大逃亡 Phantom Thief | 3–7 | Chase through a city map | SVG map | ★★ | Night-city/rooftop map, thief & detective sprites |
+| 30 | 灵镜迷阵 Spirit Mirror Lab | 2–4 | Co-op mirror, plate and rune puzzle (4 levels) | SVG grid | ★★ | Stone lab floor, mirror / crystal / rune sprites |
 
 **Highest-impact art first (suggested order):** Werewolf (day/night), Coup/Avalon (character cards), Take 5 (cards), Codenames (tiles), Territory (region map), Camel Race (track), Wavelength (dial), Poker (table), Auction (items).
 
