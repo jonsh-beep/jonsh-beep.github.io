@@ -207,6 +207,51 @@ export function findMelds(rack) {
   return best
 }
 
+// a table set with tile x taken out: what is left (one or two sets), or null if it would break
+function without(set, x) {
+  const rest = set.filter((t) => t !== x)
+  if (analyze(rest)) return [rest]
+  const a = analyze(set)
+  if (a?.type !== 'run') return null
+  const i = a.tiles.indexOf(x), parts = [a.tiles.slice(0, i), a.tiles.slice(i + 1)]
+  return parts.every(analyze) ? parts : null
+}
+
+// make room for one tile: add it to a set, or cut a run in two around it
+function slotIn(table, t) {
+  const set = table.find((s) => analyze([...s, t]))
+  if (set) { set.push(t); return true }
+  for (let i = 0; i < table.length; i++) {
+    const a = analyze(table[i])
+    if (a?.type !== 'run') continue
+    for (let k = 1; k < a.tiles.length; k++) {
+      const head = a.tiles.slice(0, k), tail = a.tiles.slice(k)
+      const cut = [[[...head, t], tail], [head, [t, ...tail]]].find((two) => two.every(analyze))
+      if (cut) { table.splice(i, 1, ...cut); return true }
+    }
+  }
+  return false
+}
+
+// build a new set from hand tiles plus tiles the table can spare. Returns the hand tiles it used.
+function borrow(table, left) {
+  const spares = table.flatMap((s) => s.filter((x) => without(s, x)))
+  const hand = new Set(left)
+  const uses = (c) => c.filter((t) => hand.has(t))
+  const options = candidates([...spares, ...left]).filter((c) => uses(c).length && analyze(c)) // hand copies last so they win a tie
+  options.sort((a, b) => uses(b).length - uses(a).length || jokerCount(a) - jokerCount(b))
+  for (const c of options) {
+    const next = table.slice()
+    const ok = c.filter((t) => !hand.has(t)).every((x) => {
+      const i = next.findIndex((s) => s.includes(x)), parts = i >= 0 && without(next[i], x)
+      if (parts) next.splice(i, 1, ...parts)
+      return !!parts
+    })
+    if (ok) { table.splice(0, table.length, ...next, c); return uses(c) }
+  }
+  return null
+}
+
 export function botMove(st, pid) {
   if (st.phase !== 'play' || st.turn !== pid || !st.order.includes(pid)) return null
   const rack = st.racks[pid]
@@ -214,13 +259,14 @@ export function botMove(st, pid) {
   if (!st.melded[pid]) return found.value >= OPENING ? { a: 'play', table: [...st.table, ...found.sets] } : { a: 'draw' }
   const table = [...st.table, ...found.sets].map((s) => s.slice())
   let left = rack.filter((t) => !found.sets.some((s) => s.includes(t)))
-  let moved = true
-  while (moved) {
+  for (let moved = true; moved && left.length;) {
     moved = false
     for (const t of left.slice().sort((a, b) => isJoker(a) - isJoker(b))) {
-      const set = table.find((s) => analyze([...s, t]))
-      if (set) { set.push(t); left = left.filter((x) => x !== t); moved = true }
+      if (slotIn(table, t)) { left = left.filter((x) => x !== t); moved = true }
     }
+    const used = left.length && borrow(table, left)
+    if (used) { left = left.filter((x) => !used.includes(x)); moved = true }
   }
-  return left.length < rack.length ? { a: 'play', table } : { a: 'draw' }
+  // never offer a table the rules would refuse
+  return left.length < rack.length && !judge(table, st.table, rack, true) ? { a: 'play', table } : { a: 'draw' }
 }

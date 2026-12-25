@@ -101,6 +101,7 @@ describe('turns', () => {
 
 describe('computer players', () => {
   it('finish games at every player count without losing tiles', () => {
+    let wentOut = 0
     for (const n of [2, 3, 4]) for (let g = 0; g < 8; g++) {
       const st = E.create(ids(n), {}, ctx())
       for (let i = 0; i <= E.CAP && st.phase !== 'over'; i++) {
@@ -110,14 +111,23 @@ describe('computer players', () => {
       expect(st.phase).toBe('over')
       expect(new Set([...st.pool, ...st.table.flat(), ...Object.values(st.racks).flat()]).size).toBe(106)
       expect(Math.max(...Object.values(st.scores))).toBe(st.scores[st.result.winner])
+      if (!st.result.blocked) wentOut++
     }
+    expect(wentOut).toBeGreaterThan(18) // they rearrange the table, so most games end with an empty rack
   })
-  // random games mostly end on the lightest rack, so going out is checked with a fixed hand
-  it('goes out when its whole rack can be laid down', () => {
-    const st = setup([[...T(R, 10, 11, 12)], T(B, 5), T(Y, 2), T(K, 9)])
-    st.melded.p0 = true
+  const move = (rack, table) => {
+    const st = setup([rack, T(B, 5), T(Y, 2)], table, true)
     expect(E.handle(st, 'p0', { type: 'mg', ...E.botMove(st, 'p0') }, ctx())).toBe(null)
-    expect([st.phase, st.result.winner, st.result.blocked]).toEqual(['over', 'p0', false])
+    return st
+  }
+  it('cuts a run in two to fit a tile inside it', () => {
+    const st = move(T(R, 6), [T(R, 3, 4, 5, 6, 7, 8, 9).map((x, i) => (i === 3 ? x + 52 : x))])
+    expect([st.phase, st.result.winner, st.result.blocked, st.table.length]).toEqual(['over', 'p0', false, 2])
+  })
+  it('borrows a spare tile from the table to build a new set', () => {
+    const st = move([...T(B, 6), ...T(Y, 6)], [T(R, 3, 4, 5, 6)])
+    expect([st.phase, st.result.winner]).toEqual(['over', 'p0'])
+    expect(st.table.map((s) => s.length).sort()).toEqual([3, 3])
   })
 })
 
