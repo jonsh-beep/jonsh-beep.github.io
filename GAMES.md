@@ -42,8 +42,8 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 32 | 斗地主 Dou Dizhu | 3–8 | Landlord vs farmers; 4+ players find a secret partner; 1 or 2 decks | Card faces (CSS) | ★★ | Card-table backdrop |
 | 33 | 猜号码 Guess the Number | 2–12 | Number bomb or 1A2B code breaking | Big numbers | ★ | - |
 | 34 | 叠房子 House Stack | 2–12 | Drop floors, tallest house wins | CSS towers | ★ | Sky backdrop, building floors |
-| 35 | 海战棋 Battleship | 2–8 | Hide a fleet, shell the others | CSS grids | ★★ | Sea backdrop, ship sprites |
-| 36 | 抓鸭子 Duck Catch | 2–12 | Steer a net over a pond | Emoji ducks | ★★ | Pond backdrop, duck sprites |
+| 35 | 海战棋 Battleship | 2–8 | Hide a fleet, shell the others | Painted sea and ship art | — | Done |
+| 36 | 抓鸭子 Duck Catch | 2–12 | Steer a net over a pond | Painted pond and duck art | — | Done |
 | 37 | 炸毛小黑 Frazzled Cat | 2–5 | Draw cards and dodge the frazzled cat | Painted cat cards, attic backdrop | ★★ | — |
 | 38 | 影阁夜宴 Night of the Ninja | 4–11 | Secret houses, draft, spy and assassinate | Painted pavilion, ninja sprites | ★★★ | — |
 | 39 | 灵境画语 Dream Stories | 4–8 | Poetic clue, look-alike cards, voting | Painted story cards | ★★★ | 12 more story cards (dixit-cards-2.png) |
