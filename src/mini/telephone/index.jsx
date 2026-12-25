@@ -81,7 +81,7 @@ function Entry({ e, name, t, big }) {
     <div className="text-center">
       {e.type === 'text'
         ? <div className={`cute pop ${big ? 'text-6xl' : 'text-3xl'} text-amber-200`}>「{e.text}」</div>
-        : <StrokeSvg strokes={e.strokes} progress={p} className="mx-auto" />}
+        : <div className="mx-auto" style={{ width: big ? 660 : '100%' }}><StrokeSvg strokes={e.strokes} progress={p} className="block w-full" /></div>}
       <div className="mt-2 text-xl opacity-80">{e.type === 'text' ? '✍️' : '🎨'} {name(e.by)}</div>
     </div>
   )
