@@ -198,12 +198,6 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .zone-sign { margin-top: calc(-14px * var(--k, 1)); }
 .zone-sign.hot { border-color: var(--zc); box-shadow: 0 0 0 3px #fff8, 0 0 22px 8px var(--zc); font-size: 18px; }
 .zone-count { font-size: 13px; font-weight: 900; color: #1f6b3d; }
-.cam-toggle { position: absolute; right: 306px; top: 12px; z-index: 960; font-weight: 900; font-size: 14px; color: #24292e; background: #faf6ec; border: 3px solid #24292e; border-radius: 999px; padding: 4px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.35); cursor: pointer; }
-.minimap { position: absolute; right: 12px; bottom: 12px; z-index: 940; border: 3px solid #24292e; border-radius: 10px; overflow: hidden; box-sizing: content-box; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
-.minimap img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .82; }
-.mm-pin { position: absolute; width: 7px; height: 7px; margin: -4px; transform: rotate(45deg); border: 1px solid #fff; }
-.mm-view { position: absolute; box-sizing: border-box; border: 2px dashed #fff; border-radius: 3px; filter: drop-shadow(0 0 1px #000); }
-.mm-dot { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 0 2px #000; }
 .vp { position: absolute; z-index: 1500; pointer-events: none; animation-iteration-count: infinite; animation-timing-function: linear; }
 .vp-petal { width: 14px; height: 10px; border-radius: 80% 0 80% 0; background: #f7b6cc; animation-name: vp-fall; }
 .vp-leaf { width: 22px; height: 7px; border-radius: 50% 0; background: #86c56d; animation-name: vp-fall; }
@@ -218,7 +212,7 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .sparkle i { position: absolute; left: -40px; top: -70px; width: 80px; height: 80px; border-radius: 50%; border: 5px solid #fff6b0; box-shadow: 0 0 24px 10px rgba(255,240,150,.8); animation: sparkle .65s ease-out both; }
 .sparkle i:nth-child(2) { animation-delay: .1s } .sparkle i:nth-child(3) { animation-delay: .2s }
 @keyframes sparkle { from { transform: scale(.2); opacity: 1 } to { transform: scale(1.8); opacity: 0 } }
-.valley :is(.zone-sign, .wk-name, .wk-bubble, .lobby-bar, .cam-toggle) { text-shadow: none; }
+.valley :is(.zone-sign, .wk-name, .wk-bubble, .lobby-bar) { text-shadow: none; }
 
 /* ---- 叠房子 ---- */
 @keyframes stack-land { from { transform: translateY(var(--from, -120px)) } to { transform: translateY(0) } }
