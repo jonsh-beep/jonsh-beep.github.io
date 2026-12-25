@@ -2,7 +2,7 @@
 // fall back to a gentle pentatonic Web Audio loop. Crossfades 1 s between moods, ducks to 25 % while the voice speaks.
 const BY_MOOD = {
   lobby: ['lobby'],
-  strategy: ['poker', 'territory', 'monopoly', 'codenames', 'take5', 'wits', 'stock', 'mahjong', 'battleship', 'gems', 'tiles', 'island', 'sky', 'dimsum', 'mine', 'land', 'market', 'rummy', 'gate', 'wonders', 'everdell', 'istanbul'],
+  strategy: ['poker', 'territory', 'monopoly', 'codenames', 'take5', 'wits', 'stock', 'mahjong', 'battleship', 'gems', 'tiles', 'island', 'sky', 'dimsum', 'mine', 'land', 'market', 'rummy', 'gate', 'wonders', 'everdell', 'istanbul', 'architects', 'smallworld'],
   party: ['telephone', 'fakeartist', 'wavelength', 'trivia', 'likely', 'justone', 'auction', 'idiom', 'quiplash', 'guessnum', 'doudizhu', 'kitten', 'ludo', 'letter', 'cabo'],
   mystery: ['undercover', 'werewolf', 'coup', 'avalon', 'thief', 'mirror', 'liars', 'incan', 'ninja', 'dixit'],
   action: ['quicktap', 'chaos', 'bomb', 'cashguns', 'camel', 'stack', 'ducks'],

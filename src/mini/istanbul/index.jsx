@@ -67,16 +67,17 @@ export function Phone({ pub, me, send, t }) {
         {u.grid.map((k, i) => {
           const can = m.moves.includes(i)
           return (
-            <button key={i} disabled={!can} onClick={() => send({ a: 'move', to: i })} className="no-outline rounded-lg flex flex-col items-center justify-center font-black relative" style={{ aspectRatio: '1', background: can ? '#ffe3b5' : '#FAF3E3', color: INK, textShadow: 'none', border: `3px solid ${can ? '#E8833A' : i === s.pos ? '#4D8B74' : 'rgba(122,84,56,.45)'}`, opacity: m.mine && u.phase === 'move' && !can && i !== s.pos ? 0.5 : 1 }}>
-              <Sprite name={`st-${k}`} w="82%" h="68%" />
-              <span className="leading-tight" style={{ fontSize: 11 }}>{t(E.TILES[k][0], E.TILES[k][1])}</span>
+            <button key={i} disabled={!can} onClick={() => send({ a: 'move', to: i })} className="no-outline rounded-lg flex flex-col items-center justify-start text-center font-black relative px-0.5 pt-1 pb-1" style={{ minHeight: 112, background: can ? '#ffe3b5' : '#FAF3E3', color: INK, textShadow: 'none', border: `3px solid ${can ? '#E8833A' : i === s.pos ? '#4D8B74' : 'rgba(122,84,56,.45)'}`, opacity: m.mine && u.phase === 'move' && !can && i !== s.pos ? 0.6 : 1 }}>
+              <Sprite name={`st-${k}`} w="86%" h={50} />
+              <span className="leading-tight" style={{ fontSize: 12 }}>{t(E.TILES[k][0], E.TILES[k][1])}</span>
+              {/* what you get by going there */}
+              <span className="leading-tight font-bold" style={{ fontSize: 11, color: '#7a4a1e' }}>{tag(u, k, t)}</span>
               {s.drops.includes(i) && <span className="absolute left-0 top-0"><Ic k="helper" size={18} /></span>}
               {i === s.pos && <span className="absolute right-0 top-0"><Avatar a={by[me.pid]?.avatar} size={20} /></span>}
             </button>
           )
         })}
       </div>
-      <div className="text-xs text-center font-bold">{tag(u, 'gem', t)} <span className="mx-2">·</span> {tag(u, 'palace', t)}</div>
       {m.moves.length === 0 && m.mine && u.phase === 'move' && <button onClick={() => send({ a: 'pass' })} className="btn bg-white/20">{t('无处可走，跳过', 'No move, pass')}</button>}
     </div>
   )

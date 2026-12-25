@@ -13,6 +13,11 @@ import { botMove as cabo } from './cabo/engine'
 import { botMove as wonders } from './wonders/engine'
 import { botMove as everdell } from './everdell/engine'
 import { botMove as istanbul } from './istanbul/engine'
+import { botMove as island } from './island/engine'
+import { botMove as land } from './land/engine'
+import { botMove as market } from './market/engine'
+import { botMove as architects } from './architects/engine'
+import { botMove as smallworld } from './smallworld/engine'
 import * as MJ from './mahjong/engine'
 import { bestDiscard, availFrom, shantenAll } from './mahjong/hints'
 import { countsOf } from './mahjong/tiles'
@@ -131,6 +136,7 @@ const mahjong = (st, pid) => {
 }
 
 export const BOTS = {
+  island, land, market, architects, smallworld,
   ninja, cabo, wonders, everdell, istanbul, // dixit needs real imagination: humans only
   guessnum,
   stack,
