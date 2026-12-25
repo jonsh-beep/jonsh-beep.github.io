@@ -4,6 +4,7 @@ import { useT } from '../i18n'
 import { haptic, sfx } from '../utils/soundEngine'
 import { ZONES } from '../net/valley'
 import { allGames } from '../mini/registry'
+import { GameIcon } from '../components/art/Art'
 
 const R = 58 // thumbstick radius in px
 export default function LobbyPad({ pub, me, send }) {
@@ -45,7 +46,7 @@ export default function LobbyPad({ pub, me, send }) {
             <div className="font-black text-sm">{zone.icon} {t(zone.zh, zone.en)} · {t('点一下开局', 'tap to launch')}</div>
             <button onClick={toAll} className="pad-game shrink-0">📚 {t('全部游戏', 'All games')}</button>
           </div>
-          <div className="flex gap-1.5 overflow-x-auto pt-1.5">{games.map((g) => <button key={g.id} onClick={() => launch(g)} className="pad-game">{g.icon} {t(g.zh, g.en)}</button>)}</div>
+          <div className="flex gap-1.5 overflow-x-auto pt-1.5">{games.map((g) => <button key={g.id} onClick={() => launch(g)} className="pad-game"><GameIcon id={g.id} icon={g.icon} /> {t(g.zh, g.en)}</button>)}</div>
         </div>)}
       <div className="flex items-center gap-1 px-2 pt-2" aria-label={t('快速传送', 'Quick teleport')}>
         <span className="text-xs font-black shrink-0">✨{t('传送', 'Go')}</span>

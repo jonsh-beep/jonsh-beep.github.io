@@ -5,6 +5,7 @@ import { GameRules } from '../components'
 import { Avatar } from '../components/art/Avatars'
 import { MINI, allGames } from '../mini/registry'
 import { useT } from '../i18n'
+import { GameIcon } from '../components/art/Art'
 
 const RANGE = { poker: [2, 9], undercover: [3, 12], territory: [2, 8] }
 export const rangeOf = (id) => (MINI[id] ? [MINI[id].min, MINI[id].max] : RANGE[id])
@@ -25,7 +26,7 @@ export function GameSheet({ game, onClose, children }) {
     <div className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }} onClick={onClose}>
       <div className="neon-card w-full max-w-md max-h-full flex flex-col text-[#fdf6e3]" style={{ background: '#1d3f3b' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 p-4 pb-2">
-          <span className="text-3xl">{game.icon}</span>
+          <span className="text-3xl"><GameIcon id={game.id} icon={game.icon} size={1.8} /></span>
           <div className="flex-1 min-w-0"><div className="cute text-2xl truncate">{t(game.zh, game.en)}</div>{lo && <div className="text-sm opacity-70">{t(`${lo}–${hi} 人`, `${lo}–${hi} players`)}</div>}</div>
           <button onClick={onClose} aria-label="close" className="w-9 h-9 rounded-full bg-white/15 font-black">✕</button>
         </div>
@@ -52,7 +53,7 @@ export default function GamePicker({ pub, me, send }) {
       {list.length > 0 && <div className="rounded-2xl bg-white/10 p-2 flex flex-col gap-1">
         <div className="font-black text-sm">🙋 {t('大家想玩', 'Wanted')}</div>
         {list.slice(0, 4).map(({ game: g, who }) => <button key={g.id} onClick={() => setOpen(g.id)} className="flex items-center gap-2 text-left">
-          <span className="text-xl">{g.icon}</span><span className="font-bold flex-1 truncate">{t(g.zh, g.en)}</span>
+          <span className="text-xl"><GameIcon id={g.id} icon={g.icon} size={1.8} /></span><span className="font-bold flex-1 truncate">{t(g.zh, g.en)}</span>
           <span className="flex">{who.map((p) => <Avatar key={p.id} a={p.avatar} size={24} />)}</span><b>×{who.length}</b>
         </button>)}
       </div>}
@@ -60,7 +61,7 @@ export default function GamePicker({ pub, me, send }) {
         {allGames().map((g) => (
           <button key={g.id} onClick={() => setOpen(g.id)}
             className={`relative rounded-2xl py-2 px-1 text-sm font-black border-4 leading-tight ${pub.game === g.id ? 'bg-amber-400 text-[#35165f] border-white' : mine === g.id ? 'bg-white/20 border-amber-400' : 'bg-white/10 border-transparent opacity-80'}`}>
-            <div className="text-2xl">{g.icon}</div>{t(g.zh, g.en)}
+            <div className="text-2xl"><GameIcon id={g.id} icon={g.icon} size={2.5} /></div>{t(g.zh, g.en)}
             {count[g.id] > 0 && <span className="absolute -top-2 -right-1 min-w-6 h-6 px-1 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">{count[g.id]}</span>}
           </button>
         ))}
@@ -82,7 +83,7 @@ export function GameBrowser() {
   return (
     <div className="flex flex-col gap-2">
       <button type="button" onClick={() => setShow(!show)} className="btn bg-white/20 !py-2 !text-base">📖 {t('看看有哪些游戏和规则', 'Browse games and rules')} {show ? '▲' : '▼'}</button>
-      {show && <div className="grid grid-cols-3 gap-2">{allGames().map((g) => <button type="button" key={g.id} onClick={() => setOpen(g.id)} className="rounded-2xl bg-white/10 py-2 px-1 text-sm font-black leading-tight"><div className="text-2xl">{g.icon}</div>{t(g.zh, g.en)}</button>)}</div>}
+      {show && <div className="grid grid-cols-3 gap-2">{allGames().map((g) => <button type="button" key={g.id} onClick={() => setOpen(g.id)} className="rounded-2xl bg-white/10 py-2 px-1 text-sm font-black leading-tight"><div className="text-2xl"><GameIcon id={g.id} icon={g.icon} size={2.5} /></div>{t(g.zh, g.en)}</button>)}</div>}
       {game && <GameSheet game={game} onClose={() => setOpen(null)} />}
     </div>
   )

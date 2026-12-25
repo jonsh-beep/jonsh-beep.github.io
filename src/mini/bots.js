@@ -7,6 +7,7 @@ import { botMove as guessnum } from './guessnum/engine'
 import { botMove as stack } from './stack/engine'
 import { botMove as battleship } from './battleship/engine'
 import { botMove as ducks } from './ducks/engine'
+import { botMove as kitten } from './kitten/engine'
 import * as MJ from './mahjong/engine'
 import { bestDiscard, availFrom, shantenAll } from './mahjong/hints'
 import { countsOf } from './mahjong/tiles'
@@ -127,6 +128,7 @@ const mahjong = (st, pid) => {
 export const BOTS = {
   guessnum,
   stack,
+  kitten,
   battleship,
   ducks,
   doudizhu,

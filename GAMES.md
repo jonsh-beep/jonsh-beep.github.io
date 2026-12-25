@@ -44,6 +44,7 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 34 | 叠房子 House Stack | 2–12 | Drop floors, tallest house wins | CSS towers | ★ | Sky backdrop, building floors |
 | 35 | 海战棋 Battleship | 2–8 | Hide a fleet, shell the others | CSS grids | ★★ | Sea backdrop, ship sprites |
 | 36 | 抓鸭子 Duck Catch | 2–12 | Steer a net over a pond | Emoji ducks | ★★ | Pond backdrop, duck sprites |
+| 37 | 炸毛小黑 Frazzled Cat | 2–5 | Draw cards and dodge the frazzled cat | Painted cat cards, attic backdrop | ★★ | — |
 
 **Highest-impact art first (suggested order):** Werewolf (day/night), Coup/Avalon (character cards), Take 5 (cards), Codenames (tiles), Territory (region map), Camel Race (track), Wavelength (dial), Poker (table), Auction (items).
 

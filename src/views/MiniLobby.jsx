@@ -4,6 +4,7 @@ import { GamePicker } from './UCPhone'
 import { LangToggle, MeChip } from '../components'
 import { useT } from '../i18n'
 import { Avatar } from '../components/art/Avatars'
+import { GameIcon } from '../components/art/Art'
 
 export default function MiniLobby({ pub, me, send }) {
   const { t } = useT()
@@ -16,7 +17,7 @@ export default function MiniLobby({ pub, me, send }) {
       <div className="flex justify-between items-center"><MeChip p={mine} host={me.isHost} /><LangToggle /></div>
       <GamePicker pub={pub} me={me} send={send} />
       <div className="rounded-3xl bg-white/10 p-4 text-center">
-        <div className="text-5xl">{G.icon}</div>
+        <div className="text-5xl"><GameIcon id={G.id} icon={G.icon} size={2} /></div>
         <div className="cute text-2xl mt-1">{t(G.zh, G.en)}</div>
         <div className="opacity-80 mt-1">{t('已加入', 'Joined')} {pub.players.length} {t('人', 'players')}（{G.min}–{G.max}）</div>
       </div>

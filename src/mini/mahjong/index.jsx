@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, Spectator, Who, R, TVPanel } from '../ui'
+import { Sprite, GameIcon } from '../../components/art/Art'
 import * as E from './engine'
 import { say } from '../../utils/voiceModerator'
 import Tile, { Meld } from './Tile'
@@ -140,24 +141,24 @@ export function Phone({ pub, me, send, t }) {
 
 // ---- TV ----
 const SPOT = [ // seat 0 bottom, then anticlockwise like a real table
-  { left: 215, top: 535, width: 510 }, { left: 640, top: 245, width: 270 }, { left: 215, top: 75, width: 510 }, { left: 30, top: 245, width: 270 },
+  { left: 245, top: 502, width: 540 }, { left: 655, top: 215, width: 265 }, { left: 245, top: 72, width: 540 }, { left: 105, top: 215, width: 265 },
 ]
 
 function Seat({ u, pid, p, spot, side, t }) {
   const d = u.players[pid], turn = u.turn === pid
   return (
     <div className="absolute flex flex-col gap-1 items-center" style={spot}>
-      <div className="tvpanel flex items-center gap-2 px-3 py-1" style={{ background: turn ? '#ffe9a8' : undefined }}>
+      <div className="tvpanel flex items-center gap-2 px-3 py-1" style={{ boxShadow: turn ? '0 0 0 5px #ffd23f, 0 0 24px #ffd23f' : undefined }}>
         <Avatar a={p?.avatar} size={36} /><b className="text-lg">{p?.name}</b>
-        <b className="text-lg">{t(WINDS[d.wind], WINDS_EN[d.wind])}</b>{u.dealer === pid && <b>{t('庄', 'D')}</b>}
+        <b className="text-lg">{t(WINDS[d.wind], WINDS_EN[d.wind])}</b>{u.dealer === pid && <span className="relative inline-flex items-center justify-center"><Sprite name="mj-dealer" size={34} /><b className="absolute text-base">{t('庄', 'D')}</b></span>}
         <b className="text-lg">🪙{u.scores[pid]}</b>
       </div>
       <div className="flex items-center justify-center flex-wrap">
-        {Array.from({ length: d.count }).map((_, i) => <Tile key={i} back w={side ? 13 : 20} />)}
-        <span className="ml-2 inline-flex flex-wrap justify-center">{d.melds.map((m, i) => <Meld key={i} m={m} w={side ? 18 : 24} />)}{d.flowers.map((f) => <Tile key={f} t={f} w={side ? 16 : 20} />)}</span>
+        {Array.from({ length: d.count }).map((_, i) => <Tile key={i} back w={side ? 15 : 22} />)}
+        <span className="ml-2 inline-flex flex-wrap justify-center">{d.melds.map((m, i) => <Meld key={i} m={m} w={side ? 22 : 30} />)}{d.flowers.map((f) => <Tile key={f} t={f} w={side ? 20 : 26} />)}</span>
       </div>
-      <div className="flex flex-wrap justify-center content-start gap-0.5" style={{ maxWidth: side ? 250 : 500 }}>
-        {d.discards.map((x, i) => <Tile key={i} t={x} w={side ? 21 : 23} hi={u.last?.pid === pid && i === d.discards.length - 1} />)}
+      <div className="flex flex-wrap justify-center content-start gap-0.5" style={{ maxWidth: side ? 260 : 540 }}>
+        {d.discards.map((x, i) => <Tile key={i} t={x} w={side ? 27 : 30} hi={u.last?.pid === pid && i === d.discards.length - 1} />)}
       </div>
     </div>
   )
@@ -186,10 +187,13 @@ export function TV({ v, t, name }) {
   useCalls(u, name)
   return (
     <>
-      <div className="absolute rounded-[40px]" style={{ left: 20, top: 66, width: 900, height: 636, background: '#1f6b57', border: '6px solid #24292e', boxShadow: 'inset 0 0 60px rgba(0,0,0,.35)' }} />
+      <Sprite name="mj-compass" size={300} className="absolute" style={{ left: 365, top: 232, opacity: .18 }} />
+      <Sprite name="mj-tea" size={96} className="absolute" style={{ left: 150, top: 548 }} />
+      <Sprite name="mj-dice" size={86} className="absolute" style={{ left: 150, top: 96 }} />
+      <Sprite name="mj-wall" size={100} className="absolute" style={{ left: 800, top: 92 }} />
       {u.order.map((pid, i) => <Seat key={pid} u={u} pid={pid} p={by[pid]} spot={SPOT[i]} side={i % 2 === 1} t={t} />)}
 
-      <div className="absolute flex flex-col items-center justify-center text-center" style={{ left: 310, top: 265, width: 320, height: 255 }}>
+      <div className="absolute flex flex-col items-center justify-center text-center" style={{ left: 372, top: 262, width: 280, height: 232 }}>
         <div className="cute text-3xl">{t(`${WINDS[u.roundWind]}风圈`, `${WINDS_EN[u.roundWind]} round`)}</div>
         <div className="text-xl">{t(`第 ${u.handNo}/${u.length} 局 · 余 ${u.wallLeft} 张`, `Hand ${u.handNo}/${u.length} · ${u.wallLeft} left`)}</div>
         {u.last && u.phase !== 'handover' && u.phase !== 'over' && <div className="pop mt-2" key={u.events.at(-1)?.seq}><Tile t={u.last.t} w={70} hi /><div className="text-xl font-black">{name(u.last.pid)} {t('打出', 'threw')} {t(zhName(u.last.t), enName(u.last.t))}</div></div>}
@@ -197,7 +201,8 @@ export function TV({ v, t, name }) {
         {u.phase === 'claim' && <div className="cute text-2xl text-amber-300 mt-1">{t('碰？吃？胡？', 'Pung? Chow? Win?')} ⏱ {secs(u.deadline)}</div>}
       </div>
 
-      {(u.phase === 'handover' || u.phase === 'over') && r && <div className="absolute tvpanel pop p-5 text-center" style={{ left: 100, top: 190, width: 740, zIndex: 20 }}>
+      {(u.phase === 'handover' || u.phase === 'over') && r && r.type !== 'draw' && <Sprite name="mj-win" size={560} className="absolute pop" style={{ left: 190, top: 20, zIndex: 19 }} />}
+      {(u.phase === 'handover' || u.phase === 'over') && r && <div className="absolute tvpanel pop p-5 text-center" style={{ left: 150, top: 190, width: 740, zIndex: 20 }}>
         {u.phase === 'over' && <div className="cute text-4xl mb-1" style={{ color: '#a8540a' }}>🏆 {t('总冠军', 'Champion')}：{name([...u.order].sort((a, b) => u.scores[b] - u.scores[a])[0])}</div>}
         {r.type === 'draw' ? <div className="cute text-5xl py-4">{t('流局', 'Drawn hand')}</div> : <>
           <div className="cute text-4xl"><Avatar a={by[r.winner]?.avatar} size={64} /> {name(r.winner)} {r.selfDraw ? t('自摸！', 'self-draw!') : t(`胡！(${name(r.from)} 放炮)`, `wins off ${name(r.from)}`)}</div>
@@ -209,7 +214,7 @@ export function TV({ v, t, name }) {
       </div>}
 
       <TVPanel>
-        <div className="cute text-2xl">🀄 {t(...STYLE[u.style])}</div>
+        <div className="cute text-2xl"><GameIcon id="mahjong" icon="🀄" /> {t(...STYLE[u.style])}</div>
         <div className="text-lg mb-2">{u.style === 'hk' ? t(`${u.minFaan} 番起胡`, `${u.minFaan} faan to win`) : t('8 分起胡', '8 points to win')}</div>
         {[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((p) => <div key={p} className="flex items-center gap-2 text-xl mb-1"><Avatar a={by[p]?.avatar} size={36} /><b className="flex-1 truncate">{by[p]?.name}</b><b>{u.scores[p]}</b></div>)}
         <div className="text-base mt-2">📱 {t('手机上看听牌提示和牌型建议', 'Phones show waits and suggested hands')}</div>

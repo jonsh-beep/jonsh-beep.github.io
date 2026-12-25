@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, Spectator, Who, R, TVPanel } from '../ui'
+import { ART, Sprite, GameIcon } from '../../components/art/Art'
 import { say } from '../../utils/voiceModerator'
 import * as E from './engine'
 import { rankOf, suitOf, rankText, isRed, SUITS, SMALL, options, playable, hasTwins } from './cards'
@@ -56,6 +57,8 @@ const Row = ({ cards, w, overlap = 0.45 }) => <span className="inline-flex justi
 const ROLE = { landlord: ['地主', 'Landlord'], partner: ['地主队友', 'Partner'], farmer: ['农民', 'Farmer'] }
 const roleOf = (u, p) => (!u.landlord ? null : p === u.landlord ? 'landlord' : u.partners.includes(p) ? 'partner' : null)
 const threeName = (s) => `${SUITS[s]}3`
+const HAT = { landlord: 'dz-landlord', partner: 'dz-partner', farmer: 'dz-farmer' }
+const BOOM = { bomb: 'dz-bomb', rocket: 'dz-rocket', plane: 'dz-plane', plane1: 'dz-plane', plane2: 'dz-plane' }
 
 function Result({ u, by, t }) {
   const r = u.result
@@ -80,7 +83,7 @@ export function Phone({ pub, me, send, t }) {
   const combo = sel.length && !twins ? playable(sel, cur, u.rules) : null
   const toggle = (c) => setSel((s) => (s.includes(c) ? s.filter((x) => x !== c) : [...s, c]))
   const hint = () => { const list = options(m.hand, cur, u.rules); if (!list.length) return setSel([]); setSel(list[hintAt % list.length]); setHintAt(hintAt + 1) }
-  const w = m.hand.length > 24 ? 34 : 40
+  const w = m.hand.length > 24 ? 40 : 52
   const need = u.phase === 'call' && m.role === 'landlord' ? (u.team === 'call' ? u.calls : u.teamSize) : 0
   const flip = (x) => setPick((p) => (p.includes(x) ? p.filter((y) => y !== x) : [...p, x].slice(-need)))
   return (
@@ -126,14 +129,16 @@ export function Phone({ pub, me, send, t }) {
         {u.phase === 'handover' && me_ === pub.hostId && <button onClick={() => send({ a: 'next' })} className="btn bg-emerald-500 !py-2 mt-2 w-full">{t('下一局', 'Next hand')}</button>}
       </div>}
 
-      <div className="mt-auto" />
+      <div className="flex-1 flex flex-col items-center justify-center gap-1 min-h-0">
+        {m.role && (u.phase === 'play' || u.phase === 'double') && <><Sprite name={HAT[m.role]} size={120} style={{ maxHeight: '100%' }} /><div className="cute text-xl opacity-90">{t(...ROLE[m.role])}</div></>}
+      </div>
       {u.phase === 'play' && m.mine && <div className="flex gap-2">
         {m.canPass && <button onClick={() => { setSel([]); send({ a: 'pass' }) }} className="btn bg-white/20 !py-3">{t('不出', 'Pass')}</button>}
         <button onClick={hint} className="btn bg-violet-500 !py-3">💡{t('提示', 'Hint')}</button>
         <button disabled={!combo} onClick={() => send({ a: 'play', cards: sel })} className="btn bg-sky-500 flex-1 !py-3">{!sel.length ? t('选牌', 'Pick cards') : twins ? t('同花色不能组合', 'Identical cards') : combo ? t('出牌', 'Play') : cur ? t('压不过', "Can't beat") : t('牌型不对', 'Not valid')}</button>
       </div>}
-      <div className="flex flex-wrap justify-center" style={{ paddingLeft: w * 0.3, rowGap: 8 }}>
-        {m.hand.map((c) => <button key={c} onClick={() => toggle(c)} style={{ marginLeft: -w * 0.3, transform: sel.includes(c) ? 'translateY(-7px)' : 'none' }}><Card c={c} w={w} sel={sel.includes(c)} /></button>)}
+      <div className="flex flex-wrap justify-center" style={{ paddingLeft: w * 0.25, rowGap: 8 }}>
+        {m.hand.map((c) => <button key={c} onClick={() => toggle(c)} style={{ marginLeft: -w * 0.25, transform: sel.includes(c) ? 'translateY(-7px)' : 'none' }}><Card c={c} w={w} sel={sel.includes(c)} /></button>)}
       </div>
       <div className="text-center text-xs opacity-60">{t(`手牌 ${m.hand.length} 张`, `${m.hand.length} cards`)}{sel.length > 0 && <button onClick={() => setSel([])} className="ml-3 underline">{t('取消选择', 'Clear')}</button>}</div>
     </div>
@@ -174,14 +179,18 @@ export function TV({ v, t, name }) {
   const spot = (i) => { const a = Math.PI / 2 + (i * 2 * Math.PI) / n; return { left: 470 + 340 * Math.cos(a) - bw / 2, top: 385 + 248 * Math.sin(a) - 66, width: bw } }
   return (
     <>
-      <div className="absolute" style={{ left: 30, top: 70, width: 880, height: 634, borderRadius: '50%', background: '#1f6b57', border: '6px solid #24292e', boxShadow: 'inset 0 0 70px rgba(0,0,0,.35)' }} />
+      <div className="absolute inset-0 overflow-hidden">
+        <img src={ART('doudizhu-bg.jpg')} alt="" className="absolute" style={{ left: -40, top: -22, width: 1360, height: 765, maxWidth: 'none', filter: 'blur(18px) brightness(.85)' }} />
+        {/* the painted table sits left of the scoreboard */}
+        <img src={ART('doudizhu-bg.jpg')} alt="" className="absolute" style={{ left: -170, top: 0, width: 1280, height: 720, maxWidth: 'none', maskImage: 'linear-gradient(90deg, #000 86%, transparent)' }} />
+      </div>
       {u.order.map((p, i) => {
         const role = roleOf(u, p), turn = u.turn === p, last = u.last[p]
         return (
           <div key={p} className="absolute flex flex-col items-center gap-1" style={spot(i)}>
-            <div className="tvpanel px-2 py-1 flex items-center gap-2 w-full" style={{ background: turn ? '#ffe9a8' : undefined }}>
-              <Avatar a={by[p]?.avatar} size={40} />
-              <div className="min-w-0 flex-1 leading-tight"><div className="font-black text-lg truncate">{by[p]?.name}</div><div className="font-bold text-sm">{role ? `${role === 'landlord' ? '👑' : '🤝'} ${t(...ROLE[role])}` : u.landlord ? (done ? t('农民', 'Farmer') : ' ') : u.bid.said[p] !== undefined ? (u.bid.said[p] ? `${u.bid.said[p]}${t('分', ' pt')}` : t('不叫', 'pass')) : ' '}{u.doubles[p] && ' ×2'}{p === u.landlord && u.redouble && ' ×2'}</div></div>
+            <div className="tvpanel px-2 py-1 flex items-center gap-2 w-full" style={{ boxShadow: turn ? '0 0 0 5px #ffd23f, 0 0 24px #ffd23f' : undefined }}>
+              <span className="relative inline-flex"><Avatar a={by[p]?.avatar} size={40} />{role && <Sprite name={HAT[role]} size={34} className="absolute pop" style={{ left: 3, top: -20 }} />}</span>
+              <div className="min-w-0 flex-1 leading-tight"><div className="font-black text-lg truncate">{by[p]?.name}</div><div className="font-bold text-sm">{role ? t(...ROLE[role]) : u.landlord ? (done ? t('农民', 'Farmer') : ' ') : u.bid.said[p] !== undefined ? (u.bid.said[p] ? `${u.bid.said[p]}${t('分', ' pt')}` : t('不叫', 'pass')) : ' '}{u.doubles[p] && ' ×2'}{p === u.landlord && u.redouble && ' ×2'}</div></div>
               <div className="text-center"><div className="cute text-2xl leading-none">{u.counts[p]}</div><div className="text-xs">{t('张', 'cards')}</div></div>
             </div>
             <div style={{ minHeight: 48 }}>
@@ -195,6 +204,9 @@ export function TV({ v, t, name }) {
 
       <div className="absolute flex flex-col items-center justify-center text-center gap-1" style={{ left: 280, top: 262, width: 380, height: 246 }}>
         <div className="text-xl font-black">{t(`第 ${u.round}/${u.rounds} 局`, `Hand ${u.round}/${u.rounds}`)} · {u.bid.best || 0}{t('分', ' pt')} {u.bombs > 0 && `· 💣×${u.bombs}`}</div>
+        {!u.bottom && u.phase === 'bid' && <div className="flex gap-1">{[0, 1, 2].map((i) => <Sprite key={i} name="dz-back" w={44} h={62} />)}</div>}
+        {u.table && u.phase === 'play' && BOOM[u.table.combo.type] && <Sprite key={u.table.cards.join()} name={BOOM[u.table.combo.type]} size={150} className="pop" style={{ marginBottom: -40 }} />}
+        {done && r?.spring && <Sprite name="dz-blossom" size={130} className="pop" style={{ marginBottom: -24 }} />}
         {u.bottom && <div className="flex items-center gap-2"><span className="text-base">{t('底牌', 'Bottom')}</span><Row cards={u.bottom} w={26} overlap={0.35} /></div>}
         {u.called.length > 0 && <div className="cute text-2xl text-amber-300">{t('叫', 'Called')} {u.called.map(threeName).join(' ')}</div>}
         {u.phase === 'bid' && <div className="cute text-4xl">{t('叫地主', 'Bidding')}</div>}
@@ -209,7 +221,7 @@ export function TV({ v, t, name }) {
       </div>
 
       <TVPanel>
-        <div className="cute text-2xl">👑 {t('斗地主', 'Dou Dizhu')}</div>
+        <div className="cute text-2xl"><GameIcon id="doudizhu" icon="👑" /> {t('斗地主', 'Dou Dizhu')}</div>
         <div className="text-base mb-2">{t(`${u.rules.decks} 副牌`, `${u.rules.decks} deck(s)`)}{u.rules.twin ? ` · ${t('同花色不能组合', 'no identical cards')}` : ''}</div>
         {[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((p) => <div key={p} className="flex items-center gap-2 text-xl mb-1"><Avatar a={by[p]?.avatar} size={34} /><b className="flex-1 truncate">{by[p]?.name}</b><b>{u.scores[p]}</b></div>)}
       </TVPanel>

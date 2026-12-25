@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, Spectator, Who, R, TVPanel, Scores } from '../ui'
+import { Sprite } from '../../components/art/Art'
 import { say } from '../../utils/voiceModerator'
 import * as E from './engine'
 
@@ -51,12 +52,16 @@ export function Phone({ pub, me, send, t }) {
       {u.phase === 'play' && (m.mine ? <div className="cute text-2xl text-center text-amber-300 pop">{t('轮到你猜！', 'Your guess!')}</div> : <div className="text-center opacity-80">{t('等待', 'Waiting for')} <Who p={by[u.turn]} />…</div>)}
       {bomb && u.phase === 'play' && <div className="rounded-2xl bg-white/10 p-3 text-center cute text-3xl">{u.lo + 1} ~ {u.hi - 1}</div>}
       {(u.phase === 'reveal' || u.phase === 'over') && u.result && <div className="rounded-2xl bg-amber-400/20 border-4 border-amber-400 p-3 text-center pop">
-        <div className="cute text-4xl">{bomb ? '💥' : '🔓'} {u.result.secret}</div>
+        <Sprite name={bomb ? 'gn-boom' : u.result.pid ? 'gn-chest-open' : 'gn-chest'} size={120} />
+        <div className="cute text-4xl">{u.result.secret}</div>
         <div className="cute text-xl">{u.result.pid ? <><Who p={by[u.result.pid]} /> {bomb ? t('踩雷了！', 'hit the bomb!') : t('破译成功！', 'cracked it!')}</> : t('没人猜中', 'Nobody got it')}</div>
         {u.phase === 'reveal' && me.pid === pub.hostId && <button onClick={() => send({ a: 'next' })} className="btn bg-emerald-500 !py-2 mt-2 w-full">{t('下一回合', 'Next round')}</button>}
       </div>}
       {!bomb && u.history.length > 0 && <div className="rounded-2xl bg-white/10 p-2 text-sm max-h-40 overflow-auto">{[...u.history].reverse().map((h) => <div key={h.seq} className="flex items-center gap-2"><Avatar a={by[h.pid]?.avatar} size={22} /><b className="tracking-widest flex-1">{h.g ?? t('超时', 'timed out')}</b>{h.g && <b>{h.a}A {h.b}B</b>}</div>)}</div>}
-      {u.phase === 'play' && m.mine && <div className="mt-auto flex flex-col gap-2">
+      {u.phase === 'play' && <div className="flex-1 min-h-0 flex items-center justify-center">
+        <Sprite name={!m.mine ? 'gn-fox' : bomb ? 'gn-bomb' : 'gn-lock'} size={150} style={{ maxHeight: '100%' }} />
+      </div>}
+      {u.phase === 'play' && m.mine && <div className="flex flex-col gap-2">
         <div className="rounded-2xl bg-white/10 py-2 text-center cute text-4xl tracking-widest min-h-14">{v || '·'}</div>
         <div className="grid grid-cols-3 gap-2">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => <button key={d} disabled={!bomb && v.includes(d)} onClick={() => press(d)} className="btn bg-white/20 !py-3 !text-2xl">{d}</button>)}
@@ -83,16 +88,19 @@ export function TV({ v, t, name }) {
   useEffect(() => { if (r) say(r.pid ? `${name(r.pid)}，${bomb ? '爆炸啦！' : '破译成功！'}` : '没有人猜中', r.pid ? `${name(r.pid)} ${bomb ? 'hit the bomb!' : 'cracked the code!'}` : 'Nobody got it', { priority: 1 }) }, [!!r]) // eslint-disable-line
   return (
     <>
-      <div className="absolute flex flex-col items-center text-center gap-3" style={{ left: 30, top: 90, width: 880, height: 610 }}>
+      <Sprite name="gn-fox" size={190} className="absolute" style={{ left: 250, top: 510 }} />
+      <Sprite name={r && u.phase !== 'play' ? (bomb ? 'gn-boom' : r.pid ? 'gn-unlock' : 'gn-lock') : bomb ? 'gn-bomb' : 'gn-lock'} size={r && u.phase !== 'play' ? 230 : 180} className="absolute pop" style={{ left: 100, top: 300 }} />
+      <Sprite name={!bomb && r?.pid && u.phase !== 'play' ? 'gn-chest-open' : 'gn-chest'} size={170} className="absolute" style={{ left: 750, top: 540 }} />
+      <div className="absolute flex flex-col items-center text-center gap-3" style={{ left: 390, top: 110, width: 530, height: 590 }}>
         <div className="cute text-3xl">{t(`第 ${u.round}/${u.rounds} 回合`, `Round ${u.round}/${u.rounds}`)} · {bomb ? t('数字炸弹', 'Number bomb') : t(`破译 ${u.digits} 位密码`, `Crack the ${u.digits}-digit code`)}</div>
-        {u.phase === 'play' && <div className="cute text-4xl text-amber-300"><Avatar a={by[u.turn]?.avatar} size={60} /> {t(`${name(u.turn)} 来猜`, `${name(u.turn)} is guessing`)} ⏱ {secs(u.deadline)}</div>}
-        {r && u.phase !== 'play' ? <div className="tvpanel pop px-14 py-6">
-          <div className="cute" style={{ fontSize: 130, lineHeight: 1.1, color: '#c4303c' }}>{bomb ? '💥' : '🔓'} {r.secret}</div>
-          <div className="cute text-4xl">{r.pid ? <><Avatar a={by[r.pid]?.avatar} size={56} /> {name(r.pid)} {bomb ? t('踩雷！其他人 +1', 'hit it! Others +1') : t('破译成功 +3', 'cracked it +3')}</> : t('没人猜中', 'Nobody got it')}</div>
+        {u.phase === 'play' && <div className="cute text-3xl text-amber-300"><Avatar a={by[u.turn]?.avatar} size={60} /> {t(`${name(u.turn)} 来猜`, `${name(u.turn)} is guessing`)} ⏱ {secs(u.deadline)}</div>}
+        {r && u.phase !== 'play' ? <div className="tvpanel pop px-10 py-6">
+          <div className="cute" style={{ fontSize: 130, lineHeight: 1.1, color: '#c4303c' }}>{r.secret}</div>
+          <div className="cute text-3xl">{r.pid ? <><Avatar a={by[r.pid]?.avatar} size={56} /> {name(r.pid)} {bomb ? t('踩雷！其他人 +1', 'hit it! Others +1') : t('破译成功 +3', 'cracked it +3')}</> : t('没人猜中', 'Nobody got it')}</div>
         </div> : bomb ? <>
-          <div className="tvpanel px-16 py-6 mt-4"><div className="cute" style={{ fontSize: 150, lineHeight: 1.1 }}>{u.lo + 1} ~ {u.hi - 1}</div></div>
+          <div className="tvpanel px-10 py-6 mt-4"><div className="cute whitespace-nowrap" style={{ fontSize: u.max > 100 ? 92 : 130, lineHeight: 1.1 }}>{u.lo + 1} ~ {u.hi - 1}</div></div>
           <div className="flex flex-wrap justify-center gap-3 mt-2">{u.history.slice(-8).map((h) => <div key={h.seq} className="tvpanel flex items-center gap-2 px-3 py-1"><Avatar a={by[h.pid]?.avatar} size={40} /><b className="text-3xl">{h.g}</b></div>)}</div>
-        </> : <div className="tvpanel px-6 py-3 w-[640px]">
+        </> : <div className="tvpanel px-6 py-3 w-[500px]">
           {u.history.length === 0 && <div className="text-3xl py-10">{t('手机上输入数字开始猜', 'Type a guess on your phone')}</div>}
           {u.history.slice(-9).map((h) => <div key={h.seq} className="flex items-center gap-4 text-3xl py-0.5"><Avatar a={by[h.pid]?.avatar} size={40} /><b className="flex-1 text-left tracking-[0.3em]">{h.g ?? t('超时', 'timed out')}</b>{h.g && <b><span style={{ color: '#1f7a4d' }}>{h.a}A</span> <span style={{ color: '#a8540a' }}>{h.b}B</span></b>}</div>)}
         </div>}

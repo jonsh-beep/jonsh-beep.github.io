@@ -17,6 +17,7 @@ import Subtitle from '../components/ui/Subtitle'
 import { setBgm, stopBgm, unlockBgm, installDuck, bgmFor } from '../utils/bgmManager'
 import MapStage from '../mini/MapStage.jsx'
 import SoundPill from '../components/ui/SoundPill'
+import { GameIcon } from '../components/art/Art'
 
 export default function TV() {
   const host = useMemo(() => { const h = new Host(); if (import.meta.env.DEV) window.__host = h; return h }, [])
@@ -123,7 +124,7 @@ export default function TV() {
 
   const header = (
     <div className="absolute top-3 left-4 right-4 flex justify-between items-center z-10">
-      <div className="font-black text-xl">{(allGames().find((x) => x.id === v.game) || allGames()[0]).icon} <span className="cute text-amber-300 text-3xl">小银</span> <span className="cute">{(() => { const g = allGames().find((x) => x.id === v.game) || allGames()[0]; return t(g.zh, g.en) })()}</span> <span className="opacity-60 text-base ml-2">{v.room}{v.game === 'poker' && <> · {t('盲注', 'Blinds')} {v.sb}/{v.bb}</>}</span></div>
+      <div className="font-black text-xl"><GameIcon id={v.game} icon={(allGames().find((x) => x.id === v.game) || allGames()[0]).icon} size={1.8} /> <span className="cute text-amber-300 text-3xl">小银</span> <span className="cute">{(() => { const g = allGames().find((x) => x.id === v.game) || allGames()[0]; return t(g.zh, g.en) })()}</span> <span className="opacity-60 text-base ml-2">{v.room}{v.game === 'poker' && <> · {t('盲注', 'Blinds')} {v.sb}/{v.bb}</>}</span></div>
       <div className="flex gap-2 items-center">
         {v.status !== 'ready' && <span className="text-amber-300 text-sm">{t('连接中…', 'Connecting…')} {v.status.startsWith('error') && v.status}</span>}
         <button onClick={() => host.resetRoom()} className="px-3 py-1 rounded-full bg-white/10 text-sm">{t('重置', 'Reset')}</button>
@@ -145,7 +146,7 @@ export default function TV() {
 }
 
 // painted TV backdrops (public/assets) per game
-export const GAME_BG = { chaos: 'chaos-bridge.jpg', incan: 'incan-temple.jpg', cashguns: 'cashguns-hideout.jpg', trivia: 'bluff-library.jpg', justone: 'justone-teahouse.jpg', likely: 'festival-stage.jpg', quiplash: 'festival-stage.jpg', wits: 'wits-market.jpg', idiom: 'idiom-scroll.jpg', telephone: 'idiom-scroll.jpg', werewolf: (u) => (u.phase === 'night' ? 'werewolf-night.jpg' : 'werewolf-day.jpg'), avalon: 'avalon-board.jpg', camel: 'camel-track.jpg', auction: 'auction-hall.jpg', take5: 'take5-board.jpg', codenames: 'codenames-table.jpg', wavelength: 'wavelength-stage.jpg' }
+export const GAME_BG = { kitten: 'kitten-bg.jpg', mahjong: 'mahjong-bg.jpg', guessnum: 'guessnum-bg.jpg', chaos: 'chaos-bridge.jpg', incan: 'incan-temple.jpg', cashguns: 'cashguns-hideout.jpg', trivia: 'bluff-library.jpg', justone: 'justone-teahouse.jpg', likely: 'festival-stage.jpg', quiplash: 'festival-stage.jpg', wits: 'wits-market.jpg', idiom: 'idiom-scroll.jpg', telephone: 'idiom-scroll.jpg', werewolf: (u) => (u.phase === 'night' ? 'werewolf-night.jpg' : 'werewolf-day.jpg'), avalon: 'avalon-board.jpg', camel: 'camel-track.jpg', auction: 'auction-hall.jpg', take5: 'take5-board.jpg', codenames: 'codenames-table.jpg', wavelength: 'wavelength-stage.jpg' }
 export function gameBg(g, u) { const b = GAME_BG[g]; return typeof b === 'function' ? b(u) : b }
 
 // ---- fixed 1280x720 stage, scaled to fit any TV so nothing ever overlaps ----
