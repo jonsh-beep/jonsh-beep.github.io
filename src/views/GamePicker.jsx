@@ -1,5 +1,6 @@
 // The phone's game list. Anyone can open a game to read its rules and say "I want to play"; only the host picks.
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { GameRules } from '../components'
 import { Avatar } from '../components/art/Avatars'
 import { MINI, allGames } from '../mini/registry'
@@ -20,19 +21,21 @@ export function wishes(votes = {}, players = []) {
 export function GameSheet({ game, onClose, children }) {
   const { t } = useT()
   const [lo, hi] = rangeOf(game.id) || []
-  return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-end justify-center" onClick={onClose}>
-      <div className="neon-card w-full max-w-md max-h-[90%] flex flex-col !rounded-b-none text-[#fdf6e3]" style={{ background: '#1d3f3b' }} onClick={(e) => e.stopPropagation()}>
+  const sheet = (
+    <div className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }} onClick={onClose}>
+      <div className="neon-card w-full max-w-md max-h-full flex flex-col text-[#fdf6e3]" style={{ background: '#1d3f3b' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 p-4 pb-2">
           <span className="text-3xl">{game.icon}</span>
           <div className="flex-1 min-w-0"><div className="cute text-2xl truncate">{t(game.zh, game.en)}</div>{lo && <div className="text-sm opacity-70">{t(`${lo}–${hi} 人`, `${lo}–${hi} players`)}</div>}</div>
           <button onClick={onClose} aria-label="close" className="w-9 h-9 rounded-full bg-white/15 font-black">✕</button>
         </div>
         <div className="flex-1 overflow-auto px-4 pb-2 min-h-0"><GameRules game={game.id} /></div>
-        {children && <div className="p-4 pt-2 flex flex-col gap-2">{children}</div>}
+        {children ? <div className="p-4 pt-2 flex flex-col gap-2">{children}</div> : <div className="h-3 shrink-0" />}
       </div>
     </div>
   )
+  // drawn on the page itself, so no button or bar of the screen underneath can sit on top of it
+  return typeof document === 'undefined' ? sheet : createPortal(sheet, document.body)
 }
 
 export default function GamePicker({ pub, me, send }) {
