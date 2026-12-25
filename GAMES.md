@@ -59,6 +59,10 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 49 | 妖灵茶点 Spirit Dim Sum | 2–5 | Pick a dish and pass the rest along | Painted art | — | Done |
 | 50 | 妖灵密信 Spirit Letter | 2–6 | Play one of two cards to knock rivals out | Painted art | — | Done |
 | 51 | 灵石商行 Spirit Gem Guild | 2–4 | Collect gems, buy treasures, win elders | Painted art | — | Done |
+| 52 | 灵矿寻宝 Spirit Mine | 3–10 | Dig tunnels to the gems; hidden saboteurs | Painted art | — | Done |
+| 53 | 御剑航线 Sword Routes | 2–5 | Collect cards and open flying-sword routes | Painted art | — | Done |
+| 54 | 城门查税 City Gate Inspection | 3–5 | Bluff your cargo past the guard | Painted art | — | Done |
+| 55 | 青瓷花砖 Porcelain Tiles | 2–4 | Draft tiles and fill your wall | Painted art | — | Done |
 
 **Highest-impact art first (suggested order):** Werewolf (day/night), Coup/Avalon (character cards), Take 5 (cards), Codenames (tiles), Territory (region map), Camel Race (track), Wavelength (dial), Poker (table), Auction (items).
 

@@ -37,16 +37,9 @@ export function Rules({ big }) {
 
 // ---- art ----
 const INK = '#3a2321'
-const sh = { stroke: INK, strokeWidth: 2.2, strokeLinejoin: 'round', strokeLinecap: 'round' }
-const ART = {
-  relay: <><path d="M20 2 V8" {...sh} /><ellipse cx="20" cy="20" rx="14" ry="12" fill="#e8665a" {...sh} /><path d="M20 8 Q11 20 20 32 Q29 20 20 8" fill="none" {...sh} /><path d="M14 8 H26 M14 32 H26 M20 32 V39" {...sh} strokeWidth="3" /></>,
-  puppet: <><path d="M4 4 H36 V36 H4Z" fill="#c9b6ee" {...sh} /><circle cx="20" cy="16" r="6" fill="#fff6e4" {...sh} /><path d="M20 22 V30 M12 24 L28 24 M20 30 l-5 6 M20 30 l5 6 M12 24 V4 M28 24 V4" fill="none" {...sh} /></>,
-}
-// painted window of each card (mk-*); the two purple shops without a painting keep a drawing
-const PIC = { candy: 'wheat', bun: 'bakery', tea: 'cafe', lotus: 'forest', sugar: 'cheese', jade: 'mine', hotpot: 'restaurant', bazaar: 'market', station: 'bridge', arch: 'gate', stage: 'teahouse', tower: 'tower' }
-export const Art = ({ k, size = 40 }) => PIC[k]
-  ? <Sprite name={`mk-${PIC[k]}`} w={Math.round(size * 1.6)} h={size} style={{ display: 'inline-block', flexShrink: 0, borderRadius: size / 8 }} />
-  : <svg viewBox="0 0 40 40" width={size} height={size} style={{ display: 'inline-block', flexShrink: 0 }} aria-hidden="true">{ART[k]}</svg>
+// painted picture of each card (mk-*)
+const PIC = { candy: 'wheat', bun: 'bakery', tea: 'cafe', lotus: 'forest', sugar: 'cheese', jade: 'mine', hotpot: 'restaurant', bazaar: 'market', relay: 'relay', puppet: 'puppet', station: 'bridge', arch: 'gate', stage: 'teahouse', tower: 'tower' }
+export const Art = ({ k, size = 40 }) => <Sprite name={`mk-${PIC[k]}`} w={Math.round(size * 1.6)} h={size} style={{ display: 'inline-block', flexShrink: 0, borderRadius: size / 8 }} />
 
 const PIPS = { 1: [[20, 20]], 2: [[11, 11], [29, 29]], 3: [[11, 11], [20, 20], [29, 29]], 4: [[11, 11], [29, 11], [11, 29], [29, 29]], 5: [[11, 11], [29, 11], [20, 20], [11, 29], [29, 29]], 6: [[11, 10], [29, 10], [11, 20], [29, 20], [11, 30], [29, 30]] }
 const Die = ({ n, size = 56 }) => <svg viewBox="0 0 40 40" width={size} height={size}><rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#fffdf5" stroke={INK} strokeWidth="2.6" />{PIPS[n].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={n === 1 ? 5.5 : 3.6} fill={n === 1 || n === 4 ? '#c8473a' : INK} />)}</svg>
