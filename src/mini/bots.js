@@ -3,6 +3,10 @@ import * as M from './monopoly/engine'
 import { turnPid as camelTurn } from './camel/index.jsx'
 
 import { botMove as doudizhu } from './doudizhu/engine'
+import { botMove as guessnum } from './guessnum/engine'
+import { botMove as stack } from './stack/engine'
+import { botMove as battleship } from './battleship/engine'
+import { botMove as ducks } from './ducks/engine'
 import * as MJ from './mahjong/engine'
 import { bestDiscard, availFrom, shantenAll } from './mahjong/hints'
 import { countsOf } from './mahjong/tiles'
@@ -121,5 +125,9 @@ const mahjong = (st, pid) => {
 }
 
 export const BOTS = {
+  guessnum,
+  stack,
+  battleship,
+  ducks,
   doudizhu,
   mahjong, werewolf, monopoly, auction, take5, camel, ...A_OK, ...B_OK, ...BOTS_C, ...BOTS_D, chaos: chaosHuman, ...BOTS_E }

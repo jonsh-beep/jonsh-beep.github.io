@@ -11,8 +11,8 @@ export const PORTALS = [
   { id: 'cards', x: 0.60 * W, y: 0.275 * H, icon: '🃏', zh: '扑克牌桌', en: 'Card Table', games: ['poker', 'doudizhu', 'mahjong', 'take5'], color: '#f4a261' },
   { id: 'tavern', x: 0.7475 * W, y: 0.44 * H, icon: '🍻', zh: '骗子酒馆', en: "Liar's Tavern", games: ['liars', 'coup', 'cashguns'], color: '#f2d45c' },
   { id: 'deduce', x: 0.2425 * W, y: 0.667 * H, icon: '🕵️', zh: '推理推演', en: 'Deduction', games: ['undercover', 'werewolf', 'avalon', 'codenames', 'fakeartist'], color: '#6f8cff' },
-  { id: 'party', x: 0.7575 * W, y: 0.671 * H, icon: '🎉', zh: '派对游戏', en: 'Party', games: ['quiplash', 'trivia', 'likely', 'justone', 'idiom', 'telephone', 'wavelength', 'quicktap', 'wits'], color: '#56d6d0' },
-  { id: 'action', x: 0.3825 * W, y: 0.84 * H, icon: '💣', zh: '行动·炸弹', en: 'Action / Bomb', games: ['bomb', 'chaos', 'thief', 'mirror', 'camel', 'territory'], color: '#f08a3a' },
+  { id: 'party', x: 0.7575 * W, y: 0.671 * H, icon: '🎉', zh: '派对游戏', en: 'Party', games: ['quiplash', 'trivia', 'likely', 'justone', 'idiom', 'telephone', 'wavelength', 'quicktap', 'wits', 'guessnum', 'ducks'], color: '#56d6d0' },
+  { id: 'action', x: 0.3825 * W, y: 0.84 * H, icon: '💣', zh: '行动·炸弹', en: 'Action / Bomb', games: ['bomb', 'chaos', 'thief', 'mirror', 'camel', 'territory', 'stack', 'battleship'], color: '#f08a3a' },
   { id: 'all', x: 0.6325 * W, y: 0.84 * H, icon: '🎲', zh: '全部游戏', en: 'All Games', games: [], color: '#b27cf0' },
 ]
 export const PORTAL_R = 54

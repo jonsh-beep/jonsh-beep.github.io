@@ -185,3 +185,5 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
    Cream panels and light chips keep crisp ink text. */
 .tv-stage { text-shadow: 0 2px 0 #1d2226, 0 0 4px #1d2226, 0 0 10px rgba(0,0,0,.65); }
 .tv-stage :is(.tvpanel, .bg-white\/10, .bg-white\/15, .bg-white\/20, [style*="rgba(255,255,255,.16)"], [class*="bg-white"], [class*="bg-amber-3"], [class*="bg-amber-4"], .no-outline, svg, button, input, select) { text-shadow: none; }
+
+@keyframes fadeout { to { opacity: 0; transform: translateY(-24px) } }

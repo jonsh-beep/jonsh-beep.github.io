@@ -40,6 +40,10 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 30 | 灵镜迷阵 Spirit Mirror Lab | 2–4 | Co-op mirror, plate and rune puzzle (4 levels) | SVG grid | ★★ | Stone lab floor, mirror / crystal / rune sprites |
 | 31 | 麻将 Mahjong | 4 | Hong Kong or Chinese Official (国标) rules, phone suggestions | SVG tiles | ★★ | Tea-house table backdrop |
 | 32 | 斗地主 Dou Dizhu | 3–8 | Landlord vs farmers; 4+ players find a secret partner; 1 or 2 decks | Card faces (CSS) | ★★ | Card-table backdrop |
+| 33 | 猜号码 Guess the Number | 2–12 | Number bomb or 1A2B code breaking | Big numbers | ★ | - |
+| 34 | 叠房子 House Stack | 2–12 | Drop floors, tallest house wins | CSS towers | ★ | Sky backdrop, building floors |
+| 35 | 海战棋 Battleship | 2–8 | Hide a fleet, shell the others | CSS grids | ★★ | Sea backdrop, ship sprites |
+| 36 | 抓鸭子 Duck Catch | 2–12 | Steer a net over a pond | Emoji ducks | ★★ | Pond backdrop, duck sprites |
 
 **Highest-impact art first (suggested order):** Werewolf (day/night), Coup/Avalon (character cards), Take 5 (cards), Codenames (tiles), Territory (region map), Camel Race (track), Wavelength (dial), Poker (table), Auction (items).
 
