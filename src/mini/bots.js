@@ -2,6 +2,12 @@
 import * as M from './monopoly/engine'
 import { turnPid as camelTurn } from './camel/index.jsx'
 
+import { botMove as doudizhu } from './doudizhu/engine'
+import * as MJ from './mahjong/engine'
+import { bestDiscard, availFrom, shantenAll } from './mahjong/hints'
+import { countsOf } from './mahjong/tiles'
+import { stdShanten } from './mahjong/shanten'
+import { removeOne } from './mahjong/scoring'
 import * as T from '../territory/engine'
 import { zonePoints } from '../territory/map'
 
@@ -88,4 +94,32 @@ const chaosHuman = (st, pid) => {
 }
 const { telephone: _t, fakeartist: _f, ...A_OK } = BOTS_A // drawing games stay human-only
 const { justone: _j, ...B_OK } = BOTS_B                  // Just One needs real word sense
-export const BOTS = { werewolf, monopoly, auction, take5, camel, ...A_OK, ...B_OK, ...BOTS_C, ...BOTS_D, chaos: chaosHuman, ...BOTS_E }
+const mahjong = (st, pid) => {
+  if (!st.order.includes(pid)) return null
+  const m = MJ.priv(st, pid)
+  const need = 4 - m.melds.length
+  if (m.mine) {
+    if (m.hu?.ok) return { a: 'hu' }
+    const k = m.kongs.find((x) => x >= 27)
+    if (k !== undefined) return { a: 'kong', t: k }
+    const avail = availFrom(m.hand, m.melds, MJ.pub(st).players)
+    return { a: 'discard', t: bestDiscard({ hand: m.hand, melds: m.melds, avail, style: st.style, seatWind: m.seatWind, roundWind: st.roundWind, flowers: m.flowers, minFaan: st.minFaan }).t }
+  }
+  if (!m.claim) return null
+  if (m.claim.hu) return { a: 'claim', do: 'hu' }
+  const x = m.claim.t, now = shantenAll(m.hand, m.melds.length, st.style)
+  if (m.claim.pung) {
+    const after = removeOne(removeOne(m.hand, x), x)
+    const valuable = x >= 31 || x === 27 + m.seatWind || x === 27 + st.roundWind
+    if (valuable || (st.style === 'hk' && stdShanten(countsOf(after), need - 1) < now)) return { a: 'claim', do: 'pung' }
+  }
+  if (m.claim.chow && st.style === 'hk' && st.minFaan <= 1) for (const c of m.claim.chow) {
+    const after = [c, c + 1, c + 2].filter((y) => y !== x).reduce(removeOne, m.hand)
+    if (stdShanten(countsOf(after), need - 1) < now) return { a: 'claim', do: 'chow', x: c }
+  }
+  return { a: 'claim', do: 'pass' }
+}
+
+export const BOTS = {
+  doudizhu,
+  mahjong, werewolf, monopoly, auction, take5, camel, ...A_OK, ...B_OK, ...BOTS_C, ...BOTS_D, chaos: chaosHuman, ...BOTS_E }

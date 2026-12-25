@@ -1,22 +1,13 @@
+import GamePicker from './GamePicker'
+import { Who } from '../mini/ui'
 import { useEffect, useState } from 'react'
 import { Avatar } from '../components/art/Avatars'
 import { LangToggle, RulesOverlay, MeChip } from '../components'
 import { useT } from '../i18n'
-import { allGames } from '../mini/registry'
 
 export const ROLE = { civ: ['平民', 'Civilian', '🙂'], spy: ['卧底', 'Undercover', '🕵️'], white: ['白板', 'Mr. White', '⬜'] }
 
-export function GamePicker({ pub, me, send }) {
-  const { t } = useT()
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      {allGames().map((g) => (
-        <button key={g.id} disabled={!me.isHost || pub.stage !== 'lobby'} onClick={() => send({ type: 'hostGame', game: g.id })}
-          className={`rounded-2xl py-2 px-1 text-sm font-black border-4 leading-tight ${pub.game === g.id ? 'bg-amber-400 text-[#35165f] border-white' : 'bg-white/10 border-transparent opacity-70'}`}><div className="text-2xl">{g.icon}</div>{t(g.zh, g.en)}</button>
-      ))}
-    </div>
-  )
-}
+export { GamePicker }
 
 export function UCLobby({ pub, me, send }) {
   const { t } = useT()
@@ -34,7 +25,7 @@ export function UCLobby({ pub, me, send }) {
         <div className="opacity-80 mt-1">{t('已加入', 'Joined')} {pub.players.length} {t('人（至少 3 人）', 'players (min 3)')}</div>
         <div className="opacity-70 text-sm mt-1">{t('卧底', 'Undercover')} {s.spies}{s.white ? ' + ' + t('白板', 'Mr. White') : ''}</div>
       </div>
-      <div className="text-sm opacity-80">{pub.players.map((p) => p.avatar + p.name).join('  ')}</div>
+      <div className="text-sm opacity-80">{pub.players.map((p) => <span key={p.id} className="mr-2"><Who p={p} /></span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
           <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>
@@ -78,7 +69,7 @@ export function UCGame({ pub, me, send }) {
   useEffect(() => { if (!u?.voted.includes(me.pid)) setMyVote(null) }, [u?.voted.length, u?.phase, u?.round])
   if (!u || !mine) return <div className="flex-1 flex items-center justify-center opacity-70 p-6 text-center">{t('这局你是围观群众，等下一局～', 'You are spectating this game.')}</div>
   const byId = Object.fromEntries(pub.players.map((p) => [p.id, p]))
-  const nm = (id) => (byId[id] ? byId[id].avatar + ' ' + byId[id].name : '?')
+  const nm = (id) => (id && byId[id] ? <Who p={byId[id]} /> : '')
   const alivePlayers = u.players.filter((p) => p.alive)
   const myTurn = u.speaker === me.pid
   const left = u.speakDeadline ? Math.max(0, Math.ceil((u.speakDeadline - Date.now()) / 1000)) : 0

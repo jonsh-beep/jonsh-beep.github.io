@@ -1,3 +1,4 @@
+import { Who } from '../mini/ui'
 import { useEffect, useState } from 'react'
 import { Avatar } from '../components/art/Avatars'
 import MapView from '../territory/MapView'
@@ -21,7 +22,7 @@ export function TRLobby({ pub, me, send }) {
         <div className="opacity-80 mt-1">{t('已加入', 'Joined')} {pub.players.length} {t('人（2–8 人）', 'players (2–8)')}</div>
         <div className="opacity-70 text-sm mt-1">{pub.trSettings.rounds} {t('轮', 'rounds')}</div>
       </div>
-      <div className="text-sm opacity-80">{pub.players.map((p) => p.avatar + p.name).join('  ')}</div>
+      <div className="text-sm opacity-80">{pub.players.map((p) => <span key={p.id} className="mr-2"><Who p={p} /></span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
           <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>
@@ -55,7 +56,7 @@ export function TRGame({ pub, me, send }) {
   useEffect(() => { setBids({}); setTrap(null); setSel(null) }, [u?.round, u?.phase === 'plan'])
   if (!u || !m) return <div className="flex-1 flex items-center justify-center opacity-70 p-6 text-center">{t('这局你是围观群众～', 'You are spectating this game.')}</div>
   const byId = Object.fromEntries(pub.players.map((p) => [p.id, p]))
-  const nm = (id) => (id ? (byId[id]?.avatar || '') + ' ' + (byId[id]?.name || '?') : t('无主', 'Neutral'))
+  const nm = (id) => (id && byId[id] ? <Who p={byId[id]} /> : '')
   const colorOf = (id) => COLORS[u.order.indexOf(id) % COLORS.length]
   const legal = new Set(m.legal)
   const planning = u.phase === 'plan' && !m.locked

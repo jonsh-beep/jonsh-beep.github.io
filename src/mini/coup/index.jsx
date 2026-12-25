@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
-import { CardImg, secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
+import { CardImg, secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R, Who } from '../ui'
 
 export const id = 'coup', icon = '🗡️', zh = '政变', en = 'Coup', min = 3, max = 8
 export { defaults } from './engine'
@@ -28,7 +28,7 @@ export function Phone({ pub, me, send, t }) {
   const [k0, setK0] = useState(u?.phase + u?.turn + (u?.log.length))
   if (k0 !== u?.phase + u?.turn + (u?.log.length)) { setK0(u?.phase + u?.turn + (u?.log.length)); setAct(null); setKeep([]) }
   if (!m) return <Spectator t={t} />
-  const by = byIdOf(pub.players), nm = (p) => by[p]?.avatar + ' ' + by[p]?.name
+  const by = byIdOf(pub.players), nm = (p) => <Who p={by[p]} />
   const me_ = me.pid, alive = u.alive.includes(me_), myTurn = u.turn === me_
   const ac = u.act
   const needTarget = act && E.ACTIONS[act].target
@@ -38,10 +38,10 @@ export function Phone({ pub, me, send, t }) {
   const passed = u.passed.includes(me_)
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
-      <div className="flex"><div className="font-black text-xl">🪙 {u.coins[me_]}</div><div className="mx-auto cute text-lg">{u.turn ? `${t('轮到', 'Turn:')} ${nm(u.turn)}` : ''}</div><div className="font-black text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div></div>
+      <div className="flex"><div className="font-black text-xl">🪙 {u.coins[me_]}</div><div className="mx-auto cute text-lg">{u.turn ? <>{t('轮到', 'Turn:')} {nm(u.turn)}</> : ''}</div><div className="font-black text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div></div>
       <div className="flex gap-2 justify-center">{m.cards.map((k, i) => <div key={i}><CardFace c={k.c} dead={k.dead} /></div>)}</div>
       {!alive && u.phase !== 'over' && <div className="text-center opacity-80">💀 {t('你出局了，安静看戏', "You're out – watch quietly")}</div>}
-      {ac && u.phase !== 'action' && <div className="rounded-2xl bg-white/10 p-2 text-center text-sm">{nm(ac.actor)} → {t(...AN[ac.a])} {ac.target ? '→ ' + nm(ac.target) : ''}{u.block && <div className="text-amber-300">🛡️ {nm(u.block.by)} {t('声称', 'claims')} {N[u.block.claim][2]}{t(N[u.block.claim][0], N[u.block.claim][1])}</div>}</div>}
+      {ac && u.phase !== 'action' && <div className="rounded-2xl bg-white/10 p-2 text-center text-sm">{nm(ac.actor)} → {t(...AN[ac.a])} {ac.target ? <>→ {nm(ac.target)}</> : ''}{u.block && <div className="text-amber-300">🛡️ {nm(u.block.by)} {t('声称', 'claims')} {N[u.block.claim][2]}{t(N[u.block.claim][0], N[u.block.claim][1])}</div>}</div>}
 
       {u.phase === 'action' && myTurn && alive && <>
         <div className="cute text-lg text-amber-300 text-center pop">{t('选择你的行动', 'Choose your action')}{u.coins[me_] >= 10 && ' (' + t('必须政变', 'must Coup') + ')'}</div>
@@ -75,11 +75,11 @@ export function Phone({ pub, me, send, t }) {
   )
 }
 const logLine = (l, by, name, t) => {
-  const n = (p) => `${by[p]?.avatar || ''}${name(p)}`
-  if (l.ev === 'act') return `${n(l.pid)} ${t(...AN[l.a])}${l.target ? ' → ' + n(l.target) : ''}`
-  if (l.ev === 'block') return `🛡️ ${n(l.pid)} ${t('用', 'as')} ${N[l.c][2]}${t(N[l.c][0], N[l.c][1])} ${t('阻挡', 'blocks')}`
-  if (l.ev === 'challenge') return `❗ ${n(l.pid)} ${t('质疑', 'challenged')} ${n(l.target)} → ${l.ok ? t('他有牌！质疑者输', 'had it! challenger loses') : t('他在吹牛！', 'was bluffing!')}`
-  if (l.ev === 'lost') return `💀 ${n(l.pid)} ${t('失去', 'lost')} ${N[l.c][2]}${t(N[l.c][0], N[l.c][1])}`
+  const n = (p) => <Who p={by[p] && { ...by[p], name: name(p) }} />
+  if (l.ev === 'act') return <>{n(l.pid)} {t(...AN[l.a])}{l.target ? <> → {n(l.target)}</> : null}</>
+  if (l.ev === 'block') return <>🛡️ {n(l.pid)} {t('用', 'as')} {N[l.c][2]}{t(N[l.c][0], N[l.c][1])} {t('阻挡', 'blocks')}</>
+  if (l.ev === 'challenge') return <>❗ {n(l.pid)} {t('质疑', 'challenged')} {n(l.target)} → {l.ok ? t('他有牌！质疑者输', 'had it! challenger loses') : t('他在吹牛！', 'was bluffing!')}</>
+  if (l.ev === 'lost') return <>💀 {n(l.pid)} {t('失去', 'lost')} {N[l.c][2]}{t(N[l.c][0], N[l.c][1])}</>
   return ''
 }
 export function TV({ v, t, name }) {

@@ -8,7 +8,7 @@ export const BLOCKS = [R(0.01, 0.02, 0.40, 0.38), R(0.69, 0.06, 0.97, 0.39), R(0
 export const BOUNDS = [0.03 * W, 0.14 * H, 0.97 * W, 0.96 * H]
 // the six glowing portal circles on the map
 export const PORTALS = [
-  { id: 'cards', x: 0.60 * W, y: 0.275 * H, icon: '🃏', zh: '扑克牌桌', en: 'Card Table', games: ['poker', 'take5'], color: '#f4a261' },
+  { id: 'cards', x: 0.60 * W, y: 0.275 * H, icon: '🃏', zh: '扑克牌桌', en: 'Card Table', games: ['poker', 'doudizhu', 'mahjong', 'take5'], color: '#f4a261' },
   { id: 'tavern', x: 0.7475 * W, y: 0.44 * H, icon: '🍻', zh: '骗子酒馆', en: "Liar's Tavern", games: ['liars', 'coup', 'cashguns'], color: '#f2d45c' },
   { id: 'deduce', x: 0.2425 * W, y: 0.667 * H, icon: '🕵️', zh: '推理推演', en: 'Deduction', games: ['undercover', 'werewolf', 'avalon', 'codenames', 'fakeartist'], color: '#6f8cff' },
   { id: 'party', x: 0.7575 * W, y: 0.671 * H, icon: '🎉', zh: '派对游戏', en: 'Party', games: ['quiplash', 'trivia', 'likely', 'justone', 'idiom', 'telephone', 'wavelength', 'quicktap', 'wits'], color: '#56d6d0' },

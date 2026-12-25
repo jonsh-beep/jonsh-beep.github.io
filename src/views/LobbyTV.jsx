@@ -5,6 +5,7 @@ import { Avatar } from '../components/art/Avatars'
 import { fx } from '../components/ui/ParticleOverlay'
 import { sfx } from '../utils/soundEngine'
 import { GameRules, FitBox } from '../components'
+import { wishes } from './GamePicker'
 import { allGames } from '../mini/registry'
 import { PORTALS } from '../net/world'
 
@@ -91,6 +92,10 @@ export function LobbyTV({ v, t, url, header, host }) {
         <div className="sign-qr"><QRCodeSVG value={url} size={104} bgColor="#faf6ec" /></div>
         <div className="text-[11px] mt-1" style={{ color: '#fff1c4' }}>{t('📱 扫码加入', '📱 Scan to join')}</div>
       </div>
+      {wishes(v.votes, v.players).length > 0 && <div className="lobby-bar" style={{ bottom: 62 }}>
+        <span className="font-black">🙋 {t('大家想玩', 'Wanted')}</span>
+        {wishes(v.votes, v.players).slice(0, 4).map(({ game: g, who }) => <span key={g.id} className="flex items-center gap-1 font-bold">{g.icon} {t(g.zh, g.en)}{who.map((p) => <Avatar key={p.id} a={p.avatar} size={26} />)}</span>)}
+      </div>}
       <div className="lobby-bar">
         <span className="cute text-2xl">{game.icon} {t(game.zh, game.en)}</span>
         <span className="opacity-80 text-sm">{t(`${on} 位玩家在线 · 走进传送门选游戏 · 房主在手机上开始`, `${on} online · walk into a portal · host starts from phone`)}</span>

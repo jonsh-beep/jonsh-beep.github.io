@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
-import { CardImg, secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R } from '../ui'
+import { CardImg, secs, byIdOf, TVPanel, PlayerGrid, Spectator, RulesBox, R, Who } from '../ui'
 
 export const id = 'avalon', icon = '🏰', zh = '阿瓦隆', en = 'Avalon', min = 5, max = 10
 export { defaults } from './engine'
@@ -27,7 +27,7 @@ export function Phone({ pub, me, send, t }) {
   const [k0, setK0] = useState(key)
   if (k0 !== key) { setK0(key); setSel([]) }
   if (!m) return <Spectator t={t} />
-  const by = byIdOf(pub.players), nm = (p) => by[p]?.avatar + by[p]?.name
+  const by = byIdOf(pub.players), nm = (p) => <Who key={p} p={by[p]} />
   const r = ROLE[m.role]
   const pk = { onPointerDown: () => setPeek(true), onPointerUp: () => setPeek(false), onPointerLeave: () => setPeek(false), onPointerCancel: () => setPeek(false), onContextMenu: (e) => e.preventDefault() }
   const amLeader = u.leader === me.pid
@@ -48,7 +48,7 @@ export function Phone({ pub, me, send, t }) {
         <button disabled={sel.length !== u.size} onClick={() => send({ a: 'team', team: sel })} className="btn bg-emerald-500">{t('提交队伍', 'Propose team')}</button></>
         : <div className="text-center opacity-80 py-4">{nm(u.leader)} {t('正在组队…', 'is choosing a team…')}</div>)}
 
-      {(u.phase === 'vote' || u.phase === 'votereveal' || u.phase === 'quest') && <div className="rounded-2xl bg-white/10 p-2 text-center text-sm">{t('队伍', 'Team')}：{u.team.map((p) => nm(p)).join('  ')}</div>}
+      {(u.phase === 'vote' || u.phase === 'votereveal' || u.phase === 'quest') && <div className="rounded-2xl bg-white/10 p-2 text-center text-sm">{t('队伍', 'Team')}：{u.team.map((p) => <span key={p} className="mr-2">{nm(p)}</span>)}</div>}
       {u.phase === 'vote' && <>
         <div className="cute text-lg text-center">🗳️ {t('是否赞成这个队伍？', 'Approve this team?')} ({u.voted.length}/{u.order.length})</div>
         <div className="grid grid-cols-2 gap-3"><button onClick={() => send({ a: 'vote', v: 'yes' })} className={`btn ${m.vote === 'yes' ? 'bg-amber-400' : 'bg-emerald-500'}`}>👍 {t('赞成', 'Approve')}</button><button onClick={() => send({ a: 'vote', v: 'no' })} className={`btn ${m.vote === 'no' ? 'bg-amber-400' : 'bg-rose-500'}`}>👎 {t('反对', 'Reject')}</button></div></>}

@@ -38,6 +38,8 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 28 | 内幕股神 Insider Stock | 3–10 | Insider tips, trade stocks | Charts | ★★ | Stock-ticker board backdrop, company logos (spirit-themed) |
 | 29 | 怪盗大逃亡 Phantom Thief | 3–7 | Chase through a city map | SVG map | ★★ | Night-city/rooftop map, thief & detective sprites |
 | 30 | 灵镜迷阵 Spirit Mirror Lab | 2–4 | Co-op mirror, plate and rune puzzle (4 levels) | SVG grid | ★★ | Stone lab floor, mirror / crystal / rune sprites |
+| 31 | 麻将 Mahjong | 4 | Hong Kong or Chinese Official (国标) rules, phone suggestions | SVG tiles | ★★ | Tea-house table backdrop |
+| 32 | 斗地主 Dou Dizhu | 3–8 | Landlord vs farmers; 4+ players find a secret partner; 1 or 2 decks | Card faces (CSS) | ★★ | Card-table backdrop |
 
 **Highest-impact art first (suggested order):** Werewolf (day/night), Coup/Avalon (character cards), Take 5 (cards), Codenames (tiles), Territory (region map), Camel Race (track), Wavelength (dial), Poker (table), Auction (items).
 

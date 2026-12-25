@@ -180,3 +180,8 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .pulse-badge { animation: pulseBadge 1.4s ease-in-out infinite; }
 @keyframes dieToss { 0% { transform: translateY(0) } 35% { transform: translateY(-70px) scale(1.15) } 70% { transform: translateY(0) scale(1) } 82% { transform: translateY(-12px) } 100% { transform: translateY(0) } }
 .die-toss { animation: dieToss 1s ease-out; }
+
+/* TV readability: free-floating text gets a dark outline so it reads from across the room.
+   Cream panels and light chips keep crisp ink text. */
+.tv-stage { text-shadow: 0 2px 0 #1d2226, 0 0 4px #1d2226, 0 0 10px rgba(0,0,0,.65); }
+.tv-stage :is(.tvpanel, .bg-white\/10, .bg-white\/15, .bg-white\/20, [style*="rgba(255,255,255,.16)"], [class*="bg-white"], [class*="bg-amber-3"], [class*="bg-amber-4"], .no-outline, svg, button, input, select) { text-shadow: none; }

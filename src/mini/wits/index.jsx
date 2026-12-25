@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
-import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
+import { secs, byIdOf, TVPanel, Spectator, RulesBox, R, Who } from '../ui'
 
 export const id = 'wits', icon = '🎰', zh = '估价大王', en = 'Wits & Wagers', min = 3, max = 12
 export const defaults = { rounds: 6 }
@@ -91,7 +91,7 @@ export function Phone({ pub, me, send, t }) {
       {u.phase === 'guess' && (m.guess !== null ? <div className="text-center cute text-2xl mt-4">✅ {m.guess}<div className="text-sm opacity-70">{t('等待其他人…', 'Waiting…')}</div></div> : <><input value={txt} onChange={(e) => setTxt(e.target.value)} inputMode="decimal" placeholder={t('输入你的估计', 'Your guess')} className="rounded-2xl px-4 py-3 text-xl text-slate-900 text-center" /><button disabled={txt === '' || !Number.isFinite(Number(txt))} onClick={() => send({ a: 'guess', n: Number(txt) })} className="btn rounded-2xl py-3 bg-emerald-500 font-black disabled:opacity-40">{t('提交', 'Submit')}</button></>)}
       {u.phase === 'bet' && (m.bet ? <div className="text-center cute text-xl mt-4">🎰 {t('已下注', 'Bets placed')} ({m.bet.length})</div> : <>
         <div className="text-sm opacity-80 text-center">{t('点选你相信的答案（最多 2 次，可重复点同一个加倍）', 'Tap the guess you trust (up to 2 chips, same slot twice = double)')}</div>
-        {u.board.map((s) => <button key={s.idx} onClick={() => setSel((a) => (a.length < 2 ? [...a, s.idx] : [s.idx]))} className={`rounded-2xl px-3 py-2 text-left flex items-center gap-2 ${sel.includes(s.idx) ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}><span className="font-black text-lg w-24">{s.low ? t('全部太高', 'All too high') : s.value}</span><span className="flex-1 text-sm truncate">{s.pids.map((p) => by[p]?.avatar + by[p]?.name).join(' ')}</span><span className="font-black">{s.payout}:1{sel.filter((x) => x === s.idx).length ? ' ×' + sel.filter((x) => x === s.idx).length : ''}</span></button>)}
+        {u.board.map((s) => <button key={s.idx} onClick={() => setSel((a) => (a.length < 2 ? [...a, s.idx] : [s.idx]))} className={`rounded-2xl px-3 py-2 text-left flex items-center gap-2 ${sel.includes(s.idx) ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}><span className="font-black text-lg w-24">{s.low ? t('全部太高', 'All too high') : s.value}</span><span className="flex-1 text-sm truncate">{s.pids.map((p) => <span key={p} className="mr-1"><Who p={by[p]} /></span>)}</span><span className="font-black">{s.payout}:1{sel.filter((x) => x === s.idx).length ? ' ×' + sel.filter((x) => x === s.idx).length : ''}</span></button>)}
         <button onClick={() => { send({ a: 'bet', slots: sel }); setSel([]) }} className="btn rounded-2xl py-3 bg-emerald-500 font-black">{sel.length ? t('确认下注', 'Place bets') : t('不下注', 'Skip betting')}</button></>)}
       {u.phase === 'reveal' && u.res && <div className="text-center mt-2"><div className="text-sm opacity-70">{t('正确答案', 'Answer')}</div><div className="cute text-4xl text-amber-300">{u.res.answer}</div><div className="cute text-2xl mt-2">{u.res.gain[me.pid] >= 0 ? '+' : ''}{u.res.gain[me.pid]}</div></div>}
     </div>

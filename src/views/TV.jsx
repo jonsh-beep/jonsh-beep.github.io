@@ -159,7 +159,7 @@ function Stage({ children, bg }) {
   return (
     <div className="fixed inset-0 overflow-hidden">
       {bg && <NeonBackdrop count={9} />}
-      <div style={{ position: 'absolute', left: '50%', top: '50%', width: 1280, height: 720, transform: `translate(-50%, -50%) scale(${s})` }}>{children}</div>
+      <div className="tv-stage" style={{ position: 'absolute', left: '50%', top: '50%', width: 1280, height: 720, transform: `translate(-50%, -50%) scale(${s})` }}>{children}</div>
     </div>
   )
 }

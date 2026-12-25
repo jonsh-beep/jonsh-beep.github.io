@@ -2,7 +2,7 @@
 const MOOD = {
   poker: 'chill', undercover: 'mystery', territory: 'chill', telephone: 'party', fakeartist: 'chill', wavelength: 'chill', trivia: 'party', codenames: 'chill',
   likely: 'party', quicktap: 'party', justone: 'chill', auction: 'party', idiom: 'chill', werewolf: 'mystery', take5: 'chill', incan: 'tense', quiplash: 'party',
-  coup: 'mystery', avalon: 'mystery', chaos: 'tense', bomb: 'tense', liars: 'mystery', cashguns: 'tense', camel: 'party', wits: 'party', stock: 'tense', thief: 'mystery', mirror: 'mystery',
+  coup: 'mystery', avalon: 'mystery', chaos: 'tense', bomb: 'tense', liars: 'mystery', cashguns: 'tense', camel: 'party', wits: 'party', stock: 'tense', thief: 'mystery', mirror: 'mystery', mahjong: 'chill', doudizhu: 'party',
 }
 export const moodFor = (game, mg) => {
   let tempo = 1

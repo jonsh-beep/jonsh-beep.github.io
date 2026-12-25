@@ -53,3 +53,7 @@ export const R = ({ k, children }) => {
 
 export const cardUrl = (n) => `${import.meta.env?.BASE_URL || './'}assets/cards/${n}.webp`
 export const CardImg = ({ n, w = 64, h, dead, style }) => <img src={cardUrl(n)} alt="" draggable={false} style={{ width: w, height: h, maxWidth: 'none', borderRadius: Math.round(w * .07), boxShadow: '0 3px 6px rgba(0,0,0,.4)', filter: dead ? 'grayscale(1) brightness(.6)' : 'none', ...style }} />
+
+// a player as character art + name (never the raw emoji key)
+export const Who = ({ p, size = '1.3em' }) => (p ? <span className="whitespace-nowrap"><Avatar a={p.avatar} size={size} /> {p.name}</span> : '?')
+export const Faces = ({ ids, by, size = '1.3em' }) => ids.map((id) => <Avatar key={id} a={by[id]?.avatar} size={size} />)

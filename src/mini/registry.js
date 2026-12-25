@@ -48,8 +48,10 @@ import * as thief from './thief/index.jsx'
 import * as monopoly from './monopoly/index.jsx'
 
 import * as mirror from './mirror/index.jsx'
+import * as mahjong from './mahjong/index.jsx'
+import * as doudizhu from './doudizhu/index.jsx'
 
-export const MINI = { monopoly, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief, mirror }
+export const MINI = { monopoly, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief, mirror, mahjong, doudizhu }
 
 export const CORE = [
   { id: 'poker', icon: '🃏', zh: '德州扑克', en: "Hold'em" },

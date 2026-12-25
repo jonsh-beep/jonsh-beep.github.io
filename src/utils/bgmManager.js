@@ -15,7 +15,7 @@ export const GAME_BGM_MAP = {
 }
 // our internal game ids -> the keys above (anything else falls back through OWN_MAP, then 'party')
 const ALIAS = { liars: 'liarsBar', telephone: 'gartic', fakeartist: 'fakeArtist', trivia: 'fibbage', likely: 'mostLikely', justone: 'justOne', idiom: 'idiomChain', brawl: 'arenaBrawl', bomb: 'bombDefusal', quicktap: 'quickTap' }
-const OWN_MAP = { cashguns: 'tavern', coup: 'mystery', avalon: 'mystery', thief: 'mystery', mirror: 'mystery', stock: 'strategy', take5: 'strategy', wits: 'strategy', incan: 'strategy', camel: 'action', chaos: 'action', quiplash: 'party' }
+const OWN_MAP = { mahjong: 'strategy', doudizhu: 'party', cashguns: 'tavern', coup: 'mystery', avalon: 'mystery', thief: 'mystery', mirror: 'mystery', stock: 'strategy', take5: 'strategy', wits: 'strategy', incan: 'strategy', camel: 'action', chaos: 'action', quiplash: 'party' }
 export const bgmFor = (game, stage) => (stage === 'game' && game ? GAME_BGM_MAP[ALIAS[game] || game] || OWN_MAP[game] || 'party' : 'lobby')
 
 const BASE = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || './'

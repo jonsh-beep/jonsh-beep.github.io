@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Client, loadProfile, saveProfile, clearProfile } from '../net/client'
 import { Card, LangToggle, GameRules, RulesOverlay, MeChip, handName } from '../components'
 import { GamePicker, UCLobby, UCGame } from './UCPhone'
+import { GameBrowser } from './GamePicker'
 import { TRLobby, TRGame } from './TRPhone'
 import MiniLobby, { MiniGame } from './MiniLobby'
 import LobbyPad from './LobbyPad'
@@ -69,6 +70,7 @@ function Join({ onDone, initial = null, onCancel, onLogout }) {
       <div className="relative z-[1] grid grid-cols-4 gap-2">
         {CHARS.map(([k, zh, en, a]) => <button key={k} onClick={() => { setAv(a); sfx.chime(CHARS.findIndex((c) => c[3] === a)) }} className="rounded-2xl py-1.5 flex flex-col items-center transition" style={{ background: a === av ? '#faf6ec' : 'rgba(250,246,236,.16)', border: `3px solid ${a === av ? '#24292e' : 'transparent'}`, transform: a === av ? 'scale(1.08)' : 'none', boxShadow: a === av ? '0 4px 0 rgba(0,0,0,.35)' : 'none' }}><Avatar a={a} size={58} /><span className="text-[11px] font-black" style={{ color: a === av ? '#24292e' : '#fff' }}>{lang === 'zh' ? zh : en.split(' ').slice(-2).join(' ')}</span></button>)}
       </div>
+      {!initial && <div className="relative z-[1]"><GameBrowser /></div>}
       <Btn3D tone="emerald" disabled={!name.trim()} onClick={() => onDone(name.trim(), av)} className="relative z-[1] mt-auto text-xl">{initial ? t('保存', 'Save') : t('加入游戏', 'Join')} {initial ? '✅' : '🚀'}</Btn3D>
       {initial && <div className="relative z-[1] flex gap-2">
         <button onClick={onCancel} className="btn bg-white/20 flex-1 !py-2">{t('取消', 'Cancel')}</button>

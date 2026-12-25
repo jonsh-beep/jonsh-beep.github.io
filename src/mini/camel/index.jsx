@@ -131,7 +131,7 @@ export function TV({ v, t, name }) {
     <div className="absolute cute text-3xl" style={{ left: 40, top: 66, ...OUT }}>🐪 {t('第', 'Leg ')}{u.leg}{t('段', '')} · {u.phase === 'play' ? <>{t('轮到', 'Turn')} <Avatar a={by[u.turn]?.avatar} size="1.3em" />{name(u.turn)} <span className="text-xl" style={{ color: '#fde047' }}>⏱ {secs(u.deadline)}s</span></> : '🏁'}</div>
     {Array.from({ length: u.track + 1 }).map((_, i) => { const p = posOf(i); const st = u.stacks[i]
       return <div key={i}>
-        <div className="absolute text-center font-black" style={{ left: p.x - 14, top: p.y + 6, width: 28, fontSize: 13, color: '#6b4a1f' }}>{i === 0 ? '🚩' : i === u.track ? '🏁' : i}</div>
+        <div className="no-outline absolute text-center font-black" style={{ left: p.x - 14, top: p.y + 6, width: 28, fontSize: 13, color: '#6b4a1f' }}>{i === 0 ? '🚩' : i === u.track ? '🏁' : i}</div>
         {u.tiles[i] && <div className={`absolute rounded-md font-black text-sm text-white px-1.5 ${u.tiles[i].v > 0 ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ left: p.x - 16, top: p.y + 22, border: '2px solid #24292e' }}>{u.tiles[i].v > 0 ? '+1' : '-1'}</div>}
         {st.map((c, k) => <div key={c} className="absolute" style={{ left: p.x - 42 + (k % 2 ? 6 : -6), top: p.y - 52 - k * 24, zIndex: 10 + k + Math.round(p.y / 10), transition: 'all .6s' }}><CamSprite c={c} flip={p.flip} /></div>)}
       </div> })}

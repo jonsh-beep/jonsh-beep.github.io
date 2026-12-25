@@ -1,3 +1,4 @@
+import { Who } from '../ui'
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
@@ -37,7 +38,7 @@ export function Phone({ pub, me, send, t }) {
   const [padKey, setPadKey] = useState(0)
   if (!m) return <div className="flex-1 flex items-center justify-center opacity-70 p-6 text-center">{t('这局你是围观群众～', 'Spectating this game.')}</div>
   const byId = Object.fromEntries(pub.players.map((p) => [p.id, p]))
-  const nm = (id) => (byId[id] ? byId[id].avatar + ' ' + byId[id].name : '?')
+  const nm = (id) => <Who p={byId[id]} />
   const myColor = COLORS[u.order.indexOf(me.pid) % COLORS.length]
   const myTurn = u.current === me.pid
   const left = u.deadline ? Math.max(0, Math.ceil((u.deadline - Date.now()) / 1000)) : 0

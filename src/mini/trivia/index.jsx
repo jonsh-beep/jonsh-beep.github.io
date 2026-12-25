@@ -1,3 +1,4 @@
+import { Faces } from '../ui'
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
@@ -69,7 +70,7 @@ export function TV({ v, t, name }) {
   const u = v.mg
   const byId = Object.fromEntries(v.players.map((p) => [p.id, p]))
   const left = u.deadline ? Math.max(0, Math.ceil((u.deadline - Date.now()) / 1000)) : 0
-  const voters = (oid) => (u.votes ? Object.entries(u.votes).filter(([, o]) => o === oid).map(([p]) => byId[p]?.avatar).join('') : '')
+  const voters = (oid) => (u.votes ? <Faces ids={Object.entries(u.votes).filter(([, o]) => o === oid).map(([p]) => p)} by={byId} /> : null)
   return (
     <>
       <div className="absolute cute text-3xl" style={{ left: 40, top: 70, textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>🤥 {t('第', 'Q')}{u.round + 1}/{u.rounds}{t('题', '')}</div>
@@ -85,7 +86,7 @@ export function TV({ v, t, name }) {
           {u.options.map((o, i) => (
             <div key={o.id} className={`rounded-3xl px-5 py-4 border-4 pop ${u.phase === 'reveal' ? (o.truth ? 'bg-emerald-400/40 border-emerald-300' : 'bg-white/10 border-white/20 opacity-80') : 'bg-white/15 border-white/30'}`}>
               <div className="cute text-3xl">{'ABCDEFGHI'[i]}. {o.text}</div>
-              {u.phase === 'reveal' && <div className="mt-1 text-lg">{o.truth ? <b className="text-emerald-200">✅ {t('真答案！', 'THE TRUTH!')}</b> : <span>🤥 {o.authors.map((a) => byId[a]?.avatar + name(a)).join(' ')}</span>} <span className="float-right text-2xl">{voters(o.id)}</span></div>}
+              {u.phase === 'reveal' && <div className="mt-1 text-lg">{o.truth ? <b className="text-emerald-200">✅ {t('真答案！', 'THE TRUTH!')}</b> : <span>🤥 {o.authors.map((a) => <span key={a} className="mr-2"><Avatar a={byId[a]?.avatar} size="1.3em" />{name(a)}</span>)}</span>} <span className="float-right text-2xl">{voters(o.id)}</span></div>}
             </div>
           ))}
         </div>

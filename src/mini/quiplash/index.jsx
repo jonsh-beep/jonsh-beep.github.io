@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
-import { secs, byIdOf, Scores, TVPanel, Spectator, RulesBox, R } from '../ui'
+import { secs, byIdOf, Scores, TVPanel, Spectator, RulesBox, R, Who, Faces } from '../ui'
 
 export const id = 'quiplash', icon = '🤣', zh = '脑洞吐槽王', en = 'Quip Battle', min = 3, max = 12
 export const defaults = { rounds: 1 }
@@ -103,7 +103,7 @@ export function Phone({ pub, me, send, t }) {
       {u.phase === 'vote' && (m.canVote
         ? <div className="flex flex-col gap-2">{['A', 'B'].map((k, i) => <button key={k} onClick={() => send({ a: 'vote', target: i === 0 ? 'A' : 'B' })} className={`rounded-2xl p-4 text-xl font-black text-left border-4 ${m.voted === (i === 0 ? 'A' : 'B') ? 'bg-amber-400 text-[#35165f] border-white' : 'bg-white/15 border-transparent'}`}>{k}. {i === 0 ? mu.A : mu.B}</button>)}</div>
         : <div className="text-center py-6 cute text-2xl">{m.inMatch ? t('🎤 这是你的对决！等待投票…', 'Your duel! Waiting for votes…') : t('等待…', 'Waiting…')}</div>)}
-      {u.phase === 'reveal' && mu && <div className="flex flex-col gap-2 pop">{[['A', mu.A, mu.a, u.last.ca], ['B', mu.B, mu.b, u.last.cb]].map(([k, txt2, who, c]) => <div key={k} className="rounded-2xl bg-white/10 p-3"><div className="text-lg">{txt2}</div><div className="text-sm opacity-80">{pub.players.find((p) => p.id === who)?.avatar} {pub.players.find((p) => p.id === who)?.name} · {c} 🗳 · +{u.last.gain[who]}</div></div>)}</div>}
+      {u.phase === 'reveal' && mu && <div className="flex flex-col gap-2 pop">{[['A', mu.A, mu.a, u.last.ca], ['B', mu.B, mu.b, u.last.cb]].map(([k, txt2, who, c]) => <div key={k} className="rounded-2xl bg-white/10 p-3"><div className="text-lg">{txt2}</div><div className="text-sm opacity-80"><Who p={pub.players.find((p) => p.id === who)} /> · {c} 🗳 · +{u.last.gain[who]}</div></div>)}</div>}
       <Scores order={u.order} scores={u.scores} players={pub.players} />
     </div>
   )
@@ -119,7 +119,7 @@ export function TV({ v, t, name }) {
       {[['A', mu.A, mu.a, u.last?.ca], ['B', mu.B, mu.b, u.last?.cb]].map(([k, text, who, c]) => (
         <div key={k} className={`rounded-3xl p-5 border-4 min-h-[220px] pop ${u.phase === 'reveal' && c > (k === 'A' ? u.last.cb : u.last.ca) ? 'bg-amber-300/25 border-amber-300' : 'bg-white/15 border-white/30'}`}>
           <div className="cute text-3xl leading-snug">{text}</div>
-          {u.phase === 'reveal' && <div className="mt-4 text-xl"><Avatar a={by[who]?.avatar} size="1.3em" /> {name(who)} · <b className="text-amber-300">{c} 🗳</b> {u.last.gain[who] >= 400 && <span className="text-emerald-300">🔥 +{u.last.gain[who]}</span>}<div className="text-sm opacity-80">{Object.entries(mu.votes).filter(([, x]) => x === who).map(([p]) => by[p]?.avatar).join('')}</div></div>}
+          {u.phase === 'reveal' && <div className="mt-4 text-xl"><Avatar a={by[who]?.avatar} size="1.3em" /> {name(who)} · <b className="text-amber-300">{c} 🗳</b> {u.last.gain[who] >= 400 && <span className="text-emerald-300">🔥 +{u.last.gain[who]}</span>}<div className="text-sm opacity-80"><Faces ids={Object.entries(mu.votes).filter(([, x]) => x === who).map(([p]) => p)} by={by} /></div></div>}
         </div>))}
     </div>}
     {u.phase === 'vote' && mu && <div className="absolute text-center cute text-3xl opacity-80" style={{ left: 40, width: 860, top: 560 }}>🗳️ {mu.voted.length}/{mu.voters.length} {t('已投票', 'voted')}</div>}

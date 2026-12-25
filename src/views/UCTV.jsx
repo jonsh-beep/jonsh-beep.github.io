@@ -30,7 +30,7 @@ export default function UCTV({ v, t, name }) {
                 {!out && u.phase === 'vote' && (u.voted.includes(p.id) ? <span className="text-emerald-300">🗳️ {t('已投', 'Voted')}</span> : <span className="opacity-60">⏳</span>)}
                 {!out && u.phase === 'over' && x.role && <span>{ROLE[x.role][2]} {t(ROLE[x.role][0], ROLE[x.role][1])}</span>}
               </div>
-              {u.phase === 'over' && <div className="text-sm opacity-90">{x.word ? '「' + x.word + '」' : t('（没有词）', '(no word)')}</div>}
+              {u.phase === 'over' && <div className="text-2xl font-black">{x.word ? '「' + x.word + '」' : t('（没有词）', '(no word)')}</div>}
               {(u.phase === 'result' || u.phase === 'over') && votesFor(p.id) > 0 && <div className="absolute -top-3 -right-3 bg-rose-500 text-[#35165f] rounded-full w-11 h-11 flex items-center justify-center font-black text-lg pop border-2 border-white">{votesFor(p.id)}🗳</div>}
               {u.phase === 'speak' && order >= 0 && <div className="absolute -top-3 -left-3 bg-white text-[#35165f] rounded-full w-9 h-9 flex items-center justify-center font-black border-2 border-amber-300">{order + 1}</div>}
               {speaking && <div className="text-amber-200 font-black text-lg">🎤 ⏱ {left}s</div>}
@@ -47,7 +47,13 @@ export default function UCTV({ v, t, name }) {
         {u.phase === 'result' && (u.elim
           ? <div className="cute text-4xl text-rose-200 pop">{name(u.elim.id)} {t('出局！身份：', 'is out! Identity: ')}<span className="text-amber-300">{ROLE[u.elim.role][2]} {t(ROLE[u.elim.role][0], ROLE[u.elim.role][1])}</span></div>
           : <div className="cute text-3xl pop">{t('再次平票，无人出局', 'Tied again – nobody is out')}</div>)}
-        {u.phase === 'over' && <div className="pop"><div className="cute text-5xl text-amber-300">{winner}</div><div className="text-2xl mt-1">{t('平民词', 'Civilian word')}「<b className="text-emerald-300">{u.pair[0]}</b>」 · {t('卧底词', 'Undercover word')}「<b className="text-rose-300">{u.pair[1]}</b>」{u.guess?.text && <span className="opacity-80 ml-3">{t('白板猜', 'Guess')}「{u.guess.text}」</span>}</div></div>}
+        {u.phase === 'over' && <div className="pop tvpanel inline-block px-8 py-3">
+          <div className="cute text-5xl" style={{ color: '#a8540a' }}>{winner}</div>
+          <div className="flex gap-10 justify-center mt-2">
+            <div><div className="text-xl font-black">{t('平民词', 'Civilian word')}</div><div className="cute text-5xl" style={{ color: '#1f7a4d' }}>{u.pair[0]}</div></div>
+            <div><div className="text-xl font-black">{t('卧底词', 'Undercover word')}</div><div className="cute text-5xl" style={{ color: '#c4303c' }}>{u.pair[1]}</div></div>
+          </div>
+        </div>}
       </div>
 
       <div className="tvpanel absolute p-4" style={{ left: 960, top: 64, width: 305, bottom: 20, }}>

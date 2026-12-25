@@ -33,7 +33,7 @@ export default function TRTV({ v, t, name }) {
   const labels = {}
   if (revealing) ev.forEach((e, i) => {
     if (i > idx) return
-    labels[e.zone] = [...e.bids].sort((a, b) => b.amount - a.amount).slice(0, 3).map((b) => ({ text: `${avatarOf(b.pid)} ${b.amount}`, color: colorOf(b.pid) }))
+    labels[e.zone] = [...e.bids].sort((a, b) => b.amount - a.amount).slice(0, 3).map((b) => ({ text: `${name(b.pid).slice(0, 3)} ${b.amount}`, color: colorOf(b.pid) }))
     if (e.defense > 0) labels[e.zone].push({ text: `🛡 ${e.defense}`, color: '#fff' })
   })
   const cur = revealing ? ev[idx] : null
@@ -58,7 +58,7 @@ export default function TRTV({ v, t, name }) {
         {revealing && cur && (
           <div className="pop" key={idx}>
             <div className="text-xl">📍 {t('区域', 'Zone ')}{cur.zone + 1} · {ZONES[cur.zone].points * (ZONES[cur.zone].bonus === 'double' ? 2 : 1)}{t('分', ' pts')} {ZONES[cur.zone].bonus && BONUS_INFO[ZONES[cur.zone].bonus].icon}
-              {' '}· {cur.bids.map((b) => `${avatarOf(b.pid)}${name(b.pid)} ${b.amount}`).join('  vs  ')}{cur.defense > 0 && `  vs  🛡${name(cur.prevOwner)} ${cur.defense}`}</div>
+              {' '}· {cur.bids.map((b, i) => <span key={b.pid}>{i > 0 && '  vs  '}<Avatar a={avatarOf(b.pid)} size="1.3em" />{name(b.pid)} {b.amount}</span>)}{cur.defense > 0 && `  vs  🛡${name(cur.prevOwner)} ${cur.defense}`}</div>
             <div className="cute text-3xl mt-1">
               {cur.trapHit.length > 0 && <span className="text-rose-300 mr-3">🪤💥 {t('陷阱！', 'Trap!')} {cur.trapHit.map(name).join('、')} −3⚡</span>}
               {cur.tie && <span className="text-amber-200 mr-3">⚖️ {cur.tie.method === 'fewer' ? t('平手→领地少者胜', 'Tie → fewer zones wins') : t('平手→抛硬币', 'Tie → coin flip')}</span>}

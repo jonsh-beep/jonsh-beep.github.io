@@ -7,9 +7,26 @@ export const WRITE_MS = 60000, VOTE_MS = 45000, REVEAL_MS = 9000
 export const TRUTH_PTS = 1000, FOOL_PTS = 500
 const norm = (s) => String(s || '').trim().replace(/[\s。.,，！!？?]/g, '').toLowerCase()
 
+// Every question is used once before any repeats; the history survives TV reloads.
+const SEEN = 'ph_trivia_used'
+let memory = []
+export function pickFacts(n) {
+  const store = typeof localStorage !== 'undefined' ? localStorage : null
+  let used = memory
+  try { used = JSON.parse(store?.getItem(SEEN)) || memory } catch {}
+  let fresh = shuffle(FACTS.map((_, i) => i).filter((i) => !used.includes(FACTS[i][0])))
+  if (fresh.length < n) { // bank exhausted: start over, keeping the leftovers first
+    const rest = shuffle(FACTS.map((_, i) => i).filter((i) => !fresh.includes(i)))
+    used = []; fresh = [...fresh, ...rest]
+  }
+  const out = fresh.slice(0, n)
+  memory = [...used, ...out.map((i) => FACTS[i][0])]
+  try { store?.setItem(SEEN, JSON.stringify(memory)) } catch {}
+  return out
+}
 export function create(ids, { rounds = 5 } = {}, ctx) {
   const total = Math.max(2, Math.min(rounds, FACTS.length))
-  const st = { phase: 'write', round: 0, rounds: total, order: ids.slice(), facts: shuffle(FACTS.map((_, i) => i)).slice(0, total), lies: {}, options: [], votes: {}, scores: Object.fromEntries(ids.map((i) => [i, 0])), last: null, deadline: null }
+  const st = { phase: 'write', round: 0, rounds: total, order: ids.slice(), facts: pickFacts(total), lies: {}, options: [], votes: {}, scores: Object.fromEntries(ids.map((i) => [i, 0])), last: null, deadline: null }
   startRound(st, ctx)
   return st
 }
