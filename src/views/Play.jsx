@@ -5,7 +5,7 @@ import { GamePicker, UCLobby, UCGame } from './UCPhone'
 import { GameBrowser } from './GamePicker'
 import { TRLobby, TRGame } from './TRPhone'
 import MiniLobby, { MiniGame } from './MiniLobby'
-import LobbyPad from './LobbyPad'
+import PhoneLobby from './PhoneLobby'
 import { sfx } from '../utils/soundEngine'
 import { MINI } from '../mini/registry'
 import { useT } from '../i18n'
@@ -51,7 +51,7 @@ export default function Play({ room }) {
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
       {!pub || !me ? <div className="flex-1 flex flex-col items-center justify-center gap-4 text-xl"><span className="opacity-70">{t('连接中…', 'Connecting…')}</span><MeChip p={profile} /></div>
-        : pub.stage === 'lobby' ? <div className="flex-1 flex flex-col min-h-0"><div className="flex-1 flex flex-col min-h-0 overflow-auto">{pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />}</div><LobbyPad pub={pub} me={me} send={send} /></div>
+        : pub.stage === 'lobby' ? <PhoneLobby pub={pub} me={me} send={send}>{pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />}</PhoneLobby>
         : pub.stage === 'rules' ? <Rules pub={pub} me={me} send={send} />
         : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRGame pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
       </div>

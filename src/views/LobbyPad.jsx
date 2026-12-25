@@ -1,68 +1,81 @@
-// Phone controller for the valley lobby: thumbstick, sprint, emotes, quick teleport, and a one-tap launcher for the host's district.
+// The gamepad at the bottom of the phone lobby: jade compass joystick, three emotes and a hold-to-sprint button.
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n'
 import { haptic, sfx } from '../utils/soundEngine'
-import { ZONES } from '../net/valley'
-import { allGames } from '../mini/registry'
-import { GameIcon } from '../components/art/Art'
 
-const R = 58 // thumbstick radius in px
-export default function LobbyPad({ pub, me, send }) {
+// keep receiving the finger after it slides off; a finger that is already gone must not break the press
+const hold = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* nothing to capture */ } }
+const EMOTES = [['wave', '🐾', '打招呼', 'Wave'], ['heart', '❤️', '爱心', 'Heart'], ['laugh', '😂', '大笑', 'Laugh']]
+
+function Compass() {
+  const swirl = 'M22 34c0-9 7-14 13-12s6 10 0 11-7-4-3-6'
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-0 w-full h-full">
+      <circle cx="50" cy="50" r="43" fill="none" stroke="#d9cfa0" strokeWidth="0.8" opacity="0.7" />
+      {[0, 90, 180, 270].map((a) => (
+        <g key={a} transform={`rotate(${a} 50 50)`} fill="none" stroke="#ecdfae" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M43 14l7-6 7 6" strokeWidth="2.4" /><path d="M45 18l5-4 5 4" strokeWidth="1.4" />
+          <path d={swirl} strokeWidth="1.3" opacity="0.75" transform="translate(-2 -6)" />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+export default function LobbyPad({ send }) {
   const { t } = useT()
-  const vec = useRef({ vx: 0, vy: 0, facing: 1 }), last = useRef(''), base = useRef(null), fast = useRef(false)
-  const [knob, setKnob] = useState({ x: 0, y: 0 }), [sprint, setSprint] = useState(false)
-  fast.current = sprint
+  const vec = useRef({ vx: 0, vy: 0, facing: 1 }), last = useRef(''), fast = useRef(false), finger = useRef(null), tapped = useRef(0)
+  const [knob, setKnob] = useState({ x: 0, y: 0 }), [held, setHeld] = useState(false), [lock, setLock] = useState(false)
+  fast.current = held || lock
   useEffect(() => { // ~16Hz movement packets (62ms), only while moving or when the stick was just released
     const i = setInterval(() => {
       const { vx, vy, facing } = vec.current
       const key = vx.toFixed(2) + vy.toFixed(2)
       if (vx || vy || key !== last.current) { send({ type: 'move', vx: +vx.toFixed(2), vy: +vy.toFixed(2), facing, sprint: fast.current }); last.current = key }
     }, 62)
-    return () => { clearInterval(i); send({ type: 'move', vx: 0, vy: 0 }) }
+    // Safari ignores maximum-scale for pinches, so block the gesture while the controller is up
+    const still = (e) => e.preventDefault()
+    addEventListener('gesturestart', still)
+    return () => { clearInterval(i); removeEventListener('gesturestart', still); send({ type: 'move', vx: 0, vy: 0 }) }
   }, []) // eslint-disable-line
+
   const aim = (e) => {
-    const r = base.current.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2
-    let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy)
-    if (d > R) { dx = dx / d * R; dy = dy / d * R }
+    const r = e.currentTarget.getBoundingClientRect(), max = r.width * 0.32
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2)
+    const d = Math.hypot(dx, dy)
+    if (d > max) { dx = dx / d * max; dy = dy / d * max }
     setKnob({ x: dx, y: dy })
     const m = d < 8 ? 0 : 1
-    vec.current = { vx: m * dx / R, vy: m * dy / R, facing: Math.abs(dx) > 6 ? (dx > 0 ? 1 : -1) : vec.current.facing }
+    vec.current = { vx: m * dx / max, vy: m * dy / max, facing: Math.abs(dx) > 6 ? (dx > 0 ? 1 : -1) : vec.current.facing }
   }
-  const stop = () => { setKnob({ x: 0, y: 0 }); vec.current = { vx: 0, vy: 0, facing: vec.current.facing } }
+  const grab = (e) => { finger.current = e.pointerId; hold(e); aim(e) }
+  const drag = (e) => { if (finger.current === e.pointerId) aim(e) }
+  const drop = (e) => { if (finger.current !== e.pointerId) return; finger.current = null; setKnob({ x: 0, y: 0 }); vec.current = { vx: 0, vy: 0, facing: vec.current.facing } }
+
+  // hold to run; a quick double tap keeps running until the next tap
+  const press = (e) => {
+    hold(e)
+    const now = e.timeStamp
+    if (lock) { setLock(false); tapped.current = 0 } else { if (now - tapped.current < 320) setLock(true); tapped.current = now }
+    setHeld(true); haptic(12)
+  }
+  const release = () => setHeld(false)
   const emote = (k) => { sfx.chime(k === 'heart' ? 5 : 2); haptic(15); send({ type: 'emote', k }) }
-  const toggleSprint = () => { haptic([20, 30, 20]); setSprint((v) => !v) }
-  const teleport = (zone) => { sfx.chime(4); haptic(25); send({ type: 'teleport', zone }) }
-  // the district this player is standing in
-  const zone = ZONES.find((z) => z.id !== 'plaza' && (pub.portals?.[z.id] || []).includes(me.pid))
-  const all = allGames()
-  const games = zone ? zone.games.map((id) => all.find((g) => g.id === id)).filter(Boolean) : []
-  const launch = (g) => { send({ type: 'hostGame', game: g.id }); if (g.id !== 'poker') setTimeout(() => send({ type: 'hostRules' }), 150); haptic(30) }
-  const toAll = (e) => e.currentTarget.closest('.pad')?.previousElementSibling?.scrollTo?.({ top: 0, behavior: 'smooth' })
+
   return (
-    <div className="pad shrink-0" style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
-      {me.isHost && zone && (
-        <div className="pad-portal">
-          <div className="flex items-center justify-between gap-2">
-            <div className="font-black text-sm">{zone.icon} {t(zone.zh, zone.en)} · {t('点一下开局', 'tap to launch')}</div>
-            <button onClick={toAll} className="pad-game shrink-0">📚 {t('全部游戏', 'All games')}</button>
-          </div>
-          <div className="flex gap-1.5 overflow-x-auto pt-1.5">{games.map((g) => <button key={g.id} onClick={() => launch(g)} className="pad-game"><GameIcon id={g.id} icon={g.icon} /> {t(g.zh, g.en)}</button>)}</div>
-        </div>)}
-      <div className="flex items-center gap-1 px-2 pt-2" aria-label={t('快速传送', 'Quick teleport')}>
-        <span className="text-xs font-black shrink-0">✨{t('传送', 'Go')}</span>
-        {ZONES.map((z) => <button key={z.id} onClick={() => teleport(z.id)} className="flex-1 rounded-full text-xs font-black py-1.5" style={{ background: zone?.id === z.id ? '#f2d45c' : '#faf6ec', color: '#24292e', border: `2px solid ${z.color}` }}>{t(z.short, z.shortEn)}</button>)}
+    <div className="deck" onContextMenu={(e) => e.preventDefault()}>
+      <div className="joy" role="application" aria-label={t('移动摇杆', 'Move stick')} onPointerDown={grab} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop}>
+        <Compass />
+        <div className="orb" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
       </div>
-      <div className="flex items-center justify-between px-4 pt-2">
-        <div ref={base} className="stick" style={{ width: R * 2 + 28, height: R * 2 + 28 }}
-          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); aim(e) }} onPointerMove={(e) => e.buttons && aim(e)} onPointerUp={stop} onPointerCancel={stop} onContextMenu={(e) => e.preventDefault()}>
-          <div className="knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
+      <div className="cluster">
+        <div className="emotes">
+          {EMOTES.map(([k, icon, zh, en]) => <button key={k} className="emote" aria-label={t(zh, en)} onClick={() => emote(k)}>{icon}</button>)}
         </div>
-        <div className="grid grid-cols-2 gap-2.5">
-          <button onClick={toggleSprint} aria-pressed={sprint} className="pad-btn" style={{ background: sprint ? '#f4a261' : undefined, gridColumn: 'span 2' }}>🏃 {t('冲刺', 'Sprint')} {sprint ? t('开', 'ON') : t('关', 'OFF')}</button>
-          <button onClick={() => emote('wave')} className="pad-btn">👋<small>{t('打招呼', 'Hi')}</small></button>
-          <button onClick={() => emote('heart')} className="pad-btn">❤️<small>{t('爱心', 'Love')}</small></button>
-          <button onClick={() => emote('laugh')} className="pad-btn" style={{ gridColumn: 'span 2' }}>😂 <small>{t('哈哈', 'Haha')}</small></button>
-        </div>
+        <button className={`sprint ${held || lock ? 'on' : ''}`} aria-pressed={held || lock} onPointerDown={press} onPointerUp={release} onPointerCancel={release}>
+          {t('冲刺', 'Sprint')}
+          {lock && <small>{t('已锁定', 'locked')}</small>}
+        </button>
       </div>
     </div>
   )
