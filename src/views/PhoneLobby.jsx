@@ -1,6 +1,6 @@
-// The phone's lobby screen: who you are, the games of the district you are standing in, fast travel and the gamepad.
-// Everything else (full catalogue, seats, host settings) lives in the drawer behind "全部游戏".
-import { useState } from 'react'
+// The phone's lobby screen: who you are, a scrolling shelf of games (tap one to read its rules and choose it),
+// fast travel and the gamepad. Seats and host settings live in the drawer behind "全部游戏".
+import { Fragment, useState } from 'react'
 import { useT } from '../i18n'
 import { haptic, sfx } from '../utils/soundEngine'
 import { ZONES } from '../net/valley'
@@ -20,7 +20,7 @@ const Corner = ({ at }) => (
 export default function PhoneLobby({ pub, me, send, children }) {
   const { t } = useT()
   const [drawer, setDrawer] = useState(false)
-  const [rules, setRules] = useState(false)
+  const [open, setOpen] = useState(null) // the game whose rules are on screen
   const [atEnd, setAtEnd] = useState(false)
   const mine = pub.players.find((p) => p.id === me.pid)
   const all = allGames(), byId = (id) => all.find((g) => g.id === id)
@@ -28,16 +28,19 @@ export default function PhoneLobby({ pub, me, send, children }) {
   const zone = here && here.id !== 'plaza' ? here : null
   const wanted = wishes(pub.votes, pub.players)
   const count = Object.fromEntries(wanted.map((x) => [x.game.id, x.who.length]))
-  // in a district: its games. Elsewhere: what people asked for first, then everything
-  const games = zone ? zone.games.map(byId).filter(Boolean) : [...wanted.map((x) => x.game), ...all.filter((g) => !count[g.id])]
+  // wished-for games come first; inside a district, that district's games get their own shelf on top
+  const everything = [...wanted.map((x) => x.game), ...all.filter((g) => !count[g.id])]
+  const local = zone ? zone.games.map(byId).filter(Boolean) : []
+  const shelves = local.length ? [local, everything.filter((g) => !local.includes(g))] : [everything]
 
-  const tap = (g) => {
-    haptic(30); sfx.chime(4)
-    if (!me.isHost) return send({ type: 'wish', game: pub.votes?.[me.pid] === g.id ? null : g.id })
-    send({ type: 'hostGame', game: g.id })
-    if (g.id === 'poker') setDrawer(true) // poker needs seats and buy-ins first
-    else setTimeout(() => send({ type: 'hostRules' }), 150)
+  const look = (g) => { haptic(20); sfx.chime(4); setOpen(g.id) }
+  const want = (id) => { send({ type: 'wish', game: pub.votes?.[me.pid] === id ? null : id }); setOpen(null) }
+  const choose = (id) => {
+    haptic(30); sfx.chime(4); setOpen(null)
+    send({ type: 'hostGame', game: id })
+    if (id === 'poker') setDrawer(true) // poker needs seats and buy-ins first
   }
+  const sheet = byId(open)
   const teleport = (id) => { sfx.chime(4); haptic(25); send({ type: 'teleport', zone: id }) }
 
   // the chosen game and the one thing to do about it
@@ -47,7 +50,7 @@ export default function PhoneLobby({ pub, me, send, children }) {
   const needSeat = game.id === 'poker' && mine?.seat == null
   const short = pub.players.length < lo || (counts && !counts.includes(pub.players.length) && pub.players.length < hi)
   const action = needSeat ? { label: t('入座', 'Sit down'), go: () => setDrawer(true) }
-    : !me.isHost ? { label: t('规则', 'Rules'), go: () => setRules(true) }
+    : !me.isHost ? { label: t('规则', 'Rules'), go: () => setOpen(game.id) }
       : pub.canStart ? { label: t('开始 ▶', 'Start ▶'), go: () => send({ type: 'hostRules' }) }
         : short && pub.botSupport === 'full' ? { label: t('＋电脑', '+ Bots'), go: () => send({ type: 'hostFillBots' }) }
           : { label: t('设置', 'Set up'), go: () => setDrawer(true) }
@@ -69,19 +72,24 @@ export default function PhoneLobby({ pub, me, send, children }) {
           <div className="pl-title">
             <span aria-hidden>🏮</span>
             <b className="cute">{zone ? t(zone.zh, zone.en) : here ? t(here.zh, here.en) : t('路上', 'On the road')}</b>
-            <small>{me.isHost ? t('点一下开局', 'tap to launch') : t('点一下投票', 'tap to vote')}</small>
+            <small>{t('点游戏看规则', 'tap for rules')}</small>
           </div>
-          <div className="pl-rowwrap">
-            <div className="pl-row" key={zone?.id || 'all'} onScroll={(e) => { const el = e.currentTarget; setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) }}>
-              {games.map((g) => (
-                <button key={g.id} className={`pl-card ${pub.game === g.id ? 'sel' : ''} ${pub.votes?.[me.pid] === g.id ? 'mine' : ''}`} onClick={() => tap(g)}>
-                  <span className="art" style={{ '--zc': zone?.color || '#e9c98f' }}><GameIcon id={g.id} icon={g.icon} size={1.7} /></span>
-                  <span className="name">{t(g.zh, g.en)}</span>
-                  {count[g.id] > 0 && <i>{count[g.id]}</i>}
-                </button>
+          <div className="pl-shelfwrap">
+            <div className="pl-shelf" key={zone?.id || 'all'} onScroll={(e) => { const el = e.currentTarget; setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 8) }}>
+              {shelves.map((games, i) => (
+                <Fragment key={i}>
+                  {i > 0 && <h4>{t('其他游戏', 'More games')}</h4>}
+                  {games.map((g) => (
+                    <button key={g.id} className={`pl-card ${pub.game === g.id ? 'sel' : ''} ${pub.votes?.[me.pid] === g.id ? 'mine' : ''}`} onClick={() => look(g)}>
+                      <span className="art" style={{ '--zc': (i === 0 && zone?.color) || '#e9c98f' }}><GameIcon id={g.id} icon={g.icon} size={1.7} /></span>
+                      <span className="name">{t(g.zh, g.en)}</span>
+                      {count[g.id] > 0 && <i>{count[g.id]}</i>}
+                    </button>
+                  ))}
+                </Fragment>
               ))}
             </div>
-            {games.length > 3 && !atEnd && <span className="pl-fade" aria-hidden>›</span>}
+            {!atEnd && <span className="pl-fade" aria-hidden>⌄</span>}
           </div>
         </section>
 
@@ -106,7 +114,11 @@ export default function PhoneLobby({ pub, me, send, children }) {
           <div className="flex-1 min-h-0 flex flex-col overflow-auto">{children}</div>
         </div>
       )}
-      {rules && <GameSheet game={game} onClose={() => setRules(false)} />}
+      {sheet && <GameSheet game={sheet} onClose={() => setOpen(null)}>
+        {me.isHost
+          ? <button onClick={() => choose(sheet.id)} className="btn bg-emerald-500 !py-3">👑 {pub.game === sheet.id ? t('已选中 ✓', 'Selected ✓') : t('选这个游戏', 'Choose this game')}</button>
+          : <button onClick={() => want(sheet.id)} className={`btn !py-3 ${pub.votes?.[me.pid] === sheet.id ? 'bg-white/20' : 'bg-amber-400'}`}>{pub.votes?.[me.pid] === sheet.id ? t('取消想玩', 'Remove my wish') : `🙋 ${t('我想玩这个', 'I want to play this')}`}</button>}
+      </GameSheet>}
     </>
   )
 }
