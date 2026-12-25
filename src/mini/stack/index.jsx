@@ -42,14 +42,33 @@ function useHostClock(t) {
   return () => Date.now() + Math.max(...samples.current.map((s) => s.off), samples.current.length ? -Infinity : 0)
 }
 
+// how much of the house fits: shrink it a little on short screens, then keep the newest floors
+export function layout(boxW, boxH, n) {
+  const scale = Math.min(1, Math.max(0.68, boxH / (boxW * (E.BASE_W / 100) * A.FLOOR_RATIO * 7)))
+  const width = boxW * scale, full = width * E.BASE_W / 100, fh = full * A.FLOOR_RATIO, ped = full * 1.25 * 207 / 424
+  const room = boxH - fh - 16 // leave space for the swinging floor
+  const short = n - 1 <= Math.max(1, Math.floor((room - ped) / fh))
+  const start = short ? 1 : n - Math.max(1, Math.floor(room / fh))
+  return { width, full, fh, ped, start, base: start === 1 ? ped : 0 }
+}
+
 function Play({ u, me, send, t, pid }) {
   const tw = u.towers[pid]
   const n = tw.floors.length, top = tw.floors.at(-1), w = top.w
   const over = tw.down || E.height(tw) >= E.ROOF
   const now = useHostClock(u.t), box = useRef(null), block = useRef(null), sent = useRef(0), x = useRef(0)
-  const [width, setWidth] = useState(343), [falling, setFalling] = useState(false), [fx, setFx] = useState(null)
-  useEffect(() => { if (box.current) setWidth(box.current.clientWidth || 343) }, [])
-  const full = width * E.BASE_W / 100, fh = full * A.FLOOR_RATIO
+  const [view, setView] = useState({ w: 343, h: 480 }), [falling, setFalling] = useState(false), [fx, setFx] = useState(null)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const measure = () => setView({ w: el.clientWidth || 343, h: el.clientHeight || 480 })
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const { width, full, fh, ped, start, base } = layout(view.w, view.h, n)
   const px = (v) => (v / 100) * width
   useEffect(() => { setFalling(false) }, [n, u.round])
   useEffect(() => {
@@ -85,22 +104,23 @@ function Play({ u, me, send, t, pid }) {
   }
   return (
     <>
-      <div ref={box} className="no-outline relative shrink-0 overflow-hidden rounded-2xl" style={{ height: '34%', minHeight: 170, border: '3px solid #24292e', background: `url(${A.BG}) center / cover` }}>
-        <div className="absolute top-0 bottom-0" style={{ left: px(top.x + top.w / 2), borderLeft: '2px dashed rgba(36,41,46,.45)' }} />
-        {n === 1
-          ? <A.Sprite name="pedestal" w={full * 1.25} style={{ position: 'absolute', left: px(50) - full * 0.625, bottom: 0 }} />
-          : <A.Slice art={A.floorArt(n - 1, top.gold)} left={px(top.x)} width={px(top.w)} mid={px(top.mid)} full={full} height={fh} style={{ bottom: 0 }} />}
-        {!over && <div ref={block} className="absolute left-0" style={{ bottom: falling ? (n === 1 ? full * 1.25 * 207 / 424 : fh) : undefined, top: falling ? undefined : 8, transition: 'bottom .18s ease-in' }}>
-          <div className="relative" style={{ width: px(w), height: fh }}><A.Slice art={A.floorArt(n)} left={0} width={px(w)} mid={px(w) / 2} full={full} height={fh} style={{ top: 0 }} /></div>
-        </div>}
+      <div ref={box} className="no-outline relative flex-1 min-h-0 overflow-hidden rounded-2xl" style={{ border: '3px solid #24292e', background: `url(${A.BG}) center / cover` }}>
+        {/* the newest floors, as many as fit, standing on the pedestal while the house is still short */}
+        <div className="absolute top-0 bottom-0" style={{ left: (view.w - width) / 2, width }}>
+          <div className="absolute top-0 bottom-0" style={{ left: px(top.x + top.w / 2), borderLeft: '2px dashed rgba(36,41,46,.45)' }} />
+          {start === 1 && <A.Sprite name="pedestal" w={full * 1.25} style={{ position: 'absolute', left: px(50) - full * 0.625, bottom: 0 }} />}
+          {tw.floors.slice(start).map((f, i) => <A.Slice key={start + i} art={A.floorArt(start + i, f.gold)} left={px(f.x)} width={px(f.w)} mid={px(f.mid)} full={full} height={fh + 1} style={{ bottom: base + i * fh }} />)}
+          {!over && <div ref={block} className="absolute left-0" style={{ bottom: falling ? base + (n - start) * fh : undefined, top: falling ? undefined : 8, transition: 'bottom .18s ease-in' }}>
+            <div className="relative" style={{ width: px(w), height: fh }}><A.Slice art={A.floorArt(n)} left={0} width={px(w)} mid={px(w) / 2} full={full} height={fh} style={{ top: 0 }} /></div>
+          </div>}
+        </div>
+        {start > 1 && <div className="absolute left-2 bottom-2 rounded-full px-2 text-xs font-black" style={{ background: 'rgba(250,246,236,.92)', color: '#3a2411' }}>▼ {t(`下面还有 ${start - 1} 层`, `${start - 1} more below`)}</div>}
         {fx?.kind === 'perfect' && <div key={fx.seq} className="stack-float cute absolute left-0 right-0 text-center text-3xl" style={{ top: '30%', color: '#b7791f' }}>{t('完美！', 'Perfect!')}{fx.streak >= 2 && ` x${fx.streak}`}</div>}
       </div>
-      <div key={fx?.kind === 'perfect' ? 'calm' : fx?.seq || 0} onPointerDown={tap} className={`no-outline relative flex-1 min-h-0 flex flex-col items-center justify-center rounded-3xl select-none ${fx && fx.kind !== 'perfect' ? 'shake' : ''}`} style={{ touchAction: 'none', background: 'repeating-linear-gradient(90deg, rgba(120,80,40,.08) 0 2px, transparent 2px 26px), linear-gradient(#f6e6c4, #e6cc9c)', border: '3px solid #6b431f', color: '#3a2411' }}>
+      <div key={fx?.kind === 'perfect' ? 'calm' : fx?.seq || 0} onPointerDown={tap} className={`no-outline relative shrink-0 flex flex-col items-center justify-center rounded-3xl select-none ${fx && fx.kind !== 'perfect' ? 'shake' : ''}`} style={{ touchAction: 'none', height: 92, background: 'repeating-linear-gradient(90deg, rgba(120,80,40,.08) 0 2px, transparent 2px 26px), linear-gradient(#f6e6c4, #e6cc9c)', border: '3px solid #6b431f', color: '#3a2411' }}>
         {fx?.kind === 'perfect' && <div key={fx.seq} className="stack-flash absolute inset-0 rounded-3xl pointer-events-none" />}
-        {over ? <div className="cute text-3xl text-center">{tw.down ? `💥 ${t('房子倒了！', 'Your house fell!')}` : `🏆 ${t('封顶了！', 'Topped out!')}`}<div className="text-base opacity-70">{t('看看别人能盖多高', 'Watch how high the others get')}</div></div> : <>
-          <div className="stack-btn cute text-3xl text-center">{t('放下楼层', 'DROP')}<div className="text-sm opacity-80">{t('DROP', '放下楼层')}</div></div>
-          <div className="text-sm font-bold opacity-70 mt-3">{t('下半屏随便点都可以', 'Tap anywhere down here')}</div>
-        </>}
+        {over ? <div className="cute text-2xl text-center">{tw.down ? `💥 ${t('房子倒了！', 'Your house fell!')}` : `🏆 ${t('封顶了！', 'Topped out!')}`}<div className="text-sm opacity-70">{t('看看别人能盖多高', 'Watch how high the others get')}</div></div>
+          : <div className="stack-btn cute text-2xl text-center" style={{ padding: '10px 36px' }}>{t('放下楼层', 'DROP')}</div>}
       </div>
     </>
   )
