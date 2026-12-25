@@ -66,7 +66,8 @@ describe('duck catch', () => {
     const st = D.create(ids, {}, ctx())
     st.ducks = [{ id: 99, kind: 'gold', x: 0.5, y: 0.5, vx: 0, vy: 0, born: Date.now() }]
     D.handle(st, 'a', { a: 'catch', x: 0.5, y: 0.5 }, ctx())
-    expect(st.scores.a).toBe(3)
+    expect(st.scores.a).toBe(30)
+    expect(st.streak.a).toBe(1)
     D.handle(st, 'a', { a: 'catch', x: 0.5, y: 0.5 }, ctx())
     expect(st.events.length).toBe(1)
     D.rt(st, 'b', { x: 5, y: -1 })

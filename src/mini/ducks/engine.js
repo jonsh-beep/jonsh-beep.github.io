@@ -1,8 +1,11 @@
 // 抓鸭子: ducks paddle round a pond on the TV; each phone steers a net. Positions are 0..1.
 export const defaults = { seconds: 60, rounds: 2 }
-export const ASPECT = 880 / 600 // pond width : height on the TV
+// the swimming zone inside the painted water of duck-pond.jpg, in TV stage pixels
+export const POND = { x: 128, y: 101, w: 998, h: 518 }
+export const ASPECT = POND.w / POND.h
 export const REACH = 0.075, COOLDOWN = 700
-export const POINTS = { duck: 1, gold: 3, croc: -2 }
+export const POINTS = { duck: 10, duckling: 15, gold: 30, croc: -20 }
+const SPEED = { duck: 0.1, duckling: 0.2, gold: 0.17, croc: 0.07 }
 const REVEAL_MS = 7000
 
 const arm = (st, ctx, ms) => { st.deadline = ms ? Date.now() + ms : null; ctx?.timer('t', ms || null) }
@@ -11,8 +14,8 @@ export const at = (d, now) => { const s = (now - d.born) / 1000; return { x: wav
 
 function spawn(st, kind) {
   const roll = Math.random()
-  kind = kind || (roll < 0.1 ? 'gold' : roll < 0.22 ? 'croc' : 'duck')
-  const speed = kind === 'gold' ? 0.22 : kind === 'croc' ? 0.07 : 0.11
+  kind = kind || (roll < 0.08 ? 'gold' : roll < 0.2 ? 'croc' : roll < 0.38 ? 'duckling' : 'duck')
+  const speed = SPEED[kind]
   const a = Math.random() * Math.PI * 2
   return { id: ++st.nextId, kind, x: Math.random(), y: Math.random(), vx: Math.cos(a) * speed * (0.7 + Math.random() * 0.6), vy: Math.sin(a) * speed * (0.7 + Math.random() * 0.6), born: Date.now() }
 }
@@ -23,9 +26,9 @@ export function create(ids, { seconds = 60, rounds = 2 } = {}, ctx) {
   return st
 }
 function startRound(st, ctx) {
-  st.phase = 'play'; st.cool = {}; st.caught = Object.fromEntries(st.order.map((p) => [p, 0]))
+  st.phase = 'play'; st.cool = {}; st.streak = {}; st.caught = Object.fromEntries(st.order.map((p) => [p, 0]))
   const n = 6 + Math.min(8, st.order.length)
-  st.ducks = Array.from({ length: n }, (_, i) => spawn(st, i === 0 ? 'gold' : i === 1 ? 'croc' : 'duck'))
+  st.ducks = Array.from({ length: n }, (_, i) => spawn(st, ['gold', 'croc', 'duckling'][i] || 'duck'))
   arm(st, ctx, st.seconds * 1000)
 }
 function next(st, ctx) {
@@ -54,12 +57,13 @@ export function handle(st, pid, msg, ctx) {
     if (kind !== 'croc') st.caught[pid]++
     st.ducks = st.ducks.map((d, i) => (i === best ? spawn(st) : d))
   }
+  st.streak[pid] = kind && kind !== 'croc' ? (st.streak[pid] || 0) + 1 : 0 // ducks in a row
   st.events = [...st.events.slice(-9), { seq: ++st.seq, pid, x, y, kind }]
   return null
 }
 
 export function pub(st) {
-  return { phase: st.phase, round: st.round, rounds: st.rounds, order: st.order, scores: st.scores, caught: st.caught, deadline: st.deadline, ducks: st.ducks, nets: st.nets, events: st.events }
+  return { phase: st.phase, round: st.round, rounds: st.rounds, order: st.order, scores: st.scores, caught: st.caught, streak: st.streak, deadline: st.deadline, ducks: st.ducks, nets: st.nets, events: st.events }
 }
 export const priv = (st, pid) => (st.order.includes(pid) ? { in: true } : null)
 
