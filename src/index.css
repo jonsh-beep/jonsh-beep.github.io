@@ -219,3 +219,14 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .sparkle i:nth-child(2) { animation-delay: .1s } .sparkle i:nth-child(3) { animation-delay: .2s }
 @keyframes sparkle { from { transform: scale(.2); opacity: 1 } to { transform: scale(1.8); opacity: 0 } }
 .valley :is(.zone-sign, .wk-name, .wk-bubble, .lobby-bar, .cam-toggle) { text-shadow: none; }
+
+/* ---- 叠房子 ---- */
+@keyframes stack-land { from { transform: translateY(var(--from, -120px)) } to { transform: translateY(0) } }
+@keyframes stack-fall { to { transform: translate(0, 420px) rotate(var(--spin, 60deg)); opacity: 0 } }
+.stack-float { animation: stack-float 1s ease-out forwards; pointer-events: none; text-shadow: 2px 0 #3a2411, -2px 0 #3a2411, 0 2px #3a2411, 0 -2px #3a2411 !important; }
+@keyframes stack-float { 0% { transform: translateY(12px) scale(.6); opacity: 0 } 20% { transform: translateY(0) scale(1.15); opacity: 1 } 100% { transform: translateY(-38px) scale(1); opacity: 0 } }
+.stack-flash { background: radial-gradient(circle, rgba(255,226,122,.95), rgba(255,200,60,.35)); animation: stack-flash .5s ease-out forwards; }
+@keyframes stack-flash { to { opacity: 0 } }
+.stack-settle * { transition: left .7s, top .7s, width .7s, height .7s, background-size .7s, background-position .7s; }
+.stack-btn { width: 78%; padding: 22px 0 18px; border-radius: 22px; color: #fff6dd; border: 3px solid #2e1a08; background: repeating-linear-gradient(90deg, rgba(0,0,0,.1) 0 2px, transparent 2px 22px), linear-gradient(#b5743a, #86511f); box-shadow: 0 10px 0 #4d2d0f, 0 14px 14px rgba(0,0,0,.3); transition: transform .06s, box-shadow .06s; text-shadow: 0 2px 0 rgba(0,0,0,.45); }
+div:active > .stack-btn { transform: translateY(8px); box-shadow: 0 2px 0 #4d2d0f, 0 4px 6px rgba(0,0,0,.3); }

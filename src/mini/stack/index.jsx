@@ -4,6 +4,7 @@ import { secs, byIdOf, Spectator, R } from '../ui'
 import { say } from '../../utils/voiceModerator'
 import { sfx, haptic } from '../../utils/soundEngine'
 import * as E from './engine'
+import * as A from './art'
 
 export const id = 'stack', icon = '🏠', zh = '叠房子', en = 'House Stack', min = 2, max = 12
 export { defaults } from './engine'
@@ -30,59 +31,98 @@ export function Rules({ big }) {
   )
 }
 
-const HUES = ['#f4a261', '#e76f51', '#8ab17d', '#5b8db8', '#e9c46a', '#b27cf0']
-// one tower drawn in a box `w` wide; only the top `show` floors fit
-function Tower({ tw, w, floorH, show, moving }) {
-  const from = Math.max(0, tw.floors.length - show)
-  return (
-    <div className="relative" style={{ width: w, height: floorH * (show + 2) }}>
-      {tw.floors.slice(from).map((f, i) => { const n = from + i; return (
-        <div key={n} className="absolute" style={{ left: `${f.x}%`, width: `${f.w}%`, bottom: i * floorH, height: floorH, background: n === 0 ? '#6b4a1f' : HUES[n % HUES.length], border: '2px solid #24292e', boxSizing: 'border-box', overflow: 'hidden' }}>
-          {n > 0 && floorH >= 14 && <div className="h-full flex justify-evenly items-center">{Array.from({ length: Math.max(1, Math.floor(f.w / 9)) }).map((_, k) => <span key={k} style={{ width: floorH * 0.35, height: floorH * 0.55, background: '#fff6c9', border: '1px solid #24292e' }} />)}</div>}
-        </div>
-      ) })}
-      {moving && <div ref={moving} className="absolute" style={{ bottom: (tw.floors.length - from) * floorH + 6, height: floorH, width: `${tw.floors.at(-1).w}%`, left: 0, background: HUES[tw.floors.length % HUES.length], border: '2px solid #24292e', boxSizing: 'border-box' }} />}
-    </div>
-  )
+const GROUND = 612, RAIL = 114, HOOK_H = 64, SKYLINE = 128
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const WOOD = 'linear-gradient(#b98652, #7a4f26)'
+
+// phone and TV clocks differ, so a phone swings its floor by the TV's clock (estimated from each update)
+function useHostClock(t) {
+  const samples = useRef([])
+  if (t && samples.current.at(-1)?.t !== t) samples.current = [...samples.current.slice(-7), { t, off: t - Date.now() }]
+  return () => Date.now() + Math.max(...samples.current.map((s) => s.off), samples.current.length ? -Infinity : 0)
 }
 
-function Play({ u, me, send, t }) {
-  const tw = u.towers[me.pid]
-  const n = tw.floors.length, w = tw.floors.at(-1).w
-  const block = useRef(null), born = useRef(performance.now()), sent = useRef(0)
+function Play({ u, me, send, t, pid }) {
+  const tw = u.towers[pid]
+  const n = tw.floors.length, top = tw.floors.at(-1), w = top.w
   const over = tw.down || E.height(tw) >= E.ROOF
+  const now = useHostClock(u.t), box = useRef(null), block = useRef(null), sent = useRef(0), x = useRef(0)
+  const [width, setWidth] = useState(343), [falling, setFalling] = useState(false), [fx, setFx] = useState(null)
+  useEffect(() => { if (box.current) setWidth(box.current.clientWidth || 343) }, [])
+  const full = width * E.BASE_W / 100, fh = full * A.FLOOR_RATIO
+  const px = (v) => (v / 100) * width
+  useEffect(() => { setFalling(false) }, [n, u.round])
   useEffect(() => {
-    born.current = performance.now() - Math.random() * 900
     let raf
-    const loop = () => { raf = requestAnimationFrame(loop); if (block.current) block.current.style.left = `${E.swing(performance.now() - born.current, w, n)}%` }
+    const loop = () => {
+      raf = requestAnimationFrame(loop)
+      if (sent.current === `${u.round}-${n}`) return // frozen where it was released
+      x.current = E.swing(now() - tw.since, w, n)
+      if (block.current) block.current.style.transform = `translateX(${px(x.current)}px)`
+    }
     loop()
     return () => cancelAnimationFrame(raf)
-  }, [n, w, u.round])
+  }, [n, w, u.round, tw.since, width]) // eslint-disable-line
+
+  // what happened to my last drop
+  const mine = [...u.events].reverse().find((e) => e.pid === pid), seen = useRef(mine?.seq || 0)
+  useEffect(() => {
+    if (!mine || mine.seq <= seen.current) return
+    seen.current = mine.seq
+    const kind = mine.k === 'down' ? 'down' : mine.perfect ? 'perfect' : 'trim'
+    setFx({ kind, seq: mine.seq, streak: mine.streak })
+    if (kind === 'perfect') sfx.chime(4); else if (kind === 'down') sfx.bad(); else sfx.flip()
+    haptic(kind === 'perfect' ? 15 : [40, 40, 40])
+  }, [mine?.seq]) // eslint-disable-line
+
   const tap = () => {
-    if (over || sent.current === `${u.round}-${n}`) return
+    if (over || u.phase !== 'play' || sent.current === `${u.round}-${n}`) return
     sent.current = `${u.round}-${n}`
-    send({ a: 'drop', x: E.swing(performance.now() - born.current, w, n), floor: n })
-    sfx.pop(); haptic(25)
+    send({ a: 'drop', x: x.current, floor: n })
+    setFalling(true); sfx.pop(); haptic(15)
+    const key = sent.current
+    setTimeout(() => { if (sent.current === key) { sent.current = 0; setFalling(false) } }, 1200) // lost on the way: let them try again
   }
   return (
-    <button onPointerDown={tap} className="flex-1 min-h-0 flex flex-col items-center justify-end rounded-3xl bg-white/10 overflow-hidden touch-none select-none">
-      <div className="cute text-3xl py-1">{tw.down ? `💥 ${t('倒了！', 'It fell!')}` : E.height(tw) >= E.ROOF ? `🏆 ${t('封顶！', 'Topped out!')}` : t('点屏幕放下', 'Tap to drop')}</div>
-      <div className="w-full px-1"><Tower tw={tw} w="100%" floorH={24} show={13} moving={over ? null : block} /></div>
-    </button>
+    <>
+      <div ref={box} className="no-outline relative shrink-0 overflow-hidden rounded-2xl" style={{ height: '34%', minHeight: 170, border: '3px solid #24292e', background: `url(${A.BG}) center / cover` }}>
+        <div className="absolute top-0 bottom-0" style={{ left: px(top.x + top.w / 2), borderLeft: '2px dashed rgba(36,41,46,.45)' }} />
+        {n === 1
+          ? <A.Sprite name="pedestal" w={full * 1.25} style={{ position: 'absolute', left: px(50) - full * 0.625, bottom: 0 }} />
+          : <A.Slice art={A.floorArt(n - 1, top.gold)} left={px(top.x)} width={px(top.w)} mid={px(top.mid)} full={full} height={fh} style={{ bottom: 0 }} />}
+        {!over && <div ref={block} className="absolute left-0" style={{ bottom: falling ? (n === 1 ? full * 1.25 * 207 / 424 : fh) : undefined, top: falling ? undefined : 8, transition: 'bottom .18s ease-in' }}>
+          <div className="relative" style={{ width: px(w), height: fh }}><A.Slice art={A.floorArt(n)} left={0} width={px(w)} mid={px(w) / 2} full={full} height={fh} style={{ top: 0 }} /></div>
+        </div>}
+        {fx?.kind === 'perfect' && <div key={fx.seq} className="stack-float cute absolute left-0 right-0 text-center text-3xl" style={{ top: '30%', color: '#b7791f' }}>{t('完美！', 'Perfect!')}{fx.streak >= 2 && ` x${fx.streak}`}</div>}
+      </div>
+      <div key={fx?.kind === 'perfect' ? 'calm' : fx?.seq || 0} onPointerDown={tap} className={`no-outline relative flex-1 min-h-0 flex flex-col items-center justify-center rounded-3xl select-none ${fx && fx.kind !== 'perfect' ? 'shake' : ''}`} style={{ touchAction: 'none', background: 'repeating-linear-gradient(90deg, rgba(120,80,40,.08) 0 2px, transparent 2px 26px), linear-gradient(#f6e6c4, #e6cc9c)', border: '3px solid #6b431f', color: '#3a2411' }}>
+        {fx?.kind === 'perfect' && <div key={fx.seq} className="stack-flash absolute inset-0 rounded-3xl pointer-events-none" />}
+        {over ? <div className="cute text-3xl text-center">{tw.down ? `💥 ${t('房子倒了！', 'Your house fell!')}` : `🏆 ${t('封顶了！', 'Topped out!')}`}<div className="text-base opacity-70">{t('看看别人能盖多高', 'Watch how high the others get')}</div></div> : <>
+          <div className="stack-btn cute text-3xl text-center">{t('放下楼层', 'DROP')}<div className="text-sm opacity-80">{t('DROP', '放下楼层')}</div></div>
+          <div className="text-sm font-bold opacity-70 mt-3">{t('下半屏随便点都可以', 'Tap anywhere down here')}</div>
+        </>}
+      </div>
+    </>
   )
 }
 
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg
   if (!m) return <Spectator t={t} />
-  const by = byIdOf(pub.players)
+  const by = byIdOf(pub.players), p = by[me.pid]
   const tw = u.towers[me.pid]
+  const live = (id) => u.scores[id] + (u.phase === 'play' ? E.height(u.towers[id]) : 0)
+  const rank = 1 + u.order.filter((id) => live(id) > live(me.pid)).length
   return (
-    <div className="flex-1 min-h-0 flex flex-col p-3 gap-2">
-      <div className="flex justify-between font-black"><span>{t(`第 ${u.round}/${u.rounds} 回合`, `Round ${u.round}/${u.rounds}`)}</span><span>🏠 {E.height(tw)} {t('层', 'floors')}</span><span className="text-amber-300">{u.phase === 'play' ? `⏱ ${secs(u.deadline)}s` : ''}</span></div>
-      {u.phase === 'play' ? <Play u={u} me={me} send={send} t={t} /> : <div className="rounded-2xl bg-white/10 p-3 flex flex-col gap-1">
+    <div className="flex-1 min-h-0 flex flex-col p-3 gap-2" style={{ height: '100%' }}>
+      <div className="flex items-center gap-2 rounded-2xl bg-white/10 px-2 py-1">
+        <Avatar a={p?.avatar} size={44} />
+        <div className="flex-1 min-w-0"><div className="font-black truncate">{p?.name}</div><div className="text-xs">{t(`第 ${u.round}/${u.rounds} 回合`, `Round ${u.round}/${u.rounds}`)}{u.phase === 'play' && ` · ⏱ ${secs(u.deadline)}s`}</div></div>
+        <b className="text-xl">{E.height(tw)}{t('层', 'F')}</b><b>🔥x{tw.streak}</b><b>{t(`第${rank}名`, `#${rank}`)}</b>
+      </div>
+      {u.phase === 'play' ? <Play key={u.round} u={u} me={me} send={send} t={t} pid={me.pid} /> : <div className="rounded-2xl bg-white/10 p-3 flex flex-col gap-1">
         <div className="cute text-2xl text-center">{u.phase === 'over' ? t('最终排名', 'Final standings') : t('本回合结果', 'Round result')}</div>
-        {[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((p) => <div key={p} className="flex items-center gap-2"><Avatar a={by[p]?.avatar} size={30} /><b className="flex-1 truncate">{by[p]?.name}</b><span>🏠{E.height(u.towers[p])}</span><b className="w-12 text-right">{u.scores[p]}</b></div>)}
+        {[...u.order].sort((a, b) => u.scores[b] - u.scores[a]).map((id) => <div key={id} className="flex items-center gap-2"><Avatar a={by[id]?.avatar} size={30} /><b className="flex-1 truncate">{by[id]?.name}</b><span>🏠{E.height(u.towers[id])}</span><b className="w-12 text-right">{u.scores[id]}</b></div>)}
         {u.phase === 'reveal' && me.pid === pub.hostId && <button onClick={() => send({ a: 'next' })} className="btn bg-emerald-500 !py-2 mt-2">{t('下一回合', 'Next round')}</button>}
       </div>}
     </div>
@@ -91,32 +131,124 @@ export function Phone({ pub, me, send, t }) {
 
 export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players), n = u.order.length
-  const last = useRef(u.events.at(-1)?.seq || 0)
+  const heights = u.order.map((p) => E.height(u.towers[p])), tallest = Math.max(0, ...heights)
+  const building = u.order.filter((p) => !u.towers[p].down).map((p) => E.height(u.towers[p]))
+  const spread = tallest - (building.length ? Math.min(...building) : tallest)
+  const colW = Math.min(300, Math.floor(1170 / n))
+  const base = colW * (E.BASE_W / 100)
+  const done = u.phase !== 'play'
+  // while building, never so small that houses turn into specks; at the end of a round, pull back to show every house whole
+  const zoom = done ? clamp(420 / ((tallest + 1) * base * A.FLOOR_RATIO), 0.15, 1) : clamp(330 / ((spread + 2) * base * A.FLOOR_RATIO), 0.75, 1)
+  const full = base * zoom, fh = full * A.FLOOR_RATIO, pedW = full * 1.3, pedH = pedW * 207 / 424, pedTop = GROUND - pedH
+  const center = (i) => 660 + (i - (n - 1) / 2) * colW
+  const X = (i, x) => center(i) + ((x - 50) / 100) * colW * zoom
+  const hangTop = RAIL + HOOK_H - 8
+  const climb = done ? 0 : Math.max(0, hangTop + fh + 18 - (pedTop - tallest * fh)) // how far the view has risen
+
+  // the camera and the crane hooks move every frame without re-rendering
+  const state = useRef({}), world = useRef(null), sky = useRef(null), ruler = useRef(null), cranes = useRef({}), cam = useRef(climb)
+  state.current = { u, climb, colW, zoom, center }
   useEffect(() => {
-    for (const e of u.events) {
-      if (e.seq <= last.current) continue
-      last.current = e.seq
-      if (e.k === 'down') say(`${name(e.pid)}的房子倒了！`, `${name(e.pid)}'s house fell!`)
-      else say(`${name(e.pid)}盖到${e.h}层！`, `${name(e.pid)} reached floor ${e.h}!`)
+    let raf, prev = performance.now()
+    const loop = (now) => {
+      raf = requestAnimationFrame(loop)
+      const s = state.current, dt = Math.min(0.05, (now - prev) / 1000); prev = now
+      cam.current += (s.climb - cam.current) * (1 - Math.exp(-dt * 4))
+      const c = cam.current
+      if (world.current) world.current.style.transform = `translateY(${c}px)`
+      if (ruler.current) ruler.current.style.transform = `translateY(${c}px)`
+      if (sky.current) sky.current.style.transform = `translateY(${Math.min(c * 0.45, 420)}px)`
+      s.u.order.forEach((p, i) => {
+        const el = cranes.current[p], tw = s.u.towers[p]
+        if (!el) return
+        const w = tw.floors.at(-1).w, x = E.swing(Date.now() - tw.since, w, tw.floors.length)
+        el.style.transform = `translateX(${s.center(i) + ((x + w / 2 - 50) / 100) * s.colW * s.zoom}px)`
+      })
     }
-  }, [u.events, name])
-  const colW = Math.min(230, Math.floor(1220 / n)), tallest = Math.max(1, ...u.order.map((p) => E.height(u.towers[p])))
-  const show = Math.max(12, Math.min(24, tallest + 2)), floorH = Math.floor(440 / (show + 1))
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  // one-off effects: sliced-off pieces, "perfect" callouts and the announcer
+  const last = useRef(u.events.at(-1)?.seq || 0)
+  const [fx, setFx] = useState([])
+  useEffect(() => {
+    const fresh = u.events.filter((e) => e.seq > last.current)
+    if (!fresh.length) return
+    last.current = u.events.at(-1).seq
+    fresh.forEach((e) => {
+      if (e.k === 'down') { sfx.boom(); say(`${name(e.pid)}的房子倒了！`, `${name(e.pid)}'s house fell!`) }
+      else if (e.gold) sfx.chime(5); else sfx.pop()
+      if (e.k === 'drop' && e.h % 10 === 0) say(`${name(e.pid)}盖到${e.h}层！`, `${name(e.pid)} reached floor ${e.h}!`)
+    })
+    setFx((old) => [...old.slice(-20), ...fresh])
+    const ids = new Set(fresh.map((e) => e.seq))
+    setTimeout(() => setFx((old) => old.filter((e) => !ids.has(e.seq))), 1100)
+  }, [u.events]) // eslint-disable-line
+  const phase = useRef(u.phase)
+  useEffect(() => { if (phase.current !== u.phase && u.phase !== 'play') sfx.fanfare(); phase.current = u.phase }, [u.phase])
+
+  const leader = tallest > 0 ? u.order.find((p) => E.height(u.towers[p]) === tallest) : null
+  const floorTop = (k) => pedTop - k * fh
+  const marks = Array.from({ length: Math.floor((tallest + 8) / 5) }, (_, i) => (i + 1) * 5)
   return (
-    <>
-      <div className="absolute text-center cute text-3xl" style={{ left: 0, right: 0, top: 68 }}>{t(`第 ${u.round}/${u.rounds} 回合`, `Round ${u.round}/${u.rounds}`)} {u.phase === 'play' ? `⏱ ${secs(u.deadline)}` : u.phase === 'over' ? t('· 游戏结束', '· Game over') : t('· 本回合结束', '· Round over')}</div>
-      <div className="absolute flex justify-center items-end" style={{ left: 30, right: 30, top: 115, bottom: 16 }}>
-        {u.order.map((p) => {
-          const tw = u.towers[p], h = E.height(tw), lead = h === tallest && h > 0
+    <div className="absolute inset-0 overflow-hidden" style={{ background: '#5b959f' }}>
+      <div ref={sky} className="absolute inset-0">
+        <div className="absolute left-0 right-0" style={{ top: -430, height: 432, background: 'linear-gradient(#2c4a6e, #5b959f)' }} />
+        <img src={A.BG} alt="" draggable={false} className="absolute left-0 top-0" style={{ width: 1280, height: 720, maxWidth: 'none' }} />
+      </div>
+      <div ref={world} className={`absolute inset-0 ${done ? 'stack-settle' : ''}`}>
+        {u.order.map((p, i) => {
+          const tw = u.towers[p], h = E.height(tw), finished = tw.down || h >= E.ROOF || u.phase !== 'play', crown = tw.floors[h]
+          const roofW = (crown.w / 100) * colW * zoom * 1.22
           return (
-            <div key={p} className="flex flex-col items-center justify-end h-full" style={{ width: colW }}>
-              <div className="cute text-4xl">{lead && '👑'}{h}{tw.down && ' 💥'}</div>
-              <div className="flex-1 flex items-end" style={{ borderBottom: '6px solid #24292e' }}><Tower tw={tw} w={colW - 16} floorH={floorH} show={show} /></div>
-              <div className="tvpanel flex items-center gap-1 px-2 py-1 mt-2 max-w-full"><Avatar a={by[p]?.avatar} size={34} /><b className="truncate text-lg">{by[p]?.name}</b><b>⭐{u.scores[p]}</b></div>
+            <div key={p}>
+              <A.Sprite name="pedestal" w={pedW} style={{ position: 'absolute', left: center(i) - pedW / 2, top: pedTop }} />
+              {tw.floors.map((f, k) => k > 0 && floorTop(k) < 720 && (
+                <A.Slice key={`${u.round}-${k}`} art={A.floorArt(k, f.gold)} left={X(i, f.x)} width={(f.w / 100) * colW * zoom} mid={X(i, f.mid)} full={full} height={fh + 1}
+                  style={{ top: floorTop(k), '--from': `${hangTop - floorTop(k) - cam.current}px`, animation: 'stack-land .22s ease-in' }} />
+              ))}
+              {finished && h > 0 && <A.Sprite key={`roof-${u.round}`} name="roof" w={roofW} style={{ position: 'absolute', left: X(i, crown.x + crown.w / 2) - roofW / 2, top: floorTop(h) - roofW * 208 / 460 + 6, '--from': '-260px', animation: 'stack-land .5s cubic-bezier(.4,0,1,1) both' }} />}
+              {fx.filter((e) => e.pid === p).map((e) => (
+                <div key={e.seq}>
+                  {e.cut && e.cut.w > 0.5 && <A.Slice art={A.floorArt(e.h + (e.k === 'down' ? 1 : 0))} left={X(i, e.cut.x)} width={(e.cut.w / 100) * colW * zoom} mid={X(i, e.cut.mid)} full={full} height={fh} style={{ top: floorTop(e.h + (e.k === 'down' ? 1 : 0)), animation: `stack-fall 1s cubic-bezier(.45,0,.9,.5) forwards`, '--spin': e.cut.x + e.cut.w / 2 > e.cut.mid ? '70deg' : '-70deg' }} />}
+                  {e.perfect && <div className="stack-float cute absolute text-center whitespace-nowrap" style={{ left: center(i) - 90, width: 180, top: floorTop(e.h) - 34, fontSize: e.gold ? 34 : 24, color: '#ffe27a' }}>{e.gold && '✨'}{t('完美！', 'Perfect!')}{e.streak >= 2 && ` x${e.streak}`}{e.gold && '✨'}</div>}
+                </div>
+              ))}
             </div>
           )
         })}
       </div>
-    </>
+      <div className="absolute left-0 overflow-hidden pointer-events-none" style={{ top: SKYLINE, width: 90, height: GROUND - SKYLINE, maskImage: 'linear-gradient(transparent, #000 36px)' }}>
+      <div ref={ruler} className="absolute" style={{ left: 14, top: -SKYLINE, width: 56 }}>
+        <div className="absolute" style={{ left: 8, top: floorTop(tallest + 8), height: GROUND - floorTop(tallest + 8), width: 4, background: '#6b431f', borderRadius: 2 }} />
+        {marks.map((k) => <div key={k} className="absolute flex items-center gap-1 font-black text-sm" style={{ left: 8, top: floorTop(k) - 10 }}><span style={{ width: 12, height: 4, background: '#6b431f' }} />{k}{t('层', 'F')}</div>)}
+      </div>
+      </div>
+      {u.phase === 'play' && <>
+        <div className="absolute" style={{ left: 40, right: 20, top: RAIL - 7, height: 12, background: WOOD, border: '2px solid #3a2411', borderRadius: 6 }} />
+        {u.order.map((p) => {
+          const tw = u.towers[p], k = tw.floors.length, w = (tw.floors.at(-1).w / 100) * colW * zoom
+          if (tw.down || E.height(tw) >= E.ROOF) return null
+          return (
+            <div key={p} ref={(el) => { cranes.current[p] = el }} className="absolute left-0" style={{ top: RAIL - 4 }}>
+              <A.Sprite name="hook" h={HOOK_H} style={{ position: 'absolute', left: -HOOK_H * 154 / 385 / 2, top: 0 }} />
+              <A.Slice art={A.floorArt(k)} left={-w / 2} width={w} mid={0} full={full} height={fh} style={{ top: HOOK_H - 8 + 4 }} />
+            </div>
+          )
+        })}
+      </>}
+      <div className="tvpanel absolute flex items-center gap-4 px-5 py-1 cute text-2xl whitespace-nowrap" style={{ left: '50%', top: 56, transform: 'translateX(-50%)' }}>
+        <span>{t(`第 ${u.round}/${u.rounds} 回合`, `Round ${u.round}/${u.rounds}`)}</span>
+        <span>{u.phase === 'play' ? `⏱ ${secs(u.deadline)}` : u.phase === 'over' ? t('游戏结束', 'Game over') : t('本回合结束', 'Round over')}</span>
+        {leader && <span className="flex items-center gap-1">👑 <Avatar a={by[leader]?.avatar} size={30} />{by[leader]?.name}</span>}
+      </div>
+      {u.order.map((p, i) => (
+        <div key={p} className="tvpanel absolute flex flex-col items-center leading-tight" style={{ left: center(i) - Math.min(colW - 6, 190) / 2, width: Math.min(colW - 6, 190), top: GROUND + 10, padding: '2px 4px' }}>
+          <div className={`flex items-center max-w-full ${n > 8 ? 'flex-col' : 'gap-1'}`}><Avatar a={by[p]?.avatar} size={n > 8 ? 28 : 36} /><b className={`truncate max-w-full ${n > 8 ? 'text-xs' : ''}`}>{by[p]?.name}</b></div>
+          <div className={`flex items-center whitespace-nowrap font-black ${n > 8 ? 'gap-1 text-sm' : 'gap-2'}`}><span className={n > 8 ? 'text-base' : 'text-xl'}>{heights[i]}{t('层', 'F')}{u.towers[p].down && ' 💥'}</span><span>⭐{u.scores[p]}</span></div>
+        </div>
+      ))}
+    </div>
   )
 }

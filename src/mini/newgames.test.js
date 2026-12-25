@@ -27,9 +27,9 @@ describe('house stack', () => {
   it('cuts the overhang, keeps width when perfect and falls on a miss', () => {
     const tw = { floors: [{ x: 30, w: 40 }], down: false, streak: 0 }
     S.drop(tw, 40)
-    expect(tw.floors[1]).toEqual({ x: 40, w: 30 })
+    expect(tw.floors[1]).toMatchObject({ x: 40, w: 30, mid: 60 })
     S.drop(tw, 40.5)
-    expect(tw.floors[2]).toEqual({ x: 40, w: 30 })
+    expect(tw.floors[2]).toMatchObject({ x: 40, w: 30 })
     expect(S.drop(tw, 75).down).toBe(true)
   })
   it('ignores a second tap meant for a floor already placed', () => {
