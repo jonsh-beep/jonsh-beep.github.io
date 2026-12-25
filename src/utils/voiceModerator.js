@@ -18,19 +18,32 @@ const MALE = /yunxi|yunyang|yunjian|kangkang|danny|daniel|alex|fred|david|mark|g
 function load() { if (!synth) return; voices = synth.getVoices() || [] }
 if (synth) { load(); synth.onvoiceschanged = load }
 
+// how human a voice sounds matters most: neural voices, then Google / Siri-quality ones, then basic built-ins, novelty voices last
+export function scoreVoice(v, gender = 'f') {
+  const n = `${v.name} ${v.voiceURI || ''}`
+  const quality = /natural|neural|online/i.test(n) ? 30 : /premium|enhanced|siri/i.test(n) ? 25 : /google/i.test(n) ? 20
+    : /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|zarvox|bubbles)\b/i.test(v.name) ? -20 : /compact/i.test(n) ? -5 : 0
+  const match = gender === 'm' ? (MALE.test(v.name) ? 4 : FEMALE.test(v.name) ? -3 : 0) : (FEMALE.test(v.name) ? 4 : MALE.test(v.name) ? -3 : 0)
+  return quality + match + (v.localService ? 1 : 0)
+}
+
 function pickVoice(lang, gender) {
   if (!voices.length) load()
   const L = lang === 'zh' ? /^zh(-|_)?(CN|Hans)?/i : /^en(-|_)?(US|GB)?/i
   let list = voices.filter((v) => L.test(v.lang) || (lang === 'zh' && /^zh/i.test(v.lang)))
   if (lang === 'zh') { const cn = list.filter((v) => /CN|Hans/i.test(v.lang)); if (cn.length) list = cn }
   if (!list.length) return null
-  const score = (v) => (v.localService ? 3 : 0) + (/natural|premium|enhanced/i.test(v.name) ? 2 : 0) + (/google|microsoft|apple|tingting|samantha/i.test(v.name + v.voiceURI) ? 1 : 0) + (gender === 'f' && FEMALE.test(v.name) ? 4 : 0) + (gender === 'm' && MALE.test(v.name) ? 4 : 0) - (gender === 'f' && MALE.test(v.name) ? 3 : 0) - (gender === 'm' && FEMALE.test(v.name) ? 3 : 0)
-  return list.sort((a, b) => score(b) - score(a))[0]
+  return list.slice().sort((a, b) => scoreVoice(b, gender) - scoreVoice(a, gender))[0]
 }
 
 export const voiceMode = () => mode
 export function setVoiceMode(m) { mode = m; LS.setItem('ph_voice', m); if (m === 'off') cancelAll(); emit() }
 export const setLang = (l) => { hubLang = l === 'en' ? 'en' : 'zh' }
+// the host picked a language on their phone: drop any TV-side voice language so the voice follows it
+export function followLang(l) {
+  if (mode !== 'off' && mode !== 'auto') setVoiceMode('auto')
+  setLang(l)
+}
 export const subtitle = () => sub
 export const onVoice = (f) => { subs.add(f); return () => subs.delete(f) }
 export const voiceSupported = () => !!synth
@@ -61,7 +74,7 @@ function pump() {
     const u = new SpeechSynthesisUtterance(item.text)
     const v = pickVoice(item.lang, mode === 'zh-m' ? 'm' : 'f')
     if (v) { u.voice = v; u.lang = v.lang } else u.lang = item.lang === 'zh' ? 'zh-CN' : 'en-US'
-    u.rate = item.lang === 'zh' ? 0.95 : 1; u.pitch = 1
+    u.rate = 1; u.pitch = 1
     u.onend = done; u.onerror = done
     timer = setTimeout(done, est + 6000) // safety: some browsers never fire onend
     holdDuck(true) // only when something is really spoken, not for subtitle-only lines

@@ -17,7 +17,7 @@ import { fx } from '../components/ui/ParticleOverlay'
 const AVATARS = AVATAR_KEYS
 
 export default function Play({ room }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const [profile, setProfile] = useState(loadProfile())
   const [d, setD] = useState({ conn: 'connecting', pub: null, me: null, error: null })
   const client = useRef(null)
@@ -35,6 +35,9 @@ export default function Play({ room }) {
     return () => c.destroy()
   }, [profile?.pid, room]) // eslint-disable-line -- renames are sent over the same connection
   const send = (m) => client.current?.send(m)
+  // the TV follows the host's language (nobody touches the TV)
+  const amHost = d.me?.isHost, online = d.conn === 'online'
+  useEffect(() => { if (amHost && online) client.current?.send({ type: 'hostLang', lang }) }, [amHost, online, lang])
 
   if (!room) return <div className="p-8 text-center text-xl">{t('缺少房间码，请重新扫码。', 'Missing room code – scan the QR again.')}</div>
   if (!profile) return <Join key="new" onDone={(n, a) => setProfile(saveProfile(n, a))} />

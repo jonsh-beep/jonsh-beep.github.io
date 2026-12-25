@@ -10,9 +10,9 @@ import { MINI, allGames } from '../mini/registry'
 import { miniSound, countdownTick } from '../mini/sound'
 import { moodFor } from '../mini/mood'
 import { LobbyTV, RulesTV } from './LobbyTV'
-import { useT } from '../i18n'
+import { useT, setLang as setUiLang } from '../i18n'
 import { sfx, bgm, unlock, soundOn, isMuted, setMuted } from '../sfx'
-import { setLang as setVoiceLang, unlockVoice, say, cancelAll } from '../utils/voiceModerator'
+import { setLang as setVoiceLang, unlockVoice, say, cancelAll, followLang } from '../utils/voiceModerator'
 import Subtitle from '../components/ui/Subtitle'
 import { setBgm, stopBgm, unlockBgm, installDuck, bgmFor } from '../utils/bgmManager'
 import MapStage from '../mini/MapStage.jsx'
@@ -29,6 +29,7 @@ export default function TV() {
   useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 500); return () => clearInterval(i) }, [])
   // ---- global voice announcer (generic moments; Werewolf narrates itself) ----
   useEffect(() => { setVoiceLang(lang) }, [lang])
+  useEffect(() => { if (v.hostLang) { followLang(v.hostLang); setUiLang(v.hostLang) } }, [v.hostLang])
   const gName = (allGames().find((x) => x.id === v.game) || {})[lang === 'en' ? 'en' : 'zh']
   useEffect(() => {
     if (v.stage === 'game' && v.game !== 'werewolf') say(`${gName}，开始！`, `${gName} — let's play!`, { priority: 2 })
@@ -128,9 +129,9 @@ export default function TV() {
       <div className="flex gap-2 items-center">
         {v.status !== 'ready' && <span className="text-amber-300 text-sm">{t('连接中…', 'Connecting…')} {v.status.startsWith('error') && v.status}</span>}
         <button onClick={() => host.resetRoom()} className="px-3 py-1 rounded-full bg-white/10 text-sm">{t('重置', 'Reset')}</button>
-        <SoundPill t={t} />
+        <SoundPill t={t} hosted={!!v.hostId} />
         <Subtitle />
-        <LangToggle />
+        {!v.hostId && <LangToggle />}
       </div>
     </div>
   )

@@ -29,6 +29,7 @@ export class Host {
     this.table = saved?.table || P.createTable({ sb: 1, bb: 2 })
     this.stage = saved?.stage || 'lobby' // lobby | rules | game
     this.hostId = saved?.hostId || null
+    this.hostLang = saved?.hostLang || null // the host phone's language; the TV follows it
     setTimeout(() => this.checkHost(), 25000) // restored room: if the saved host never comes back, pass the crown on
     this.order = saved?.order || [] // join order
     this.game = saved?.game || 'poker' // poker | undercover
@@ -80,7 +81,7 @@ export class Host {
     Object.entries(this.conns).forEach(([pid, c]) => { if (c.open) c.send({ type: 'state', pub: this.publicView(), me: this.privateView(pid) }) })
   }
   save() {
-    try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
+    try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
   }
   resetRoom() {
     localStorage.removeItem(SAVE)
@@ -194,6 +195,7 @@ export class Host {
         break
       }
       case 'logout': if (this.stage !== 'game') this.dropPlayer(pid); break
+      case 'hostLang': if (this.isHost(pid) && (m.lang === 'zh' || m.lang === 'en')) this.hostLang = m.lang; break
       case 'hostSettings': if (this.isHost(pid) && t.phase === 'waiting') { t.sb = Math.max(1, Math.floor(m.sb) || 1); t.bb = Math.max(t.sb, Math.floor(m.bb) || 2) } break
       case 'hostGame': if (this.isHost(pid) && this.stage === 'lobby' && (['poker', 'undercover', 'territory'].includes(m.game) || MINI[m.game])) { this.game = m.game; if (this.bots.size && !BOTS[m.game] && m.game !== 'territory') this.removeBots() } break
       case 'hostUcSettings': if (this.isHost(pid)) this.ucSettings = { spies: Math.max(1, Math.min(3, Math.floor(m.spies) || 1)), white: !!m.white }; break
@@ -370,7 +372,7 @@ export class Host {
       connected: !!this.conns[p.id] || this.bots.has(p.id), bot: this.bots.has(p.id), hasCards: p.hole.length > 0, hole: rev[p.id]?.hole || null,
     }))
     return {
-      room: this.room, status: this.status, stage: this.stage, hostId: this.hostId, portals: this.portals,
+      room: this.room, status: this.status, stage: this.stage, hostId: this.hostId, hostLang: this.hostLang, portals: this.portals,
       ready: [...this.ready], players, seats: t.seats, sb: t.sb, bb: t.bb, phase: t.phase,
       dealer: t.dealer, sbId: t.sbId, bbId: t.bbId, board: t.board, pot: P.potTotal(t), currentBet: t.currentBet,
       toAct: t.toAct, handNo: t.handNo, results: t.results, cutDeadline: this.cutDeadline,
