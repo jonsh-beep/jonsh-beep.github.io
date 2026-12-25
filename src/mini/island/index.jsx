@@ -70,7 +70,7 @@ export function Board({ u, spots = null, sel = null, onPick = null, view = '-500
   const tap = (i) => (onPick ? () => onPick(i) : undefined)
   return (
     <svg viewBox={view} className="no-outline" style={{ display: 'block', width: '100%', ...style }}>
-      <polygon points="0,-438 470,-220 470,220 0,438 -470,220 -470,-220" fill="#6fc3cf" stroke="#3d8f9c" strokeWidth="8" strokeLinejoin="round" />
+      <polygon points="0,-436 452,-224 452,210 0,420 -452,210 -452,-224" fill="#6fc3cf" stroke="#3d8f9c" strokeWidth="8" strokeLinejoin="round" />
       {HEXES.map((h, i) => {
         const tile = u.hexes[i], x = h.x * U, y = h.y * U
         const pts = h.v.map((v) => `${vx(v).toFixed(1)},${vy(v).toFixed(1)}`).join(' ')
@@ -112,6 +112,10 @@ const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6,
 export const Die = ({ n, size = 64 }) => <svg className="no-outline" width={size} height={size} viewBox="0 0 60 60"><rect x="3" y="3" width="54" height="54" rx="12" fill="#fffaf0" stroke={INK} strokeWidth="4" />{(PIPS[n] || []).map((i) => <circle key={i} cx={16 + (i % 3) * 14} cy={16 + Math.floor(i / 3) * 14} r="5.5" fill={n === 1 ? '#c4303c' : INK} />)}</svg>
 
 const costText = (c) => Object.entries(c).flatMap(([r, n]) => Array.from({ length: n }, (_, i) => <Ic key={r + i} r={r} />))
+// each card of a cost, faded when the player does not hold it yet
+function Cost({ cost, have, size }) {
+  return Object.entries(cost).flatMap(([r, n]) => Array.from({ length: n }, (_, i) => <Sprite key={r + i} name={`ct-${r}`} size={size} style={{ filter: i < have[r] ? 'none' : 'grayscale(1)', opacity: i < have[r] ? 1 : 0.3 }} />))
+}
 const BagText = ({ b, t }) => <span>{RES.filter((r) => b[r]).map((r) => <span key={r} className="whitespace-nowrap mr-2"><Ic r={r} />{t(RES_INFO[r].zh, RES_INFO[r].en)}×{b[r]}</span>)}</span>
 const emptyBag = () => Object.fromEntries(RES.map((r) => [r, 0]))
 
@@ -196,10 +200,16 @@ export function Phone({ pub, me, send, t }) {
       </div>}
 
       {u.phase === 'main' && mine && !placing && mode !== 'bank' && mode !== 'offer' && mode !== 'bounty' && mode !== 'gather' && <>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-4 gap-1.5">
           {Object.keys(BUILD).map((k) => {
             const ok = afford(have, COST[k]) && (k === 'scroll' ? u.deckLeft > 0 : m.spots[k].length > 0)
-            return <button key={k} disabled={!ok} onClick={() => (k === 'scroll' ? send({ a: 'buy' }) : open(k))} className="btn bg-amber-400 !py-2 !px-1 !text-base"><Ic n={BUILD_PIC[k]} /> {t(BUILD[k][0], BUILD[k][1])}<div className="text-xs">{costText(COST[k])}</div></button>
+            return (
+              <button key={k} disabled={!ok} onClick={() => (k === 'scroll' ? send({ a: 'buy' }) : open(k))} className="no-outline rounded-2xl flex flex-col items-center gap-0.5 px-0.5 py-1.5 font-black" style={{ background: ok ? '#ffd76a' : '#efe7d2', color: INK, textShadow: 'none', border: `3px solid ${ok ? INK : '#9d937c'}`, boxShadow: ok ? '0 4px 0 #b9821c' : 'none' }}>
+                <Sprite name={BUILD_PIC[k]} size={48} style={{ opacity: ok ? 1 : 0.6 }} />
+                <span className="text-sm leading-4">{t(BUILD[k][0], BUILD[k][1])}</span>
+                <span className="flex flex-wrap justify-center content-start" style={{ minHeight: 40 }}><Cost cost={COST[k]} have={have} size={20} /></span>
+              </button>
+            )
           })}
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -300,7 +310,8 @@ export function TV({ v, t, name }) {
   const stepName = { setup: t('开局布置', 'Setup'), roll: t('掷骰子', 'Rolling'), discard: t('超过 7 张的请弃牌', 'Discard over 7'), fox: t('移动灵狐', 'Moving the fox'), main: t('建造与交易', 'Build & trade'), over: t('结束', 'Game over') }
   return (
     <>
-      <div className="absolute" style={{ left: 20, top: 62, width: 900, height: 650 }}><Board u={u} style={{ height: 650 }} /></div>
+      {/* stays above the voice subtitle */}
+      <div className="absolute" style={{ left: 20, top: 56, width: 900, height: 608 }}><Board u={u} view="-458 -442 916 866" style={{ height: 608 }} /></div>
 
       {!over && <div className="tvpanel absolute px-3 py-2 flex items-center gap-2" style={{ left: 18, top: 68, maxWidth: 250 }}>
         <Avatar a={by[u.turn]?.avatar} size={48} />
@@ -327,9 +338,9 @@ export function TV({ v, t, name }) {
         <div className="cute text-2xl">🏝️ {t('妖灵开拓岛', 'Spirit Isle')}</div>
         <div className="text-base mb-2">{t(`先到 ${u.target} 分获胜`, `First to ${u.target} points`)}</div>
         {u.order.map((p, i) => (
-          <div key={p} className="mb-2 rounded-2xl px-2 py-1" style={{ background: u.turn === p && !over ? '#ffe9a8' : 'transparent', borderLeft: `8px solid ${PCOL[i]}` }}>
+          <div key={p} className="mb-1 rounded-2xl px-2 py-0.5" style={{ background: u.turn === p && !over ? '#ffe9a8' : 'transparent', borderLeft: `8px solid ${PCOL[i]}` }}>
             <div className="flex items-center gap-2 text-xl"><Avatar a={by[p]?.avatar} size={34} /><b className="flex-1 truncate">{by[p]?.name}</b><b>{u.scores[p]}</b></div>
-            <div className="text-sm font-bold flex gap-3 flex-wrap">
+            <div className="text-lg font-black flex gap-3 flex-wrap">
               <span>🎴{u.counts[p]}</span><span><Ic n="is-scroll" />{u.scrollCounts[p]}</span><span><Ic n="is-shield" />{u.guards[p]}{u.largest === p ? t(' 最强护卫+2', ' guard+2') : ''}</span><span><Ic n="is-banner" />{u.roadLen[p]}{u.longest === p ? t(' 最长路+2', ' road+2') : ''}</span>
               {u.phase === 'discard' && u.need[p] && <span style={{ color: '#c8473a' }}>{t(`弃${u.need[p]}张`, `discard ${u.need[p]}`)}</span>}
               {u.offer?.replies[p] && <span>{t('✗拒绝', '✗ no')}</span>}
@@ -337,7 +348,7 @@ export function TV({ v, t, name }) {
             </div>
           </div>
         ))}
-        <div className="text-sm font-bold mt-2 leading-relaxed">
+        <div className="text-lg font-black mt-2 leading-8">
           {Object.keys(BUILD).map((k) => <div key={k} className="flex justify-between"><span><Ic n={BUILD_PIC[k]} /> {t(BUILD[k][0], BUILD[k][1])}</span><span>{costText(COST[k])}</span></div>)}
         </div>
       </TVPanel>

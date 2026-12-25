@@ -60,9 +60,9 @@ export function Phone({ pub, me, send, t }) {
     const other = from === 'left' ? leftN : from === 'right' ? rightN : null
     const on = m.pick === from
     return (
-      <button key={from} disabled={!m.can} onClick={() => send({ a: 'pick', from })} className="no-outline rounded-2xl flex flex-col items-center gap-1 py-2 px-1 font-black" style={{ minHeight: 156, background: on ? '#ffe3b5' : '#FAF3E3', color: INK, textShadow: 'none', border: `4px solid ${on ? '#E8833A' : INK}`, borderBottomWidth: 7, opacity: m.pick && !on ? 0.45 : 1 }}>
+      <button key={from} disabled={!m.can} onClick={() => send({ a: 'pick', from })} className="no-outline rounded-2xl flex flex-col items-center gap-1 py-2 px-1 font-black" style={{ minHeight: 176, background: on ? '#ffe3b5' : '#FAF3E3', color: INK, textShadow: 'none', border: `4px solid ${on ? '#E8833A' : INK}`, borderBottomWidth: 7, opacity: m.pick && !on ? 0.45 : 1 }}>
         <span className="text-sm">{from === 'left' ? t('⬅ 左牌堆', '⬅ Left') : from === 'right' ? t('右牌堆 ➡', 'Right ➡') : t('中央暗牌', 'Mystery')}</span>
-        <Icon k={top || 'mystery'} size={62} />
+        <Icon k={top || 'mystery'} size={84} />
         <span className="text-sm leading-tight text-center">{top ? t(E.CARDS[top].zh, E.CARDS[top].en) : t('碰运气', 'Take a chance')}</span>
         <span className="text-xs leading-tight opacity-70 w-full truncate text-center">{other ? t(`与${by[other]?.name}共享`, `shared: ${by[other]?.name}`) : t('人人可抽', 'for all')}</span>
       </button>
@@ -87,11 +87,11 @@ export function Phone({ pub, me, send, t }) {
       </div>}
       {u.phase === 'show' && u.war?.round === u.round && <div className="rounded-2xl bg-white/10 p-2 text-center font-black">⚔️ {t(`开战！你的护盾 ${u.war.shields[me.pid]}，战功 +${u.war.gain[me.pid]}`, `War! Your shields ${u.war.shields[me.pid]}, +${u.war.gain[me.pid]} points`)}</div>}
       <div className="rounded-2xl bg-white/10 p-2 flex gap-2 items-center">
-        <Wonder k={mine.wonder} stage={mine.stage} size={116} />
+        <Wonder k={mine.wonder} stage={mine.stage} size={176} />
         <div className="flex-1 min-w-0 flex flex-col gap-1 font-black text-sm">
           <div className="cute text-lg leading-5">{t(E.WONDERS[mine.wonder].zh, E.WONDERS[mine.wonder].en)} {mine.stage}/5</div>
           <div>{nextNeed(mine, t)}</div>
-          <div className="text-base"><Stock me={mine} size={24} /></div>
+          <div className="text-base"><Stock me={mine} size={28} /></div>
           <div className="flex items-center gap-1 flex-wrap"><Icon k="shield" />{E.shieldsOf(mine)} <Tokens me={mine} /></div>
         </div>
       </div>
@@ -104,38 +104,51 @@ export function Phone({ pub, me, send, t }) {
   )
 }
 
-// one player's building site on the TV
-function Site({ u, p, i, by, t, name, w, h }) {
+// one player's building site on the TV. `side` puts the painting beside the facts instead of under the name.
+function Site({ u, p, i, by, t, name, w, h, side }) {
   const me = u.p[p], got = u.last[p], waiting = u.phase === 'pick' && !u.done.includes(p)
-  const art = Math.min(h - 102, Math.round(w * 0.46))
+  const art = side ? h - 22 : Math.min(h - 100, Math.round(w * 0.6))
+  const head = (
+    <div className="flex items-center gap-1.5">
+      <span className="flex flex-col items-center"><Avatar a={by[p]?.avatar} size={side ? 30 : 34} /><span className="rounded-full" style={{ width: 22, height: 5, background: DOT[i] }} /></span>
+      <span className="flex-1 min-w-0 leading-4 font-black">
+        <span className="block truncate text-base">{name(p)}{u.phase === 'pick' && !waiting && ' ✓'}</span>
+        <span className="block truncate text-xs">{t(E.WONDERS[me.wonder].zh, E.WONDERS[me.wonder].en)}</span>
+      </span>
+      <span className="font-black text-xl whitespace-nowrap"><Icon k="laurel" size={20} />{u.scores[p]}</span>
+    </div>
+  )
+  const facts = <>
+    <div className="text-xs">{E.STAGES[me.stage] ? t(`第${me.stage + 1}阶需 ${need(E.STAGES[me.stage], t)}`, `Stage ${me.stage + 1}: ${need(E.STAGES[me.stage], t)}`) : t('奇观建成！', 'Complete!')}</div>
+    <div className="text-base"><Stock me={me} size={side ? 24 : 22} /></div>
+    <div className="flex items-center gap-1 flex-wrap text-base"><Icon k="shield" size={22} />{E.shieldsOf(me)}{me.war > 0 && <span className="whitespace-nowrap">⚔️{me.war}</span>} <Tokens me={me} size={20} /></div>
+  </>
+  const drawn = got && u.phase !== 'pick' ? <Got g={got} t={t} size={22} /> : got ? <span className="opacity-60">{t('上回合 ', 'Last ')}<Icon k={got.card} size={20} /></span> : null
   return (
-    <div className="tvpanel flex flex-col px-2 py-1.5 overflow-hidden" style={{ width: w, height: h, borderRadius: 20, boxShadow: u.winner === p ? '0 0 0 6px #f6a81f' : u.phase === 'pick' && !waiting ? '0 0 0 4px #3d9970' : undefined }}>
-      <div className="flex items-center gap-1.5">
-        <span className="flex flex-col items-center"><Avatar a={by[p]?.avatar} size={34} /><span className="rounded-full" style={{ width: 22, height: 5, background: DOT[i] }} /></span>
-        <span className="flex-1 min-w-0 leading-4 font-black">
-          <span className="block truncate text-base">{name(p)}{u.phase === 'pick' && !waiting && ' ✓'}</span>
-          <span className="block truncate text-xs">{t(E.WONDERS[me.wonder].zh, E.WONDERS[me.wonder].en)} · {me.stage}/5</span>
-        </span>
-        <span className="font-black text-xl whitespace-nowrap"><Icon k="laurel" size={20} />{u.scores[p]}</span>
-      </div>
-      <div className="flex-1 flex items-center gap-2 min-h-0">
+    <div className="tvpanel flex px-2 py-2 overflow-hidden" style={{ width: w, height: h, borderRadius: 20, flexDirection: side ? 'row' : 'column', gap: side ? 8 : 2, boxShadow: u.winner === p ? '0 0 0 6px #f6a81f' : u.phase === 'pick' && !waiting ? '0 0 0 4px #3d9970' : undefined }}>
+      {side ? <>
         <Wonder k={me.wonder} stage={me.stage} size={art} />
-        <div className="flex-1 min-w-0 flex flex-col gap-1 font-black text-sm leading-5">
-          <div className="text-xs">{E.STAGES[me.stage] ? t(`需 ${need(E.STAGES[me.stage], t)}`, `Needs ${need(E.STAGES[me.stage], t)}`) : t('奇观建成！', 'Complete!')}</div>
-          <div><Stock me={me} size={18} /></div>
-          <div className="flex items-center gap-1 flex-wrap"><Icon k="shield" />{E.shieldsOf(me)}{me.war > 0 && <span className="whitespace-nowrap">⚔️{me.war}</span>} <Tokens me={me} size={18} /></div>
+        <div className="flex-1 min-w-0 flex flex-col justify-between font-black leading-5">
+          {head}{facts}
+          <div className="text-xs font-black leading-6" style={{ minHeight: 24 }}>{drawn}</div>
         </div>
-      </div>
-      <div className="text-xs font-black truncate text-center" style={{ height: 22 }}>{got && u.phase !== 'pick' ? <Got g={got} t={t} size={20} /> : got ? <span className="opacity-60">{t('上回合 ', 'Last ')}<Icon k={got.card} size={18} /></span> : null}</div>
+      </> : <>
+        {head}
+        <div className="flex-1 flex items-center gap-2 min-h-0">
+          <Wonder k={me.wonder} stage={me.stage} size={art} />
+          <div className="flex-1 min-w-0 flex flex-col gap-1 font-black text-sm leading-5">{facts}</div>
+        </div>
+        <div className="text-xs font-black truncate text-center" style={{ height: 24 }}>{drawn}</div>
+      </>}
     </div>
   )
 }
 
 function Deck({ u, k, label, faces }) {
   return (
-    <div className="tvpanel flex flex-col items-center justify-center font-black" style={{ width: 118, height: 106, borderRadius: 18 }}>
+    <div className="tvpanel flex flex-col items-center justify-center font-black" style={{ width: 128, height: 112, borderRadius: 18 }}>
       <span className="flex items-center gap-0.5 text-sm" style={{ height: 24 }}>{faces}</span>
-      <Icon k={k} size={46} />
+      <Icon k={k} size={60} />
       <span className="text-xs leading-4 text-center">{label}</span>
     </div>
   )
@@ -146,15 +159,15 @@ export function TV({ v, t, name }) {
   useModerator(u.events, name)
   const cols = n <= 3 ? n : n === 4 ? 2 : 4
   const rows = Math.ceil(n / cols)
-  const w = cols === 4 ? 246 : cols === 3 ? 325 : 360
-  const h = rows === 1 ? 340 : 219
+  const w = cols === 4 ? 246 : cols === 3 ? 328 : 494
+  const h = rows === 1 ? 420 : 222
   return (
     <>
-      <div className="absolute flex flex-wrap justify-center content-center" style={{ left: 5, width: 1008, top: 62, height: 446, gap: 8 }}>
-        {u.order.map((p, i) => <Site key={p} u={u} p={p} i={i} by={by} t={t} name={name} w={w} h={h} />)}
+      <div className="absolute flex flex-wrap justify-center content-center" style={{ left: 5, width: 1008, top: 60, height: 452, gap: 8 }}>
+        {u.order.map((p, i) => <Site key={p} u={u} p={p} i={i} by={by} t={t} name={name} w={w} h={h} side={cols === 2 && rows === 2} />)}
       </div>
       {u.phase !== 'over'
-        ? <div className="absolute flex justify-center gap-2" style={{ left: 5, width: 1008, top: 516 }}>
+        ? <div className="absolute flex justify-center gap-2" style={{ left: 5, width: 1008, top: 518 }}>
           {u.tops.map((k, i) => <Deck key={i} u={u} k={k} label={t(E.CARDS[k].zh, E.CARDS[k].en)} faces={<><Avatar a={by[u.order[i]]?.avatar} size={22} />⇄<Avatar a={by[u.order[(i + 1) % n]]?.avatar} size={22} /></>} />)}
           <Deck u={u} k="mystery" label={t('中央暗牌', 'Mystery')} faces={t('人人可抽', 'Everyone')} />
         </div>

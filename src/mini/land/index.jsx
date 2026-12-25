@@ -75,17 +75,18 @@ export function TileArt({ t, rot = 0 }) {
   const upright = (x, y, child) => <g transform={`rotate(${-rot * 90} ${x} ${y})`}>{child}</g>
   return (
     <g transform={`rotate(${rot * 90} 50 50)`}>
-      <rect width="100" height="100" fill="#8fbf6a" />
+      <rect width="100" height="100" fill="#9bc873" />
+      <g fill="#8aba64"><ellipse cx="24" cy="30" rx="24" ry="15" /><ellipse cx="76" cy="72" rx="26" ry="17" /></g>
       {[[17, 22], [80, 80], [78, 20], [20, 80]].map(([x, y]) => <g key={x + ',' + y}>{pic('grass', x, y, 30, 20)}</g>)}
       {d.roads.map((s, i) => {
         const path = s.length === 2 ? `M${MID[s[0]]} Q50 50 ${MID[s[1]]}` : `M${MID[s[0]]} L50 50`
-        return <g key={i} fill="none"><path d={path} stroke="#7d6648" strokeWidth="17" /><path d={path} stroke="#f3e3bd" strokeWidth="11" /></g>
+        return <g key={i} fill="none"><path d={path} stroke="#6f5737" strokeWidth="21" /><path d={path} stroke="#ecd6a2" strokeWidth="15" /><path d={path} stroke="#b8975f" strokeWidth="2.5" strokeDasharray="6 8" /></g>
       })}
       {d.towns.map((sides, i) => {
         // two separate towns on neighbouring sides are drawn shallower so they read as two
         const apart = d.towns.length === 2 && d.e !== 'tftf'
         const sh = apart ? { d: 'M2 0 Q50 44 98 0Z', turn: sides[0] } : townShape(sides)
-        return <path key={i} d={sh.d} transform={`rotate(${sh.turn * 90} 50 50)`} fill="#d9a45f" stroke="#6d4224" strokeWidth="4" />
+        return <g key={i} transform={`rotate(${sh.turn * 90} 50 50)`}><path d={sh.d} fill="#e6bd7e" /><path d={sh.d} fill="none" stroke="#5f4a3a" strokeWidth="9" strokeLinejoin="round" /><path d={sh.d} fill="none" stroke="#cdbfa6" strokeWidth="5" strokeDasharray="8 4" strokeLinejoin="round" /></g>
       })}
       {d.towns.map((sides, i) => {
         const [x, y] = anchor(t, i)
@@ -137,7 +138,7 @@ function MapLayer({ u }) {
 function PhoneMap({ u, spots, rot, pick, onSpot }) {
   const box = useRef(null)
   const b = bounds([...u.board, ...spots], 5, 4)
-  const cell = Math.max(42, Math.min(68, Math.floor(343 / b.cols)))
+  const cell = Math.max(48, Math.min(78, Math.floor(362 / b.cols)))
   const focus = u.last || { x: 0, y: 0 }
   useEffect(() => {
     const el = box.current
@@ -146,8 +147,8 @@ function PhoneMap({ u, spots, rot, pick, onSpot }) {
     el.scrollTop = (focus.y - b.y0 + 0.5) * cell - el.clientHeight / 2
   }, [u.board.length]) // eslint-disable-line
   return (
-    <div ref={box} className="rounded-xl overflow-auto shrink-0" style={{ maxHeight: 340, background: '#e9e0c4', border: '3px solid #24292e' }}>
-      <svg width={b.cols * cell} height={b.rows * cell} viewBox={`${b.x0 * 100} ${b.y0 * 100} ${b.cols * 100} ${b.rows * 100}`} style={{ display: 'block', margin: '0 auto' }}>
+    <div ref={box} className="rounded-xl overflow-auto flex-1 shrink-0 flex -mx-1.5" style={{ minHeight: 380, maxHeight: 460, background: '#e9e0c4', border: '3px solid #24292e' }}>
+      <svg width={b.cols * cell} height={b.rows * cell} viewBox={`${b.x0 * 100} ${b.y0 * 100} ${b.cols * 100} ${b.rows * 100}`} style={{ display: 'block', flexShrink: 0, margin: 'auto' }}>
         <MapLayer u={u} />
         {spots.map((s) => {
           const on = pick && pick.x === s.x && pick.y === s.y, now = s.rots.includes(rot)

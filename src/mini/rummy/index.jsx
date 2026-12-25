@@ -46,7 +46,7 @@ export function Tile({ t, w = 32, sel, glow }) {
   const j = isJoker(t)
   return (
     <span className="no-outline inline-flex flex-col items-center justify-center font-black select-none" style={{ width: w, height: w * 1.38, borderRadius: w * 0.14, backgroundImage: `url(${asset(`sprites/ru-${j ? 'joker' : 'tile'}.webp`)})`, backgroundSize: '100% 100%', backgroundColor: sel ? '#ffd257' : glow ? '#ffe9a0' : 'transparent', backgroundBlendMode: 'multiply', boxShadow: sel ? '0 0 0 3px #e07b00' : glow ? '0 0 10px 3px #f6c667' : `0 ${w * 0.08}px 0 rgba(0,0,0,.35)`, color: HUE[colorOf(t)], lineHeight: 1, textShadow: 'none', flexShrink: 0 }}>
-      {!j && <><span style={{ fontSize: w * 0.56, letterSpacing: '-0.05em' }}>{numOf(t)}</span><svg viewBox="0 0 12 12" width={w * 0.3} height={w * 0.3} fill={HUE[colorOf(t)]} style={{ marginTop: w * 0.06 }}>{GEM[colorOf(t)]}</svg></>}
+      {!j && <><span style={{ fontSize: w * 0.64, letterSpacing: '-0.07em' }}>{numOf(t)}</span><svg viewBox="0 0 12 12" width={w * 0.3} height={w * 0.3} fill={HUE[colorOf(t)]} style={{ marginTop: w * 0.04 }}>{GEM[colorOf(t)]}</svg></>}
     </span>
   )
 }
@@ -109,12 +109,12 @@ export function Phone({ pub, me, send, t }) {
           const ok = !!analyze(s)
           return (
             <div key={i} className="flex flex-wrap items-center gap-0.5 rounded-xl p-1" style={{ border: `2px ${ok ? 'solid #86d8b2' : 'dashed #ff8a7a'}`, maxWidth: '100%' }}>
-              {shown(s).map((x) => <button key={x} type="button" onClick={() => toggle(x)} className="flex"><Tile t={x} w={30} sel={sel.includes(x)} glow={editing ? added.includes(x) : u.last.includes(x)} /></button>)}
-              {sel.length > 0 && !lockedSet(s) && <button type="button" onClick={() => move(i)} className="rounded-lg font-black text-xl" style={{ width: 34, height: 40, background: '#f6c667', color: '#24292e', border: '2px solid #24292e' }}>＋</button>}
+              {shown(s).map((x) => <button key={x} type="button" onClick={() => toggle(x)} className="flex"><Tile t={x} w={38} sel={sel.includes(x)} glow={editing ? added.includes(x) : u.last.includes(x)} /></button>)}
+              {sel.length > 0 && !lockedSet(s) && <button type="button" onClick={() => move(i)} className="rounded-lg font-black text-xl" style={{ width: 38, height: 52, background: '#f6c667', color: '#24292e', border: '2px solid #24292e' }}>＋</button>}
             </div>
           )
         })}
-        {sel.length > 0 && <button type="button" onClick={() => move('new')} className="rounded-xl px-3 font-black" style={{ height: 50, background: '#f6c667', color: '#24292e', border: '2px dashed #24292e' }}>＋ {t('新组', 'New set')}</button>}
+        {sel.length > 0 && <button type="button" onClick={() => move('new')} className="rounded-xl px-3 font-black" style={{ height: 62, background: '#f6c667', color: '#24292e', border: '2px dashed #24292e' }}>＋ {t('新组', 'New set')}</button>}
         {!table.length && !sel.length && <div className="opacity-70 text-sm m-auto">{t('桌上还没有组合', 'Nothing on the table yet')}</div>}
       </div>
 
@@ -126,8 +126,8 @@ export function Phone({ pub, me, send, t }) {
           {[['color', t('按颜色', 'Colour')], ['num', t('按数字', 'Number')]].map(([k, label]) => <button key={k} type="button" onClick={() => setSort(k)} className={`rounded-xl px-3 py-1.5 text-sm font-black ${sort === k ? 'bg-amber-400 text-[#35165f]' : 'bg-white/20'}`}>{label}</button>)}
         </span>
       </div>
-      <div className="flex flex-wrap gap-1 rounded-2xl p-2" style={{ background: '#7a4f26', border: '3px solid #3a2411' }}>
-        {rack.map((x) => <button key={x} type="button" onClick={() => toggle(x)} className="flex" style={{ transform: sel.includes(x) ? 'translateY(-4px)' : 'none' }}><Tile t={x} w={34} sel={sel.includes(x)} /></button>)}
+      <div className="flex flex-wrap justify-center gap-1.5 rounded-2xl p-2" style={{ background: 'linear-gradient(#9a6a36,#6e4420)', border: '3px solid #3a2411' }}>
+        {rack.map((x) => <button key={x} type="button" onClick={() => toggle(x)} className="flex" style={{ transform: sel.includes(x) ? 'translateY(-4px)' : 'none' }}><Tile t={x} w={46} sel={sel.includes(x)} /></button>)}
       </div>
 
       {editing && <>
@@ -167,11 +167,11 @@ export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players), over = u.phase === 'over'
   useCalls(u, name)
   const count = u.table.reduce((a, s) => a + s.length, 0)
-  const w = count > 80 ? 30 : count > 55 ? 34 : count > 30 ? 40 : 50
+  const w = count > 80 ? 35 : count > 55 ? 42 : count > 30 ? 52 : 64
   const e = u.events.at(-1)
   return (
     <>
-      <div className="absolute flex flex-wrap justify-center content-center" style={{ left: 180, top: 80, width: 732, height: 560, gap: w > 40 ? 14 : 8, overflow: 'hidden' }}>
+      <div className="absolute flex flex-wrap justify-center content-center" style={{ left: 40, top: 84, width: 858, height: 556, gap: w > 45 ? 18 : 10, overflow: 'hidden' }}>
         {u.table.map((s, i) => (
           <div key={i} className="flex gap-0.5 rounded-xl p-1" style={{ background: 'rgba(0,0,0,.22)' }}>
             {s.map((x) => <Tile key={x} t={x} w={w} glow={u.last.includes(x)} />)}
@@ -185,7 +185,7 @@ export function TV({ v, t, name }) {
         {u.order.map((p) => <div key={p} className="flex items-center gap-2"><Avatar a={by[p]?.avatar} size={34} /><b className="truncate text-lg" style={{ width: 110 }}>{by[p]?.name}</b><span className="flex-1 flex flex-wrap gap-0.5">{(u.racks?.[p] || []).slice().sort(byColour).map((x) => <Tile key={x} t={x} w={22} />)}</span><b className="cute text-2xl">{u.scores[p] > 0 ? '+' : ''}{u.scores[p]}</b></div>)}
       </div>}
 
-      <div className="absolute flex items-center justify-between cute text-2xl" style={{ left: 180, top: 660, width: 726, height: 48 }}>
+      <div className="absolute flex items-center justify-between cute text-2xl" style={{ left: 48, top: 660, width: 842, height: 48 }}>
         <span>{e && EVENT[e.k] ? t(...EVENT[e.k](e.pid ? name(e.pid) : '', e)) : ''}</span>
         <span className="inline-flex items-center gap-2"><Sprite name="ru-back" size={40} />{t(`牌堆 ${u.pool} 张`, `Pool: ${u.pool}`)}</span>
       </div>

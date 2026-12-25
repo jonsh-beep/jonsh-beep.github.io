@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Avatar } from '../../components/art/Avatars'
+import { Avatar, charSrc } from '../../components/art/Avatars'
 import { secs, byIdOf, Spectator, Who, R, TVPanel } from '../ui'
 import { say } from '../../utils/voiceModerator'
 import * as E from './engine'
@@ -78,32 +78,57 @@ function routeGeo(r) {
 }
 const Seg = ({ a, b, ...p }) => <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} {...p} />
 
-export function MapSvg({ u, t, highlight = null, marks = [], glow = [], label = 17, style }) {
+// an opened route: a glowing flight line with its owner riding a flying sword along it
+function Opened({ r, g, seat, who, fresh }) {
+  const col = PCOL[seat], a = g.at(-3), b = g.at(g.L + 3)
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const [mx, my] = g.at(g.L / 2)
+  const tilt = g.angle > 90 ? g.angle - 180 : g.angle < -90 ? g.angle + 180 : g.angle // never upside down
+  const wide = Math.min(190, g.L * 1.04)
+  return (
+    <g>
+      <Seg a={a} b={b} stroke={col} strokeWidth="26" strokeLinecap="round" opacity=".3" />
+      {fresh && <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#ffe066" strokeWidth="34" strokeLinecap="round" opacity="0" strokeDasharray={len}>
+        <animate attributeName="stroke-dashoffset" from={len} to="0" dur="0.8s" fill="freeze" />
+        <animate attributeName="opacity" values=".9;.9;0;.7;0" dur="2.4s" fill="freeze" />
+      </line>}
+      {/* stretched a little taller than painted so the blade reads from the sofa */}
+      <image href={asset(`sprites/sk-fly${seat}.webp`)} x={mx - wide / 2} y={my - 23} width={wide} height="46" preserveAspectRatio="none" transform={`rotate(${tilt} ${mx} ${my})`} style={{ filter: 'drop-shadow(0 0 1px #24292e) drop-shadow(0 0 1px #24292e)' }} />
+      {/* the rider stands on the blade, clear of the hilt */}
+      <g transform={`translate(${mx + Math.cos(tilt * Math.PI / 180) * wide * 0.14 + Math.sin(tilt * Math.PI / 180) * 17} ${my + Math.sin(tilt * Math.PI / 180) * wide * 0.14 - Math.cos(tilt * Math.PI / 180) * 17})`}>
+        <circle r="15" fill="#fffaf0" stroke={col} strokeWidth="4" />
+        {who && <image href={charSrc(who.avatar)} x="-13" y="-17" width="26" height="29" preserveAspectRatio="xMidYMid meet" />}
+      </g>
+    </g>
+  )
+}
+
+export function MapSvg({ u, t, by = {}, highlight = null, marks = [], glow = [], label = 17, style }) {
+  // opened routes are painted last so their glow lies over the empty lanes
+  const order = ROUTES.map((_, i) => i).sort((i, j) => !!u.claimed[i] - !!u.claimed[j])
   return (
     <svg viewBox="0 0 900 640" className="no-outline" style={{ display: 'block', width: '100%', ...style }}>
       <Scenery />
-      {ROUTES.map((r, i) => {
-        const g = routeGeo(r), owner = u.claimed[i]
+      {order.map((i) => {
+        const r = ROUTES[i], g = routeGeo(r), owner = u.claimed[i]
         const shut = !owner && r.twin !== null && u.claimed[r.twin] && u.order.length <= 3
         return (
           <g key={i} data-route={i} opacity={shut ? 0.2 : 1}>
-            {(glow.includes(i) || highlight === i) && <Seg a={g.at(0)} b={g.at(g.L)} stroke={highlight === i ? '#ff8a00' : '#ffd34d'} strokeWidth="27" strokeLinecap="round" opacity=".85" />}
-            {owner ? <>
-              <Seg a={g.at(1)} b={g.at(g.L - 1)} stroke={INK} strokeWidth="16" strokeLinecap="round" />
-              <Seg a={g.at(1)} b={g.at(g.L - 1)} stroke={PCOL[u.order.indexOf(owner)]} strokeWidth="11" strokeLinecap="round" />
-              {Array.from({ length: r.len }, (_, k) => { const [x, y] = g.at((k + 0.5) * g.step); return <g key={k} transform={`translate(${x} ${y}) rotate(${g.angle}) scale(${Math.min(1, g.step / 40)})`}><Sword /></g> })}
-            </> : Array.from({ length: r.len }, (_, k) => {
-              const a = g.at(k * g.step + 2.5), b = g.at((k + 1) * g.step - 2.5)
-              return <g key={k}><Seg a={a} b={b} stroke={INK} strokeWidth="13" /><Seg a={g.at(k * g.step + 4)} b={g.at((k + 1) * g.step - 4)} stroke={HUE[r.color][2]} strokeWidth="9" /></g>
-            })}
+            {glow.includes(i) && <Seg a={g.at(0)} b={g.at(g.L)} stroke="#ffd34d" strokeWidth="38" strokeLinecap="round" opacity=".8" />}
+            {!owner && highlight === i && <Seg a={g.at(0)} b={g.at(g.L)} stroke="#ff8a00" strokeWidth="27" strokeLinecap="round" opacity=".85" />}
+            {owner ? <Opened r={r} g={g} seat={u.order.indexOf(owner)} who={by[owner]} fresh={highlight === i} />
+              : Array.from({ length: r.len }, (_, k) => {
+                const a = g.at(k * g.step + 2.5), b = g.at((k + 1) * g.step - 2.5)
+                return <g key={k}><Seg a={a} b={b} stroke={INK} strokeWidth="11" strokeLinecap="round" opacity=".75" /><Seg a={g.at(k * g.step + 4)} b={g.at((k + 1) * g.step - 4)} stroke={HUE[r.color][2]} strokeWidth="7" strokeLinecap="round" /></g>
+              })}
           </g>
         )
       })}
       {CITIES.map((c, i) => (
         <g key={i}>
-          {marks.includes(i) && <circle cx={c.x} cy={c.y} r="25" fill="rgba(255,138,0,.35)" stroke="#ff8a00" strokeWidth="5" />}
-          <image href={asset('sprites/sk-city.webp')} x={c.x - 19} y={c.y - 19} width="38" height="38" preserveAspectRatio="xMidYMid meet" />
-          <text x={c.x} y={c.y + 14 + label} textAnchor="middle" fontSize={label} fontWeight="900" fill={INK} stroke="#fffaf0" strokeWidth={label / 3.5} strokeLinejoin="round" style={{ paintOrder: 'stroke' }}>{t(c.zh, c.en)}</text>
+          {marks.includes(i) && <circle cx={c.x} cy={c.y} r="36" fill="rgba(255,138,0,.35)" stroke="#ff8a00" strokeWidth="5" />}
+          <image href={asset(`sprites/sk-c${i}.webp`)} x={c.x - 32} y={c.y - 36} width="64" height="60" preserveAspectRatio="xMidYMid meet" />
+          <text x={c.x} y={c.y + 22 + label} textAnchor="middle" fontSize={label} fontWeight="900" fill={INK} stroke="#fffaf0" strokeWidth={label / 3.5} strokeLinejoin="round" style={{ paintOrder: 'stroke' }}>{t(c.zh, c.en)}</text>
         </g>
       ))}
     </svg>
@@ -192,7 +217,7 @@ export function Phone({ pub, me, send, t }) {
       </div>}
 
       <button onClick={() => setShowMap(!showMap)} className="rounded-xl py-2 font-black text-sm bg-white/15">🗺️ {showMap ? t('收起地图', 'Hide map') : t('看地图', 'Show map')}</button>
-      {showMap && <div style={{ overflowX: 'auto' }}><MapSvg u={u} t={t} highlight={route} marks={marks} label={t(22, 17)} style={{ minWidth: 345 }} /></div>}
+      {showMap && <div style={{ overflowX: 'auto' }}><MapSvg u={u} t={t} by={by} highlight={route} marks={marks} label={t(22, 17)} style={{ minWidth: 345 }} /></div>}
 
       {over && u.result && <div className="rounded-2xl bg-amber-400/20 border-4 border-amber-400 p-3 pop">
         <div className="cute text-2xl text-center">🏆 {t('结算', 'Final scores')}</div>
@@ -232,7 +257,7 @@ export function TV({ v, t, name }) {
   const ranked = [...u.order].sort((a, b) => u.scores[b] - u.scores[a])
   return (
     <>
-      <div className="absolute" style={{ left: 14, top: 64, width: 906, height: 644 }}><MapSvg u={u} t={t} glow={glow} highlight={!over && lastClaim ? lastClaim.r : null} style={{ height: 644 }} /></div>
+      <div className="absolute" style={{ left: 14, top: 62, width: 906, height: 604 }}><MapSvg u={u} t={t} by={by} glow={glow} highlight={!over && lastClaim ? lastClaim.r : null} style={{ height: 604 }} /></div>
       <TVPanel>
         {over ? <>
           <div className="cute text-2xl mb-1">🏆 {name(ranked[0])}</div>

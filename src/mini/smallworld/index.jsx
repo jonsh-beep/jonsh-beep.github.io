@@ -4,6 +4,7 @@ import { byIdOf, Spectator, R, RulesBox, secs } from '../ui'
 import { INK, useModerator, Panel, Feed, PhoneHead, Note, Ranking } from '../sixui'
 import { REGIONS, HEIGHT, widthOf } from './map'
 import { Icon } from './art'
+import { ART } from '../../components/art/Art'
 import * as E from './engine'
 
 export const id = 'smallworld', icon = '🌏', zh = '灵境争霸', en = 'Spirit Realms', min = 2, max = 5
@@ -15,25 +16,33 @@ const LAND = { plain: '#f0dc9c', forest: '#a9c98a', hill: '#dcb88a', mountain: '
 const GREY = '#b9b6ae'
 const comboName = (c, t) => t(`${E.POWERS[c.power].zh}${E.RACES[c.race].zh}`, `${E.POWERS[c.power].en} ${E.RACES[c.race].en}`)
 
-// the shared map: lit = { region: label } glows and can be tapped
-function Board({ u, t, lit = {}, sel = null, onTap, style }) {
+// the shared map: lit = { region: label } glows and can be tapped. `compact` drops the place names for small screens.
+function Board({ u, t, lit = {}, sel = null, onTap, style, compact = false }) {
   const w = widthOf(u.open)
   return (
     <svg viewBox={`0 0 ${w} ${HEIGHT}`} className="no-outline" style={{ display: 'block', ...style }}>
       {REGIONS.filter((g) => u.open[g.id]).map((g) => {
         const l = u.land[g.id], seat = u.order.indexOf(l.owner), race = E.raceOf(u, l)
+        const name = t(...E.TERRAINS[g.terrain])
         return (
           <g key={g.id}>
-            <polygon points={g.points} fill={LAND[g.terrain]} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
-            {l.owner && <polygon points={g.points} fill={l.declined ? GREY : DOT[seat]} opacity={l.declined ? 0.6 : 0.42} />}
-            <Icon k={`t-${g.terrain}`} size={24} x={g.x - 22} y={g.y - 38} />
-            <text x={g.x + 14} y={g.y - 32} fontSize="17" fontWeight="900" textAnchor="middle" fill={INK}>{t(...E.TERRAINS[g.terrain])}</text>
+            <clipPath id={`sw-clip-${g.id}`}><polygon points={g.points} /></clipPath>
+            <polygon points={g.points} fill={LAND[g.terrain]} />
+            <image href={ART(`sprites/sw-t-${g.terrain}.webp`)} x={g.x - 70} y={g.y - 73} width="140" height="146" preserveAspectRatio="none" clipPath={`url(#sw-clip-${g.id})`} opacity={l.declined ? 0.6 : 1} />
+            {l.owner && <polygon points={g.points} fill={l.declined ? GREY : DOT[seat]} opacity={l.declined ? 0.45 : 0.25} />}
+            <polygon points={g.points} fill="none" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+            {l.owner && <polygon points={g.points} fill="none" stroke={l.declined ? '#8d8a82' : DOT[seat]} strokeWidth="9" strokeLinejoin="round" clipPath={`url(#sw-clip-${g.id})`} transform={`translate(${g.x} ${g.y}) scale(.94) translate(${-g.x} ${-g.y})`} />}
+            {!compact && <>
+              <rect x={g.x - 29} y={g.y - 56} width="58" height="24" rx="12" fill="#FAF3E3" opacity=".92" stroke={INK} strokeWidth="2" />
+              <text x={g.x} y={g.y - 44} fontSize="17" fontWeight="900" textAnchor="middle" dominantBaseline="central" fill={INK}>{name}</text>
+            </>}
             {race && <>
-              <circle cx={g.x} cy={g.y + 8} r="33" fill={l.declined ? '#dedbd3' : '#FAF3E3'} stroke={DOT[seat]} strokeWidth="7" />
-              <g opacity={l.declined ? 0.55 : 1}><Icon k={race} size={30} x={g.x - 10} y={g.y + 8} /></g>
-              <text x={g.x + 18} y={g.y + 10} fontSize="28" fontWeight="900" textAnchor="middle" dominantBaseline="central" fill={INK} stroke="#FAF3E3" strokeWidth="5" paintOrder="stroke">{l.n}</text>
-              {l.declined && <Icon k="decline" size={22} x={g.x + 34} y={g.y - 16} />}
-              {l.burrow && <Icon k="burrow" size={24} x={g.x - 36} y={g.y + 30} />}
+              <circle cx={g.x - 8} cy={g.y + 6} r={compact ? 38 : 32} fill={l.declined ? '#dedbd3' : '#FAF3E3'} stroke={DOT[seat]} strokeWidth="6" />
+              <g opacity={l.declined ? 0.55 : 1}><Icon k={race} size={compact ? 46 : 39} x={g.x - 8} y={g.y + 6} /></g>
+              <circle cx={g.x + 34} cy={g.y + 14} r="18" fill={l.declined ? '#8d8a82' : DOT[seat]} stroke="#fff" strokeWidth="3" />
+              <text x={g.x + 34} y={g.y + 15} fontSize="24" fontWeight="900" textAnchor="middle" dominantBaseline="central" fill="#fff">{l.n}</text>
+              {l.declined && <Icon k="decline" size={22} x={g.x + 34} y={g.y - 20} />}
+              {l.burrow && <Icon k="burrow" size={24} x={g.x - 40} y={g.y + 36} />}
             </>}
           </g>
         )
@@ -127,7 +136,7 @@ export function Phone({ pub, me, send, t }) {
           </button>
         ))}
       </div>}
-      <div className="rounded-2xl bg-white/10 p-1"><Board u={u} t={t} lit={lit} sel={sel} onTap={tap} style={{ width: '100%' }} /></div>
+      <div className="rounded-2xl bg-white/10 p-0.5 -mx-2"><Board u={u} t={t} lit={lit} sel={sel} onTap={tap} compact style={{ width: '100%' }} /></div>
       {m.mine && u.phase === 'conquer' && <div className="flex flex-col gap-2">
         {target && <button onClick={attack} className="btn bg-amber-400">{t(`进攻${E.TERRAINS[REGIONS[sel].terrain][0]}`, `Attack the ${E.TERRAINS[REGIONS[sel].terrain][1]}`)} · <Icon k="token" />{target.cost}{target.die && <> · <Icon k="die" />{t(`需掷 ${target.cost - s.hand}+`, `need ${target.cost - s.hand}+`)}</>}</button>}
         {act?.power === 'berserk' && <div className="text-center font-black"><Icon k="die" /> {t(`本次进攻减 ${u.die}`, `This attack is ${u.die} cheaper`)}</div>}
