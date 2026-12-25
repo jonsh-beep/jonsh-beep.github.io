@@ -216,7 +216,7 @@ export class Host {
       case 'hostUcAgain': if (this.isHost(pid) && this.uc?.phase === 'over') this.ucStart(); break
       case 'hostRules': if (this.isHost(pid) && this.canStart()) { this.stage = 'rules'; this.ready = new Set([pid, ...this.bots]) } break
       case 'hostAddBot': if (this.isHost(pid)) this.addBot(); break
-      case 'hostFillBots': if (this.isHost(pid)) { const G = MINI[this.game] || { min: 2 }; while ((BOTS[this.game] || this.game === 'territory') && Object.keys(this.table.players).length < G.min) { const n = Object.keys(this.table.players).length; this.addBot(); if (Object.keys(this.table.players).length === n) break } } break
+      case 'hostFillBots': if (this.isHost(pid)) { const G = MINI[this.game] || { min: 2 }; while ((BOTS[this.game] || this.game === 'territory') && (Object.keys(this.table.players).length < G.min || G.counts && !G.counts.includes(Object.keys(this.table.players).length))) { const n = Object.keys(this.table.players).length; this.addBot(); if (Object.keys(this.table.players).length === n) break } } break
       case 'hostRemoveBots': if (this.isHost(pid)) this.removeBots(); break
       case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; for (const k in this.votes) if (this.votes[k] === this.game) delete this.votes[k]; if (this.game === 'undercover') this.ucStart(); else if (this.game === 'territory') this.trStart(); else if (MINI[this.game]) this.mgStart(); else this.deal() } break
       case 'hostNext': if (this.isHost(pid) && this.stage === 'game') this.deal(); break
@@ -254,7 +254,7 @@ export class Host {
   }
   canStart() {
     const MG = MINI[this.game]
-    if (MG) { const n = Object.keys(this.table.players).length; return n >= MG.min && n <= MG.max }
+    if (MG) { const n = Object.keys(this.table.players).length; return MG.counts ? MG.counts.includes(n) : n >= MG.min && n <= MG.max }
     if (this.game === 'territory') { const n = Object.keys(this.table.players).length; return n >= 2 && n <= 8 }
     if (this.game === 'undercover') {
       const n = Object.keys(this.table.players).length

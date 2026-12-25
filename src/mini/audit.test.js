@@ -43,7 +43,7 @@ const GAMES = Object.keys(MINI).filter((g) => !['bomb', 'mirror'].includes(g)) /
 describe('audit: every game completes with bots, any legal player count', () => {
   for (const g of GAMES) {
     const G = MINI[g]
-    for (const n of [G.min, Math.min(G.max, G.min + 2), G.max].filter((v, i, a) => a.indexOf(v) === i)) {
+    for (const n of G.counts || [G.min, Math.min(G.max, G.min + 2), G.max].filter((v, i, a) => a.indexOf(v) === i)) {
       it(`${g} x${n}`, () => { for (let k = 0; k < 3; k++) { const { st, steps } = run(g, n, false); expect(st.phase, `${g} stuck after ${steps}`).toBe('over') } })
     }
     it(`${g} survives garbage input and still finishes`, () => { for (let k = 0; k < 3; k++) expect(run(g, Math.max(G.min, 4 > G.max ? G.max : 4), true).st.phase).toBe('over') })

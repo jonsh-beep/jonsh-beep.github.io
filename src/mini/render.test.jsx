@@ -11,7 +11,7 @@ const name = (id) => 'P' + id
 describe('every mini game renders in every phase', () => {
   for (const [key, G] of Object.entries(MINI)) {
     it(key, () => {
-      const st = G.create(ids, { ...G.defaults }, ctx)
+      const st = G.create(G.counts ? ids.slice(0, G.counts[0]) : ids.slice(0, G.max), { ...G.defaults }, ctx)
       for (let step = 0; step < 40; step++) {
         const pubG = G.pub(st)
         const v = { players, mg: pubG, stage: 'game', game: key }

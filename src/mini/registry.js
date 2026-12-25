@@ -55,8 +55,14 @@ import * as stack from './stack/index.jsx'
 import * as battleship from './battleship/index.jsx'
 import * as ducks from './ducks/index.jsx'
 import * as kitten from './kitten/index.jsx'
+import * as ninja from './ninja/index.jsx'
+import * as dixit from './dixit/index.jsx'
+import * as cabo from './cabo/index.jsx'
+import * as wonders from './wonders/index.jsx'
+import * as everdell from './everdell/index.jsx'
+import * as istanbul from './istanbul/index.jsx'
 
-export const MINI = { monopoly, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief, mirror, mahjong, doudizhu, guessnum, stack, battleship, ducks, kitten }
+export const MINI = { monopoly, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief, mirror, mahjong, doudizhu, guessnum, stack, battleship, ducks, kitten, ninja, dixit, cabo, wonders, everdell, istanbul }
 
 export const CORE = [
   { id: 'poker', icon: '🃏', zh: '德州扑克', en: "Hold'em" },

@@ -45,6 +45,12 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 35 | 海战棋 Battleship | 2–8 | Hide a fleet, shell the others | CSS grids | ★★ | Sea backdrop, ship sprites |
 | 36 | 抓鸭子 Duck Catch | 2–12 | Steer a net over a pond | Emoji ducks | ★★ | Pond backdrop, duck sprites |
 | 37 | 炸毛小黑 Frazzled Cat | 2–5 | Draw cards and dodge the frazzled cat | Painted cat cards, attic backdrop | ★★ | — |
+| 38 | 影阁夜宴 Night of the Ninja | 4–11 | Secret houses, draft, spy and assassinate | Painted pavilion, ninja sprites | ★★★ | — |
+| 39 | 灵境画语 Dream Stories | 4–8 | Poetic clue, look-alike cards, voting | Painted story cards | ★★★ | 12 more story cards (dixit-cards-2.png) |
+| 40 | 组队开溜 Team Escape | 4 or 6 | Team memory card game | Painted card back, powers, banners | ★★★ | — |
+| 41 | 七灵古都 Seven Spirit Cities | 3–7 | Three ages of card drafting | Painted resources, city panels | ★★ | Wonder stage art per city |
+| 42 | 妖灵幽谷 Spirit Glade | 2–4 | Worker placement woodland city | Parchment woodland cards (emoji) | ★★ | 16 card illustrations |
+| 43 | 灵市跑商 Spirit Bazaar | 2–5 | Move, drop assistants, trade for rubies | Painted plaza, 4×4 stalls (emoji) | ★★ | 16 stall illustrations |
 
 **Highest-impact art first (suggested order):** Werewolf (day/night), Coup/Avalon (character cards), Take 5 (cards), Codenames (tiles), Territory (region map), Camel Race (track), Wavelength (dial), Poker (table), Auction (items).
 
