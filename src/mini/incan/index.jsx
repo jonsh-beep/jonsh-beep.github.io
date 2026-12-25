@@ -1,5 +1,6 @@
 import { shuffle } from '../../poker/engine'
 import { Avatar } from '../../components/art/Avatars'
+import { Sprite } from '../../components/art/Art'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'incan', icon = '💎', zh = '印加宝藏', en = 'Incan Gold', min = 3, max = 12
@@ -77,11 +78,14 @@ export function Rules({ big }) {
     <R k="危险 Hazard">如果出现第 2 张<b>相同的危险牌</b>（🐍🕷️🔥🪨🧟），留在洞里的人全部失去这一趟的宝石！ / A 2nd matching hazard wipes out everyone still inside!</R>
   </RulesBox>
 }
+// painted picture that sits in a line of text
+const Pic = ({ n, s = '1.4em' }) => <Sprite name={n} size={s} style={{ display: 'inline-block', verticalAlign: '-0.35em' }} />
+const HAZ_ART = { '🐍': 'ig-snake', '🕷️': 'ig-spider', '🔥': 'ig-fire', '🪨': 'ig-rocks', '🧟': 'ig-mummy' }
 const HAZ_NAME = { '🐍': ['毒蛇', 'Snake'], '🕷️': ['蜘蛛', 'Spider'], '🔥': ['烈火', 'Fire'], '🪨': ['落石', 'Rockfall'], '🧟': ['僵尸', 'Zombie'] }
 const Card = ({ c, t, glow, big }) => {
   const size = big ? 'w-28 h-36' : 'w-20 h-28', gem = c.t === 'gem'
   return <div className={`${size} rounded-xl border-4 flex flex-col items-center justify-center text-white ${gem ? 'bg-emerald-800' : 'bg-rose-800'} ${glow ? 'border-amber-300 pop' : gem ? 'border-emerald-300' : 'border-rose-300'}`}>
-    <div className={big ? 'text-5xl' : 'text-4xl'}>{gem ? '💎' : c.h}</div>
+    <Sprite name={gem ? 'cg-gem' : HAZ_ART[c.h]} size={big ? 68 : 52} />
     <div className={`cute ${big ? 'text-2xl' : 'text-lg'}`}>{gem ? c.v : t(...HAZ_NAME[c.h])}</div>
   </div>
 }
@@ -94,14 +98,14 @@ export function Phone({ pub, me, send, t }) {
     <div className="flex-1 flex flex-col p-3 gap-3 overflow-auto">
       <div className="flex"><div className="cute text-xl">⛺ {u.round}/{u.rounds}</div><div className="ml-auto font-black text-amber-300">{u.phase === 'decide' ? `⏱ ${secs(u.deadline)}s` : ''}</div></div>
       <div className="grid grid-cols-2 gap-2 text-center"><div className="rounded-2xl bg-white/10 p-2"><div className="text-sm opacity-70">{t('口袋', 'Pocket')}</div><div className="cute text-3xl text-emerald-300">💎 {u.pocket[me.pid]}</div></div><div className="rounded-2xl bg-white/10 p-2"><div className="text-sm opacity-70">{t('帐篷', 'Tent')}</div><div className="cute text-3xl text-amber-300">⛺ {u.bank[me.pid]}</div></div></div>
-      <div className="flex gap-2 items-center justify-center">{last && <Card c={last} t={t} glow big />}<div className="text-sm opacity-80">{t('路上', 'On path')} 💎 {u.pathGems}<br />{u.seen.map((h) => `${h}${t(...HAZ_NAME[h])}`).join(' ')}</div></div>
+      <div className="flex gap-2 items-center justify-center">{last && <Card c={last} t={t} glow big />}<div className="text-sm opacity-80">{t('路上', 'On path')} 💎 {u.pathGems}<br />{u.seen.map((h) => <span key={h} className="mr-1 whitespace-nowrap"><Pic n={HAZ_ART[h]} />{t(...HAZ_NAME[h])}</span>)}</div></div>
       {u.phase === 'decide' && inside && <div className="grid grid-cols-2 gap-3">
         <button onClick={() => send({ a: 'choose', v: 'stay' })} className={`btn ${m.choice === 'stay' ? 'bg-amber-400' : 'bg-emerald-500'}`}>🔦 {t('继续探险', 'Stay')}</button>
         <button onClick={() => send({ a: 'choose', v: 'leave' })} className={`btn ${m.choice === 'leave' ? 'bg-amber-400' : 'bg-sky-500'}`}>🏃 {t('见好就收', 'Leave')}</button>
       </div>}
       {u.phase === 'decide' && inside && m.choice && <div className="text-center text-sm opacity-80">{t('已选择（可改）', 'Chosen (can change)')} · {u.decided.length}/{Object.values(u.cave).filter(Boolean).length}</div>}
       {u.phase === 'decide' && !inside && <div className="text-center opacity-80">⛺ {t('你已安全离开，看看别人会不会翻车…', 'You left safely – watch the others!')}</div>}
-      {u.phase === 'roundend' && <div className="text-center cute text-2xl pop">{u.bust ? `💥 ${u.bust} ${t('出现两次！全员出局', 'twice! Everyone inside lost it all')}` : t('本趟结束', 'Expedition over')}</div>}
+      {u.phase === 'roundend' && <div className="text-center cute text-2xl pop">{u.bust ? <><Pic n={HAZ_ART[u.bust]} /> {t(...HAZ_NAME[u.bust])}{t('出现两次！全员出局', ' twice! Everyone inside lost it all')}</> : t('本趟结束', 'Expedition over')}</div>}
     </div>
   )
 }
@@ -112,8 +116,8 @@ export function TV({ v, t, name }) {
     <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>💎 {t('第', 'Expedition ')}{u.round}/{u.rounds}{t('趟探险', '')}</div>
     <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.phase === 'decide' ? `⏱ ${secs(u.deadline)}s` : ''}</div>
     <div className="absolute flex gap-3 flex-wrap items-center" style={{ left: 40, width: 860, top: 130 }}>{u.path.map((c, i) => <Card key={i} c={c} t={t} big={u.path.length <= 7} glow={i === u.path.length - 1} />)}</div>
-    {u.phase === 'decide' && <div className="absolute cute text-3xl tvpanel rounded-2xl px-4 py-1" style={{ left: 40, top: 384 }}>🛤️ {t('路上宝石', 'On the path')}：💎 {u.pathGems} · {t('已见危险', 'Hazards')}：{u.seen.map((h) => `${h}${t(...HAZ_NAME[h])}`).join('  ') || '—'}</div>}
-    {u.phase === 'roundend' && <div className="absolute cute text-5xl text-center pop" style={{ left: 40, width: 860, top: 384, textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>{u.bust ? <span className="text-rose-300">💥 {u.bust} {t('出现两次！留守者失去一切', 'twice! The greedy lose everything')}</span> : t('大家都离开了', 'Everyone left')}</div>}
+    {u.phase === 'decide' && <div className="absolute cute text-3xl tvpanel rounded-2xl px-4 py-1" style={{ left: 40, top: 384 }}>🛤️ {t('路上宝石', 'On the path')}：💎 {u.pathGems} · {t('已见危险', 'Hazards')}：{u.seen.length ? u.seen.map((h) => <span key={h} className="mr-3 whitespace-nowrap"><Pic n={HAZ_ART[h]} />{t(...HAZ_NAME[h])}</span>) : '—'}</div>}
+    {u.phase === 'roundend' && <div className="absolute cute text-5xl text-center pop" style={{ left: 40, width: 860, top: 384, textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>{u.bust ? <span className="text-rose-300"><Pic n={HAZ_ART[u.bust]} /> {t(...HAZ_NAME[u.bust])}{t('出现两次！留守者失去一切', ' twice! The greedy lose everything')}</span> : t('大家都离开了', 'Everyone left')}</div>}
     {u.phase === 'over' && <div className="absolute cute text-5xl text-amber-300 text-center pop" style={{ left: 40, width: 860, top: 400 }}>🎉 {t('探险结束，帐篷里最多者胜', 'Most treasure wins!')}</div>}
     <div className={`absolute grid gap-2 ${u.order.length > 10 ? 'grid-cols-6' : 'grid-cols-5'}`} style={{ left: 40, width: 860, top: 452 }}>{u.order.map((id) => <div key={id} className={`tvpanel rounded-2xl py-1 text-center border-4 ${u.cave[id] ? (u.decided.includes(id) ? '!border-emerald-500' : '') : 'opacity-60'}`}><div className="text-3xl"><Avatar a={by[id]?.avatar} size="1.3em" /></div><div className="text-base truncate font-bold">{by[id]?.name}</div><div className="text-base font-black">{u.cave[id] ? `💎${u.pocket[id]} ${u.phase === 'decide' && u.decided.includes(id) ? '🤫' : ''}` : '⛺ ' + t('已离开', 'left')}</div></div>)}</div>
     <TVPanel>

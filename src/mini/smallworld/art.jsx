@@ -1,7 +1,7 @@
 // Every game icon goes through here: painted art where we have it, emoji for the rest.
 import { ART, Sprite } from '../../components/art/Art'
 
-export const PAINTED = new Set(['dwarf', 'elf', 'orc', 'halfling', 'flying', 'berserk', 'wealthy', 'decline'])
+export const PAINTED = new Set(['dwarf', 'elf', 'orc', 'halfling', 'human', 'giant', 'ratfolk', 'troll', 'flying', 'berserk', 'wealthy', 'commando', 'mounted', 'merchant', 'forest', 'swamp', 'burrow', 'decline'])
 const GLYPH = {
   human: '🧑‍🌾', giant: '🗿', ratfolk: '🐀', troll: '🧌',
   commando: '🗡️', mounted: '🐎', merchant: '⚖️', forest: '🌳', swamp: '🐸',
