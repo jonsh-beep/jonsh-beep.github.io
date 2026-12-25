@@ -2,7 +2,7 @@
 const MOOD = {
   poker: 'chill', undercover: 'mystery', territory: 'chill', telephone: 'party', fakeartist: 'chill', wavelength: 'chill', trivia: 'party', codenames: 'chill',
   likely: 'party', quicktap: 'party', justone: 'chill', auction: 'party', idiom: 'chill', werewolf: 'mystery', take5: 'chill', incan: 'tense', quiplash: 'party',
-  coup: 'mystery', avalon: 'mystery', chaos: 'tense', bomb: 'tense', liars: 'mystery', cashguns: 'tense', camel: 'party', wits: 'party', stock: 'tense', thief: 'mystery', mirror: 'mystery', mahjong: 'chill', doudizhu: 'party', guessnum: 'party', kitten: 'party', stack: 'party', battleship: 'tense', ducks: 'party', ninja: 'mystery', dixit: 'mystery', cabo: 'party', wonders: 'chill', everdell: 'chill', istanbul: 'chill', island: 'chill', land: 'chill', market: 'party', architects: 'chill', smallworld: 'tense', dimsum: 'party', letter: 'mystery', gems: 'chill', mine: 'mystery', sky: 'chill', gate: 'party', tiles: 'chill',
+  coup: 'mystery', avalon: 'mystery', chaos: 'tense', bomb: 'tense', liars: 'mystery', cashguns: 'tense', camel: 'party', wits: 'party', stock: 'tense', thief: 'mystery', mirror: 'mystery', mahjong: 'chill', doudizhu: 'party', guessnum: 'party', kitten: 'party', stack: 'party', battleship: 'tense', ducks: 'party', ninja: 'mystery', dixit: 'mystery', cabo: 'party', wonders: 'chill', everdell: 'chill', istanbul: 'chill', island: 'chill', land: 'chill', market: 'party', architects: 'chill', smallworld: 'tense', dimsum: 'party', letter: 'mystery', gems: 'chill', mine: 'mystery', sky: 'chill', gate: 'party', tiles: 'chill', rummy: 'chill', ludo: 'party',
 }
 export const moodFor = (game, mg) => {
   let tempo = 1

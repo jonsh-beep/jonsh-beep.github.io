@@ -52,7 +52,7 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 42 | 妖灵幽谷 Spirit Glade | 2–4 | Worker placement woodland city | Painted art | — | Done |
 | 43 | 灵市跑商 Spirit Bazaar | 2–5 | Move, drop assistants, trade for rubies | Painted art | — | Done |
 | 44 | 妖灵开拓岛 Spirit Isle | 3–6 | Roll, collect, trade and build on a hex island | Painted art | — | Done |
-| 45 | 山河拼图 Mountains & Rivers | 2–5 | Lay map tiles and claim them | Painted backdrop, drawn tiles | ★★ | Tiles and cat followers |
+| 45 | 山河拼图 Mountains & Rivers | 2–5 | Lay map tiles and claim them | Painted art | — | Done |
 | 46 | 妖灵夜市 Spirit Night Market | 2–5 | Roll dice, shops pay, build four landmarks | Painted art | ★ | Stadium and TV Station cards |
 | 47 | 七灵奇观：大匠 Spirit Architects | 2–7 | Draw cards to build a five-stage wonder | Painted backdrop, drawn icons | ★★ | Icons and wonders |
 | 48 | 灵境争霸 Spirit Realms | 2–5 | Conquer a map with a race and a power | Painted backdrop and races | — | Done |
@@ -63,6 +63,8 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 53 | 御剑航线 Sword Routes | 2–5 | Collect cards and open flying-sword routes | Painted art | — | Done |
 | 54 | 城门查税 City Gate Inspection | 3–5 | Bluff your cargo past the guard | Painted art | — | Done |
 | 55 | 青瓷花砖 Porcelain Tiles | 2–4 | Draft tiles and fill your wall | Painted art | — | Done |
+| 56 | 灵石拉密 Gem Rummy | 2–4 | Play runs and groups from your rack | Painted art | — | Done |
+| 57 | 妖灵飞行棋 Spirit Flying Chess | 2–4 | Roll to fly paper cranes home | Painted art | — | Done |
 
 **Highest-impact art first (suggested order):** Werewolf (day/night), Coup/Avalon (character cards), Take 5 (cards), Codenames (tiles), Territory (region map), Camel Race (track), Wavelength (dial), Poker (table), Auction (items).
 

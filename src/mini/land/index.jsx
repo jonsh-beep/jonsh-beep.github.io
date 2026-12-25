@@ -3,6 +3,7 @@ import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, Spectator, Who, R, TVPanel } from '../ui'
 import { say } from '../../utils/voiceModerator'
 import * as E from './engine'
+import { ART as asset, Sprite } from '../../components/art/Art'
 
 export const id = 'land', icon = '🏯', zh = '山河拼图', en = 'Mountains & Rivers', min = 2, max = 5
 export { defaults } from './engine'
@@ -11,6 +12,9 @@ export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.
 const COLORS = ['#d9463f', '#2f6fd0', '#f4c22b', '#8d4bc2', '#25282e']
 const colorOf = (u, pid) => COLORS[u.order.indexOf(pid) % COLORS.length]
 const TYPE = { town: ['🏯', '城镇', 'Town'], road: ['🛤️', '道路', 'Road'], temple: ['⛩️', '古寺', 'Temple'] }
+const CATS = ['red', 'blue', 'yellow', 'violet', 'ink'] // figurines, in COLORS order
+const pic = (n, x, y, w, h = w) => <image style={n === 'town' ? { filter: 'saturate(1.4) contrast(1.2)' } : undefined} href={asset(`sprites/ld-${n}.webp`)} x={x - w / 2} y={y - h / 2} width={w} height={h} preserveAspectRatio="xMidYMid meet" />
+const Kind = ({ k }) => <Sprite name={`ld-${k}`} size="1.5em" style={{ display: 'inline-block', verticalAlign: '-0.3em' }} />
 
 export function Settings({ settings, set }) {
   const s = { ...E.defaults, ...settings }
@@ -65,15 +69,6 @@ export function anchor(t, f) {
   return turnPt([72, 28], s[1] - s[0] === 1 ? s[0] : 3)
 }
 
-function House({ x, y, s = 1, roof = '#b4463a' }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <rect x="-8" y="-2" width="16" height="11" fill="#fff1d6" stroke="#4a2e1c" strokeWidth="2" />
-      <path d="M-13 0 Q-6 -3 0 -12 Q6 -3 13 0Z" fill={roof} stroke="#4a2e1c" strokeWidth="2" strokeLinejoin="round" />
-    </g>
-  )
-}
-
 export function TileArt({ t, rot = 0 }) {
   const d = E.TILES[t]
   const single = d.roads.filter((s) => s.length === 1)
@@ -81,7 +76,7 @@ export function TileArt({ t, rot = 0 }) {
   return (
     <g transform={`rotate(${rot * 90} 50 50)`}>
       <rect width="100" height="100" fill="#8fbf6a" />
-      {[[16, 24], [30, 76], [72, 68], [82, 34], [52, 88], [20, 52]].map(([x, y]) => <path key={x} d={`M${x} ${y} v-12 m0 6 l6 -5 m-6 1 l-6 -5`} stroke="#4f8a45" strokeWidth="2.5" fill="none" strokeLinecap="round" />)}
+      {[[17, 22], [80, 80], [78, 20], [20, 80]].map(([x, y]) => <g key={x + ',' + y}>{pic('grass', x, y, 30, 20)}</g>)}
       {d.roads.map((s, i) => {
         const path = s.length === 2 ? `M${MID[s[0]]} Q50 50 ${MID[s[1]]}` : `M${MID[s[0]]} L50 50`
         return <g key={i} fill="none"><path d={path} stroke="#7d6648" strokeWidth="17" /><path d={path} stroke="#f3e3bd" strokeWidth="11" /></g>
@@ -94,15 +89,11 @@ export function TileArt({ t, rot = 0 }) {
       })}
       {d.towns.map((sides, i) => {
         const [x, y] = anchor(t, i)
-        return <g key={'h' + i}>{upright(x, y, <><House x={x - (sides.length > 1 ? 11 : 9)} y={y + 1} s={0.75} /><House x={x + (sides.length > 1 ? 10 : 9)} y={y - 1} s={0.75} roof="#3f6f8c" /></>)}</g>
+        return <g key={'h' + i}>{upright(x, y, pic('town', x, y + 2, sides.length > 1 ? 66 : 50, sides.length > 1 ? 52 : 40))}</g>
       })}
-      {d.lantern && (() => { const [x, y] = anchor(t, 0); return upright(x, y + 18, <g><ellipse cx={x} cy={y + 18} rx="7" ry="9" fill="#e0342b" stroke="#4a1a10" strokeWidth="2" /><path d={`M${x - 5} ${y + 9}h10M${x - 5} ${y + 27}h10M${x} ${y + 27}v4`} stroke="#ffd35a" strokeWidth="3" /></g>) })()}
-      {single.length >= 3 && upright(50, 50, <House x={50} y={50} s={1.3} roof="#8a6a3a" />)}
-      {d.temple && upright(50, 50, <g stroke="#4a2e1c" strokeWidth="2.5" strokeLinejoin="round">
-        <circle cx="50" cy="50" r="27" fill="#e9dfc0" />
-        <rect x="37" y="50" width="26" height="18" fill="#c8473a" /><rect x="45" y="56" width="10" height="12" fill="#4a2e1c" />
-        <path d="M29 52 Q42 49 50 36 Q58 49 71 52Z" fill="#2f7f74" /><path d="M36 40 Q45 38 50 28 Q55 38 64 40Z" fill="#2f7f74" />
-      </g>)}
+      {d.lantern && (() => { const [x, y] = anchor(t, 0); return upright(x, y + 22, pic('lantern', x, y + 22, 26, 30)) })()}
+      {single.length >= 3 && upright(50, 50, pic('town', 50, 50, 46))}
+      {d.temple && upright(50, 50, pic('temple', 50, 48, 72))}
       <rect width="100" height="100" fill="none" stroke="rgba(36,41,46,.55)" strokeWidth="2" />
     </g>
   )
@@ -113,7 +104,8 @@ export const TilePic = ({ t, rot = 0, size = 100, children }) => <svg width={siz
 function Follower({ x, y, color, s = 1 }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M-6 -6 C-9 -20 9 -20 6 -6 L17 -1 V5 L8 4 L12 17 H3 L0 10 L-3 17 H-12 L-8 4 L-17 5 V-1Z" fill={color} stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
+      <ellipse cx="0" cy="13" rx="14" ry="6" fill={color} stroke="#fff" strokeWidth="2.5" />
+      {pic(CATS[COLORS.indexOf(color)], 0, -3, 30, 36)}
     </g>
   )
 }
@@ -172,14 +164,14 @@ function PhoneMap({ u, spots, rot, pick, onSpot }) {
 }
 
 const Supply = ({ n, color }) => (
-  <svg width="30" height="30" viewBox="-20 -20 40 40" style={{ verticalAlign: 'middle' }}><Follower x={0} y={1} color={color} />{n !== undefined && <text x="0" y="6" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff" stroke="#24292e" strokeWidth="3" paintOrder="stroke">{n}</text>}</svg>
+  <svg width="30" height="30" viewBox="-20 -20 40 40" style={{ verticalAlign: 'middle' }}><Follower x={0} y={1} color={color} />{n !== undefined && <text x="11" y="18" textAnchor="middle" fontSize="18" fontWeight="900" fill="#fff" stroke="#24292e" strokeWidth="4" paintOrder="stroke">{n}</text>}</svg>
 )
 
 function Final({ u, by, t }) {
   const top = [...u.order].sort((a, b) => u.scores[b] - u.scores[a])
   return <>
     <div className="cute text-3xl">🏆 <Who p={by[top[0]]} /></div>
-    {top.map((p) => <div key={p} className="flex items-center gap-2 text-base"><b className="flex-1 truncate text-left"><Who p={by[p]} /></b><span className="text-sm whitespace-nowrap">{Object.keys(TYPE).map((k) => `${TYPE[k][0]}${u.tally?.[p]?.[k] ?? 0}`).join(' ')}</span><b className="w-10 text-right">{u.scores[p]}</b></div>)}
+    {top.map((p) => <div key={p} className="flex items-center gap-2 text-base"><b className="flex-1 truncate text-left"><Who p={by[p]} /></b><span className="text-sm whitespace-nowrap">{Object.keys(TYPE).map((k) => <span key={k} className="ml-1"><Kind k={k} />{u.tally?.[p]?.[k] ?? 0}</span>)}</span><b className="w-10 text-right">{u.scores[p]}</b></div>)}
     <div className="text-sm">{t('地图拼好啦！', 'The map is complete!')}</div>
   </>
 }
@@ -204,7 +196,7 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <div className="flex justify-between items-center font-black text-sm">
-        <span><Supply n={u.supply[meId]} color={colorOf(u, meId)} /> {t('随从', 'followers')}</span>
+        <span className="whitespace-nowrap"><Supply n={u.supply[meId]} color={colorOf(u, meId)} /> {t('随从', 'followers')}</span>
         <span className="opacity-80">{t(`剩 ${u.left} 块`, `${u.left} tiles left`)}</span>
         <span className="text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</span><span>🪙 {u.scores[meId]}</span>
       </div>
@@ -222,7 +214,7 @@ export function Phone({ pub, me, send, t }) {
           {m.options.map((o, i) => { const [x, y] = turnPt(anchor(lastTile.t, o.f), lastTile.rot); return <g key={o.f} onClick={() => send({ a: 'follow', f: o.f })} style={{ cursor: 'pointer' }}><circle cx={x} cy={y} r="13" fill={colorOf(u, meId)} stroke="#fff" strokeWidth="3" /><text x={x} y={y + 6} textAnchor="middle" fontSize="17" fontWeight="900" fill="#fff">{i + 1}</text></g> })}
         </TilePic>
         <div className="w-full grid grid-cols-2 gap-2">
-          {m.options.map((o, i) => <button key={o.f} onClick={() => send({ a: 'follow', f: o.f })} className="btn bg-emerald-500 !py-3 !px-1 !text-base">{i + 1}. {TYPE[o.type][0]} {t(TYPE[o.type][1], TYPE[o.type][2])}<div className="text-xs">{o.open ? t(`现有 ${o.tiles} 块`, `${o.tiles} tile(s)`) : t(`立即 +${o.pts}`, `+${o.pts} now`)}</div></button>)}
+          {m.options.map((o, i) => <button key={o.f} onClick={() => send({ a: 'follow', f: o.f })} className="btn bg-emerald-500 !py-3 !px-1 !text-base">{i + 1}. <Kind k={o.type} /> {t(TYPE[o.type][1], TYPE[o.type][2])}<div className="text-xs">{o.open ? t(`现有 ${o.tiles} 块`, `${o.tiles} tile(s)`) : t(`立即 +${o.pts}`, `+${o.pts} now`)}</div></button>)}
           <button onClick={() => send({ a: 'follow', f: -1 })} className="btn bg-white/20 !py-3 col-span-2">{t('不派随从', 'No follower')}</button>
         </div>
       </div>}
@@ -262,14 +254,14 @@ export function TV({ v, t, name }) {
   const recent = scored && u.events.at(-1).seq - scored.seq < 4
   return (
     <>
-      <div className="no-outline absolute" style={{ left: 20, top: 68, width: 894, height: 640, borderRadius: 24, background: '#e9e0c4', border: '5px solid #24292e', boxSizing: 'border-box', overflow: 'hidden' }}>
+      <div className="no-outline absolute" style={{ left: 20, top: 68, width: 894, height: 640, borderRadius: 24, background: 'rgba(233,224,196,.86)', border: '5px solid #24292e', boxSizing: 'border-box', overflow: 'hidden' }}>
         <svg width="100%" height="100%" viewBox={`${b.x0 * 100 - 10} ${b.y0 * 100 - 10} ${b.cols * 100 + 20} ${b.rows * 100 + 20}`} preserveAspectRatio="xMidYMid meet">
           <MapLayer u={u} />
           {u.spots.map((s) => <rect key={E.key(s.x, s.y)} x={s.x * 100 + 8} y={s.y * 100 + 8} width="84" height="84" rx="10" fill="rgba(255,255,255,.3)" stroke="#8a8266" strokeWidth="3" strokeDasharray="10 8" />)}
         </svg>
       </div>
 
-      {recent && <div key={scored.seq} className="tvpanel absolute px-6 py-2 text-2xl font-black text-center pop" style={{ left: 217, top: 82, width: 500 }}>{TYPE[scored.type][0]} {scored.ids.map(name).join(' · ')} +{scored.pts}</div>}
+      {recent && <div key={scored.seq} className="tvpanel absolute px-6 py-2 text-2xl font-black text-center pop" style={{ left: 217, top: 82, width: 500 }}><Kind k={scored.type} /> {scored.ids.map(name).join(' · ')} +{scored.pts}</div>}
       {u.phase === 'over' && <div className="tvpanel absolute px-6 py-4 text-center pop" style={{ left: 247, top: 210, width: 440 }}><Final u={u} by={by} t={t} /></div>}
 
       <TVPanel>
