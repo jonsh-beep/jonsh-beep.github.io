@@ -67,7 +67,7 @@ function Join({ onDone, initial = null, onCancel, onLogout }) {
       <div className="relative z-[1] flex justify-center"><div key={av} className="join-pop"><Avatar a={av} size={130} /></div></div>
       <input value={name} onChange={(e) => setName(e.target.value)} maxLength={10} placeholder={t('你的名字', 'Your name')} className="relative z-[1] rounded-2xl bg-white/10 px-4 py-3 text-2xl text-center" />
       <div className="relative z-[1] text-center cute text-lg" style={{ color: '#fdeec4' }}>{CHARS.find((c) => c[3] === av)?.[lang === 'zh' ? 1 : 2]}</div>
-      <div className="relative z-[1] grid grid-cols-4 gap-2">
+      <div className="relative z-[1] grid grid-cols-3 min-[360px]:grid-cols-4 gap-2">
         {CHARS.map(([k, zh, en, a]) => <button key={k} onClick={() => { setAv(a); sfx.chime(CHARS.findIndex((c) => c[3] === a)) }} className="rounded-2xl py-1.5 flex flex-col items-center transition" style={{ background: a === av ? '#faf6ec' : 'rgba(250,246,236,.16)', border: `3px solid ${a === av ? '#24292e' : 'transparent'}`, transform: a === av ? 'scale(1.08)' : 'none', boxShadow: a === av ? '0 4px 0 rgba(0,0,0,.35)' : 'none' }}><Avatar a={a} size={58} /><span className="text-[11px] font-black" style={{ color: a === av ? '#24292e' : '#fff' }}>{lang === 'zh' ? zh : en.split(' ').slice(-2).join(' ')}</span></button>)}
       </div>
       {!initial && <div className="relative z-[1]"><GameBrowser /></div>}

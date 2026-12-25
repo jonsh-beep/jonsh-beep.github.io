@@ -1,4 +1,4 @@
-import { normAvatar, AVATAR_KEYS } from '../components/art/Avatars'
+import { normAvatar } from '../components/art/Avatars'
 import Peer from 'peerjs'
 import * as P from '../poker/engine'
 import * as U from '../undercover/engine'
@@ -7,6 +7,7 @@ import { MINI } from '../mini/registry'
 import { BOTS, territoryPlan } from '../mini/bots'
 import { WORD_PAIRS } from '../data/undercoverWords'
 import { World } from './world'
+import { botIdentity } from './botNames'
 
 export const ICE = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }],
@@ -100,7 +101,7 @@ export class Host {
         this.emit()
         return
       }
-      if (pid && (m.type === 'move' || m.type === 'dash' || m.type === 'emote')) { this.world.input(pid, m); return } // overworld input: high-rate, never re-broadcast state
+      if (pid && (m.type === 'move' || m.type === 'teleport' || m.type === 'emote')) { this.world.input(pid, m); return } // overworld input: high-rate, never re-broadcast state
       if (pid && m.type === 'mg' && m.rt) { const G = MINI[this.game]; if (G?.rt && this.mg) G.rt(this.mg, pid, m); return } // realtime game input: never re-broadcast
       if (pid) this.handle(pid, m)
     })
@@ -112,13 +113,11 @@ export class Host {
     const G = MINI[this.game]
     if (!(BOTS[this.game] || this.game === 'territory') || this.stage !== 'lobby' && this.stage !== 'rules') return
     if (Object.keys(this.table.players).length >= (G ? G.max : 8)) return
-    const NAMES = ['阿黑(AI)', '小狐(AI)', '竹灵(AI)', '云团(AI)', '豆豆(AI)', '糖糖(AI)', '旺财(AI)', '球球(AI)']
     let n = 1; while (this.table.players['bot-' + n]) n++
     const id = 'bot-' + n
-    const used = new Set(Object.values(this.table.players).map((p) => p.avatar))
-    const free = AVATAR_KEYS.filter((k) => !used.has(k))
+    const { name, avatar } = botIdentity(Object.values(this.table.players))
     this.bots.add(id); this.order.push(id); this.world.ensure(id)
-    P.addPlayer(this.table, { id, name: NAMES[(n - 1) % NAMES.length], avatar: (free.length ? free : AVATAR_KEYS)[0] })
+    P.addPlayer(this.table, { id, name, avatar })
     this.ready.add(id)
     this.startBotLoop(); this.emit()
   }

@@ -41,9 +41,9 @@ const M = {
   '🔥': () => <><path d="M52 -2 C58 18 90 26 90 56 C90 80 72 98 50 98 C28 98 10 80 10 56 C10 38 26 30 30 14 C38 24 46 18 52 -2Z" fill="#f2733a" stroke={OL} strokeWidth={SW} strokeLinejoin="round" /><path d="M50 36 C58 52 76 58 76 74 C76 88 64 94 50 94 C36 94 24 88 24 74 C24 58 42 52 50 36Z" fill="#ffd36a" /><Eyes y="62" dx="14" rx="11" ry="13" /><Smile y="80" /></>,
   '💎': () => <><path d="M26 10 H74 L96 38 L50 98 L4 38Z" fill="#6fd8c4" stroke={OL} strokeWidth={SW} strokeLinejoin="round" /><path d="M4 38 H96 M26 10 L38 38 L50 98 L62 38 L74 10" stroke="#fff" strokeWidth="2" opacity=".5" fill="none" /><Eyes y="46" dx="14" rx="11" ry="14" /><Smile y="66" /></>,
 }
-// The 8 selectable characters (cut out of public/assets/characters-grid.webp into char-1..8.png)
+// The 12 selectable characters, one cut-out each: char-1..8 from the first sheet, char-9..12 from characters-extra.png
 // Player profiles store a text-safe emoji (so every existing text context still works); <Avatar> draws the sprite for it.
-export const CHARS = [['c1', '小黑猫', 'Black Cat Spirit', '🐈‍⬛'], ['c2', '白发师父', 'Silver-Haired Mentor', '👴'], ['c3', '双丸子少女', 'Twin-Bun Girl', '👧'], ['c4', '树叶兔', 'Leaf Bunny', '🐇'], ['c5', '围巾狐', 'Scarf Fox', '🧣'], ['c6', '嫩芽精', 'Sprout Sprite', '🌱'], ['c7', '绿衣少年', 'Forest Youth', '🧑‍🌾'], ['c8', '云朵团', 'Cloud Pet', '☁️']]
+export const CHARS = [['c1', '小黑猫', 'Black Cat Spirit', '🐈‍⬛'], ['c2', '白发师父', 'Silver-Haired Mentor', '👴'], ['c3', '双丸子少女', 'Twin-Bun Girl', '👧'], ['c4', '树叶兔', 'Leaf Bunny', '🐇'], ['c5', '围巾狐', 'Scarf Fox', '🧣'], ['c6', '嫩芽精', 'Sprout Sprite', '🌱'], ['c7', '绿衣少年', 'Forest Youth', '🧑‍🌾'], ['c8', '云朵团', 'Cloud Pet', '☁️'], ['c9', '小熊猫', 'Red Panda', '🦝'], ['c10', '青玉小龙', 'Jade Dragon', '🐉'], ['c11', '紫衣道童', 'Spirit Taoist', '🧙'], ['c12', '锦鲤小仙', 'Koi Spirit', '🐟']]
 export const AVATAR_KEYS = CHARS.map((c) => c[3])
 const SPR = Object.fromEntries(CHARS.flatMap((c) => [[c[0], c[0]], [c[3], c[0]]]))
 const hashKey = (a) => { let h = 0; for (const ch of String(a ?? '')) h = (h * 31 + ch.codePointAt(0)) >>> 0; return CHARS[h % CHARS.length][0] }

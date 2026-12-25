@@ -187,3 +187,35 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .tv-stage :is(.tvpanel, .bg-white\/10, .bg-white\/15, .bg-white\/20, [style*="rgba(255,255,255,.16)"], [class*="bg-white"], [class*="bg-amber-3"], [class*="bg-amber-4"], .no-outline, svg, button, input, select) { text-shadow: none; }
 
 @keyframes fadeout { to { opacity: 0; transform: translateY(-24px) } }
+
+/* ---- Spirit Valley lobby ---- */
+.valley .walker { z-index: 100; }
+.valley .wk-name { bottom: 70px; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; }
+.valley .wk-bubble { bottom: calc(70px + 26px * var(--k, 1)); transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; animation: none; }
+.valley .signboard { right: auto; left: 16px; top: auto; bottom: 14px; }
+.zone-sign { position: absolute; z-index: 50; transform: translate(-50%, -100%) scale(var(--k, 1)); transform-origin: 50% 100%; white-space: nowrap; text-align: center; color: #3a2411; font-size: 15px; padding: 5px 14px 6px; border-radius: 10px; border: 3px solid #6b431f; background: linear-gradient(#f8ecd0, #e9d3a6); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.zone-sign::after { content: ''; position: absolute; left: 50%; top: 100%; width: 6px; height: 14px; margin-left: -3px; background: #6b431f; }
+.zone-sign { margin-top: calc(-14px * var(--k, 1)); }
+.zone-sign.hot { border-color: var(--zc); box-shadow: 0 0 0 3px #fff8, 0 0 22px 8px var(--zc); font-size: 18px; }
+.zone-count { font-size: 13px; font-weight: 900; color: #1f6b3d; }
+.cam-toggle { position: absolute; right: 306px; top: 12px; z-index: 960; font-weight: 900; font-size: 14px; color: #24292e; background: #faf6ec; border: 3px solid #24292e; border-radius: 999px; padding: 4px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.35); cursor: pointer; }
+.minimap { position: absolute; right: 12px; bottom: 12px; z-index: 940; border: 3px solid #24292e; border-radius: 10px; overflow: hidden; box-sizing: content-box; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.minimap img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .82; }
+.mm-pin { position: absolute; width: 7px; height: 7px; margin: -4px; transform: rotate(45deg); border: 1px solid #fff; }
+.mm-view { position: absolute; box-sizing: border-box; border: 2px dashed #fff; border-radius: 3px; filter: drop-shadow(0 0 1px #000); }
+.mm-dot { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 0 2px #000; }
+.vp { position: absolute; z-index: 1500; pointer-events: none; animation-iteration-count: infinite; animation-timing-function: linear; }
+.vp-petal { width: 14px; height: 10px; border-radius: 80% 0 80% 0; background: #f7b6cc; animation-name: vp-fall; }
+.vp-leaf { width: 22px; height: 7px; border-radius: 50% 0; background: #86c56d; animation-name: vp-fall; }
+.vp-firefly { width: 8px; height: 8px; border-radius: 50%; background: #e3ccff; box-shadow: 0 0 14px 6px rgba(170,120,255,.75); animation-name: vp-float; animation-timing-function: ease-in-out; }
+.vp-spark { width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 4px rgba(190,235,255,.85); animation-name: vp-rise; }
+.mist { position: absolute; width: 180px; height: 90px; border-radius: 50%; background: radial-gradient(closest-side, rgba(225,245,255,.55), rgba(225,245,255,0)); z-index: 60; animation: vp-mist 7s ease-in-out infinite; }
+@keyframes vp-fall { 0% { transform: translate(0, -60px) rotate(0); opacity: 0 } 15% { opacity: 1 } 85% { opacity: 1 } 100% { transform: translate(90px, 150px) rotate(320deg); opacity: 0 } }
+@keyframes vp-float { 0%, 100% { transform: translate(0, 0); opacity: .25 } 50% { transform: translate(34px, -44px); opacity: 1 } }
+@keyframes vp-rise { 0% { transform: translate(0, 30px) scale(.5); opacity: 0 } 40% { opacity: 1 } 100% { transform: translate(8px, -80px) scale(1); opacity: 0 } }
+@keyframes vp-mist { 0%, 100% { transform: scale(.9); opacity: .5 } 50% { transform: scale(1.2) translateY(-12px); opacity: .9 } }
+.sparkle { position: absolute; width: 0; height: 0; z-index: 2000; pointer-events: none; }
+.sparkle i { position: absolute; left: -40px; top: -70px; width: 80px; height: 80px; border-radius: 50%; border: 5px solid #fff6b0; box-shadow: 0 0 24px 10px rgba(255,240,150,.8); animation: sparkle .65s ease-out both; }
+.sparkle i:nth-child(2) { animation-delay: .1s } .sparkle i:nth-child(3) { animation-delay: .2s }
+@keyframes sparkle { from { transform: scale(.2); opacity: 1 } to { transform: scale(1.8); opacity: 0 } }
+.valley :is(.zone-sign, .wk-name, .wk-bubble, .lobby-bar, .cam-toggle) { text-shadow: none; }
