@@ -45,7 +45,7 @@ export function unlockVoice() {
 
 function finish(item) {
   clearTimeout(timer); timer = null
-  cur = null; holdDuck(queue.length > 0)
+  cur = null; holdDuck(false)
   try { item.onDone?.() } catch {}
   setTimeout(() => { if (!cur && !queue.length) { sub = { text: '', n: sub.n + 1 }; emit() } }, 1300)
   pump()
@@ -54,7 +54,6 @@ function pump() {
   if (cur || !queue.length) return
   const item = queue.shift(); cur = item
   sub = { text: item.text, n: sub.n + 1 }; emit()
-  holdDuck(true)
   const est = Math.max(1800, item.text.length * (item.lang === 'zh' ? 260 : 75))
   const done = () => { if (cur === item) finish(item) }
   if (!synth || mode === 'off' || !unlocked) { timer = setTimeout(done, est); return }
@@ -65,6 +64,7 @@ function pump() {
     u.rate = item.lang === 'zh' ? 0.95 : 1; u.pitch = 1
     u.onend = done; u.onerror = done
     timer = setTimeout(done, est + 6000) // safety: some browsers never fire onend
+    holdDuck(true) // only when something is really spoken, not for subtitle-only lines
     synth.speak(u)
   } catch { timer = setTimeout(done, est) }
 }

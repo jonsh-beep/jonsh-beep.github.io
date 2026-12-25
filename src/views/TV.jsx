@@ -207,6 +207,7 @@ function Table({ v, t, lang, name, eggs }) {
   const seated = v.players.filter((p) => p.seat !== null)
   const pos = Object.fromEntries(seated.map((p) => [p.id, seatXY(p.seat)]))
   const inHandPhase = v.phase !== 'waiting' && v.phase !== 'showdown'
+  const host = seated.find((p) => p.seat === v.dealer) // the dealer (庄家) of the current hand
   return (
     <>
       {/* pro stadium table */}
@@ -214,6 +215,13 @@ function Table({ v, t, lang, name, eggs }) {
       <div className="absolute text-center" style={{ left: CX - 200, top: CY - 135, width: 400 }}>
         <div className="inline-flex items-center gap-2 bg-black/25 rounded-full px-5 py-1 cute text-2xl">{t('底池', 'Pot')} <span className="text-amber-300">{v.pot}</span></div>
       </div>
+      {host && (
+        <div className="absolute flex justify-center" style={{ left: CX - 200, top: CY - 96, width: 400 }}>
+          <div key={host.id} className="pop inline-flex items-center gap-1.5 rounded-full px-4 py-0.5 cute text-xl" style={{ background: '#ffd166', color: '#24292e', border: '2px solid #24292e', textShadow: 'none' }}>
+            {t('本局庄家', 'Dealer this hand')} <Avatar a={host.avatar} size="1.3em" /> {host.name}
+          </div>
+        </div>
+      )}
       <div className="absolute flex gap-2" style={{ left: CX - 190, top: CY - 55, width: 380, justifyContent: 'center' }}>
         {Array.from({ length: 5 }, (_, i) => v.board[i] ? <Card key={v.board[i]} c={v.board[i]} /> : <div key={i} className="w-16 h-24 rounded-xl border-2 border-dashed border-white/25" />)}
       </div>
@@ -260,7 +268,7 @@ function Table({ v, t, lang, name, eggs }) {
             <div className={`absolute -translate-x-1/2 -translate-y-1/2 w-32 flex flex-col items-center ${dim}`} style={{ left: pos[p.id].x, top: pos[p.id].y }}>
               <div className={`relative w-16 h-16 rounded-full flex items-center justify-center text-4xl border-4 ${turn ? 'bob border-amber-300 bg-amber-200' : 'border-[#fff3c9] bg-[#7d5bd6]'}`} style={turn ? { boxShadow: '0 0 0 6px rgba(255,209,102,.5), 0 0 30px #ffd166' } : { boxShadow: '0 4px 0 rgba(0,0,0,.25)' }}>
                 <Avatar a={p.avatar} size="1.3em" />
-                {v.dealer === p.seat && <span className="absolute -top-1 -right-2 w-6 h-6 rounded-full bg-white text-black text-xs font-black flex items-center justify-center border-2 border-amber-400">D</span>}
+                {v.dealer === p.seat && <span className="absolute -top-2 -right-3 w-9 h-9 rounded-full font-black text-lg flex items-center justify-center" style={{ background: '#ffd166', color: '#24292e', border: '3px solid #24292e', textShadow: 'none' }}>{t('庄', 'D')}</span>}
                 {inHandPhase && v.sbId === p.id && <span className="absolute -bottom-1 -left-3 px-1 rounded-full bg-sky-600 text-[#35165f] text-[10px] font-black">SB</span>}
                 {inHandPhase && v.bbId === p.id && <span className="absolute -bottom-1 -left-3 px-1 rounded-full bg-rose-600 text-[#35165f] text-[10px] font-black">BB</span>}
                 {eggs.filter((e) => e.to === p.id).map((e) => <Splat key={e.k} />)}

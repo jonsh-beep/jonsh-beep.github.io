@@ -1,31 +1,25 @@
-// TV-only background music manager. Real tracks live in public/assets/bgm/<category>.mp3; if a file is missing we fall back
-// to a gentle pentatonic Web Audio ambient loop. Crossfades 1.2 s between tracks and ducks to 35 % for 1.5 s under big SFX.
-export const GAME_BGM_MAP = {
-  lobby: 'lobby',
-  // Tavern / Betting
-  poker: 'tavern', liarsBar: 'tavern', liarsDice: 'tavern', auction: 'tavern',
-  // Strategy / Board
-  territory: 'strategy', monopoly: 'strategy', codenames: 'strategy',
-  // Casual / Party / Word
-  gartic: 'party', fakeArtist: 'party', wavelength: 'party', fibbage: 'party', mostLikely: 'party', justOne: 'party', idiomChain: 'party',
-  // Deduction / Night
-  werewolf: 'mystery', undercover: 'mystery',
-  // Action / Reflex
-  arenaBrawl: 'action', stacker: 'action', bombDefusal: 'action', quickTap: 'action',
+// TV-only background music manager. One seamless loop per mood in public/assets/audio/<mood>.mp3; if a file can't be loaded we
+// fall back to a gentle pentatonic Web Audio loop. Crossfades 1 s between moods, ducks to 25 % while the voice speaks.
+const BY_MOOD = {
+  lobby: ['lobby'],
+  strategy: ['poker', 'territory', 'monopoly', 'codenames', 'take5', 'wits', 'stock', 'mahjong', 'battleship', 'gems', 'tiles', 'island', 'sky', 'dimsum', 'mine', 'land', 'market', 'rummy', 'gate', 'wonders', 'everdell', 'istanbul'],
+  party: ['telephone', 'fakeartist', 'wavelength', 'trivia', 'likely', 'justone', 'auction', 'idiom', 'quiplash', 'guessnum', 'doudizhu', 'kitten', 'ludo', 'letter', 'cabo'],
+  mystery: ['undercover', 'werewolf', 'coup', 'avalon', 'thief', 'mirror', 'liars', 'incan', 'ninja', 'dixit'],
+  action: ['quicktap', 'chaos', 'bomb', 'cashguns', 'camel', 'stack', 'ducks'],
 }
-// our internal game ids -> the keys above (anything else falls back through OWN_MAP, then 'party')
-const ALIAS = { liars: 'liarsBar', telephone: 'gartic', fakeartist: 'fakeArtist', trivia: 'fibbage', likely: 'mostLikely', justone: 'justOne', idiom: 'idiomChain', brawl: 'arenaBrawl', bomb: 'bombDefusal', quicktap: 'quickTap' }
-const OWN_MAP = { kitten: 'party', guessnum: 'party', stack: 'action', battleship: 'strategy', ducks: 'action', mahjong: 'strategy', doudizhu: 'party', cashguns: 'tavern', coup: 'mystery', avalon: 'mystery', thief: 'mystery', mirror: 'mystery', stock: 'strategy', take5: 'strategy', wits: 'strategy', incan: 'strategy', camel: 'action', chaos: 'action', quiplash: 'party' }
-export const bgmFor = (game, stage) => (stage === 'game' && game ? GAME_BGM_MAP[ALIAS[game] || game] || OWN_MAP[game] || 'party' : 'lobby')
+export const MOODS = Object.keys(BY_MOOD)
+export const GAME_BGM_MAP = Object.fromEntries(MOODS.flatMap((m) => BY_MOOD[m].map((g) => [g, m])))
+export const bgmFor = (game, stage) => (stage === 'game' && game ? GAME_BGM_MAP[game] || 'party' : 'lobby')
+// exact length of each loop (8 bars of 4 beats), so the mp3 encoder's padding is left outside the loop
+const LOOP = Object.fromEntries(Object.entries({ lobby: 80, strategy: 88, party: 112, mystery: 72, action: 128 }).map(([m, bpm]) => [m, (8 * 4 * 60) / bpm]))
+const MP3_DELAY = 1105 / 22050
 
 const BASE = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || './'
-const LEGACY = { strategy: 'monopoly', party: 'monopoly', action: 'arena', mystery: 'tension' } // earlier naming of the same tracks
-const FADE = 1.2, DUCK_TO = 0.35, DUCK_MS = 1500
+const FADE = 1, SPEECH_DUCK = 0.25, SFX_DUCK = 0.35, DUCK_MS = 1500
 // Procedural Chinese pentatonic (宫商角徵羽 = 0 2 4 7 9) – bamboo flute + guzheng pluck + soft drum, all generated in JS.
 // per category: root note, mode (rotation of the pentatonic scale), tempo, and how busy each instrument is
 const SYNTH = {
   lobby:    { root: 261.63, mode: 0, bpm: 78,  flute: 1,   zheng: 1,   drum: 0,   wood: 0 },
-  tavern:   { root: 196,    mode: 4, bpm: 96,  flute: 0.6, zheng: 1,   drum: 0.6, wood: 0 },
   strategy: { root: 220,    mode: 1, bpm: 88,  flute: 0.8, zheng: 1,   drum: 0.3, wood: 0.5 },
   party:    { root: 293.66, mode: 0, bpm: 112, flute: 0.7, zheng: 1,   drum: 0.5, wood: 1 },
   mystery:  { root: 164.81, mode: 3, bpm: 64,  flute: 1,   zheng: 0.5, drum: 0.25, wood: 0 },
@@ -35,7 +29,8 @@ const PENT = [0, 2, 4, 7, 9]
 const degree = (mode, i) => { const n = PENT.length, k = mode + i, o = Math.floor(k / n); return PENT[((k % n) + n) % n] + 12 * o - PENT[mode] }
 const ls = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }
 let ctx = null, master = null, duck = null
-let want = null, cur = null
+let want = null, pending = null, playing = null
+let speaking = false, sfxDucked = false
 let vol = +(ls.getItem('ph_bgm_vol') ?? 0.5), muted = ls.getItem('ph_bgm_mute') === '1'
 const subs = new Set()
 const emit = () => subs.forEach((f) => f())
@@ -46,7 +41,7 @@ function ensure() {
   if (ctx) return ctx
   try {
     ctx = new (window.AudioContext || window.webkitAudioContext)()
-    master = ctx.createGain(); duck = ctx.createGain(); master.gain.value = muted ? 0 : vol; duck.gain.value = 1
+    master = ctx.createGain(); duck = ctx.createGain(); master.gain.value = muted ? 0 : vol; duck.gain.value = speaking ? SPEECH_DUCK : 1
     master.connect(duck); duck.connect(ctx.destination)
   } catch { ctx = null }
   return ctx
@@ -61,20 +56,18 @@ export function setBgmVolume(v) { vol = Math.max(0, Math.min(1, v)); ls.setItem(
 export function setBgmMuted(m) { muted = m; ls.setItem('ph_bgm_mute', m ? '1' : '0'); if (master) master.gain.setTargetAtTime(m ? 0 : vol, ctx.currentTime, 0.05); emit() }
 
 let duckTimer = null
+function applyDuck(speed) {
+  if (!ctx || !duck) return
+  const t = ctx.currentTime
+  duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(speaking ? SPEECH_DUCK : sfxDucked ? SFX_DUCK : 1, t, speed)
+}
 export function duckBgm() {
-  if (!ctx || !duck) return
-  const t = ctx.currentTime
-  duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(DUCK_TO, t, 0.05)
+  sfxDucked = true; applyDuck(0.05)
   clearTimeout(duckTimer)
-  duckTimer = setTimeout(() => { duck.gain.cancelScheduledValues(ctx.currentTime); duck.gain.setTargetAtTime(1, ctx.currentTime, 0.45) }, DUCK_MS)
+  duckTimer = setTimeout(() => { sfxDucked = false; applyDuck(0.45) }, DUCK_MS)
 }
-// sustained duck while the TV voice moderator is talking (25%)
-export function holdDuck(on) {
-  if (!ctx || !duck) return
-  const t = ctx.currentTime
-  clearTimeout(duckTimer); duck.gain.cancelScheduledValues(t)
-  duck.gain.setTargetAtTime(on ? 0.25 : 1, t, on ? 0.08 : 0.5)
-}
+// held for as long as the TV voice moderator is talking
+export function holdDuck(on) { speaking = on; applyDuck(on ? 0.08 : 0.5) }
 // make the big SFX duck the music (works on the shared `sfx` object)
 export function installDuck(sfx, names = ['boom', 'bang', 'fanfare', 'win', 'lose', 'allin', 'ko']) {
   if (sfx.__ducked) return
@@ -123,40 +116,40 @@ function makeSynth(cat) {
       next += beat; step++
     }
   }
-  return { gain: g, start() { pump(); timer = setInterval(pump, 150) }, stop() { clearInterval(timer) } }
+  return { cat, gain: g, start() { pump(); timer = setInterval(pump, 150) }, stop() { clearInterval(timer); g.disconnect() } }
 }
-function makeFile(cat) {
-  const urls = [`${BASE}assets/bgm/${cat}.mp3`]; if (LEGACY[cat]) urls.push(`${BASE}assets/bgm/${LEGACY[cat]}.mp3`)
-  const el = new Audio(); el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto'
-  const g = ctx.createGain(); g.gain.value = 0
-  let src = null, i = 0, dead = false, ok = false
-  const t = { gain: g, el, failed: false, onFail: null,
-    start() { try { src = ctx.createMediaElementSource(el); src.connect(g); g.connect(master) } catch { this.fail(); return } el.src = urls[0]; el.play().catch(() => {}) },
-    stop() { try { el.pause(); el.removeAttribute('src'); el.load() } catch { /* ignore */ } try { src?.disconnect() } catch { /* ignore */ } },
-    fail() { if (dead) return; dead = true; t.failed = true; t.onFail?.() } }
-  el.addEventListener('playing', () => { ok = true })
-  el.addEventListener('error', () => { if (ok) return; i++; if (i < urls.length) { el.src = urls[i]; el.play().catch(() => {}) } else t.fail() })
-  // a dev server / SPA host may answer a missing file with HTML: bail if nothing plays shortly
-  setTimeout(() => { if (!ok && !dead && el.readyState === 0 && el.networkState !== 2) t.fail() }, 4000)
-  return t
+const buffers = {}
+function loadBuffer(cat) {
+  if (!buffers[cat]) {
+    buffers[cat] = fetch(`${BASE}assets/audio/${cat}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer() }).then((b) => ctx.decodeAudioData(b))
+    buffers[cat].catch(() => { delete buffers[cat] })
+  }
+  return buffers[cat]
+}
+function makeLoop(cat, buf) {
+  const g = ctx.createGain(); g.gain.value = 0; g.connect(master)
+  const src = ctx.createBufferSource(), from = buf.duration >= LOOP[cat] + MP3_DELAY ? MP3_DELAY : 0 // most browsers already trim it
+  src.buffer = buf; src.loop = true; src.loopStart = from; src.loopEnd = from + LOOP[cat]
+  src.connect(g); src.start(0, from)
+  return { cat, gain: g, stop() { try { src.stop() } catch { /* ignore */ } g.disconnect() } }
 }
 function fade(track, to) {
   const t = ctx.currentTime
   track.gain.gain.cancelScheduledValues(t); track.gain.gain.setValueAtTime(track.gain.gain.value, t); track.gain.gain.linearRampToValueAtTime(to, t + FADE)
 }
+function fadeOut(track) { fade(track, 0); setTimeout(() => track.stop(), FADE * 1000 + 200) }
+// the old loop keeps playing until the new one is ready, so the two really cross
+function swap(next) { const old = playing; playing = next; fade(next, 1); if (old) fadeOut(old) }
 function start() {
-  if (!ctx || ctx.state !== 'running' || !want || (cur && cur.cat === want)) return
-  const cat = want, old = cur
-  const tr = makeFile(cat)
-  const entry = { cat, tr, synth: null }
-  const fallback = () => { if (entry.synth || cur !== entry) return; entry.synth = makeSynth(cat); entry.synth.start(); fade(entry.synth, 1); tr.stop() }
-  tr.onFail = fallback
-  tr.start(); fade(tr, 1)
-  cur = entry
-  if (old) { [old.tr, old.synth].forEach((x) => x && fade(x, 0)); setTimeout(() => { old.tr.stop(); old.synth?.stop(); try { old.tr.gain.disconnect(); old.synth?.gain.disconnect() } catch { /* ignore */ } }, FADE * 1000 + 200) }
+  if (!ctx || ctx.state !== 'running' || !want || pending === want) return
+  const cat = (pending = want)
+  if (playing?.cat === cat) { fade(playing, 1); return }
+  loadBuffer(cat)
+    .then((buf) => { if (pending === cat) swap(makeLoop(cat, buf)) })
+    .catch(() => { if (pending !== cat) return; const s = makeSynth(cat); s.start(); swap(s) })
 }
 export function setBgm(cat) {
   if (want === cat) return
   want = cat; emit(); start()
 }
-export function stopBgm() { want = null; if (cur && ctx) { const o = cur; cur = null; [o.tr, o.synth].forEach((x) => x && fade(x, 0)); setTimeout(() => { o.tr.stop(); o.synth?.stop() }, FADE * 1000 + 200) } emit() }
+export function stopBgm() { want = null; pending = null; if (playing && ctx) { fadeOut(playing); playing = null } emit() }
