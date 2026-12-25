@@ -40,30 +40,25 @@ const PCOL = ['#e5484d', '#2f7de1', '#f59e0b', '#9b5de5', '#12a594', '#e93d82']
 const INK = '#24292e'
 const TILE = { bamboo: '#8ecf8a', stone: '#b7bfcc', lotus: '#f4b8cf', clay: '#dc9a74', wheat: '#f2d478', barren: '#d8cbae' }
 const vx = (v) => VERTS[v].x * U, vy = (v) => VERTS[v].y * U
+const box = (h) => {
+  const xs = h.v.map(vx), ys = h.v.map(vy), x = Math.min(...xs), y = Math.min(...ys)
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
+}
 
-// painted art (ct-*) for resources and buildings
-const pic = (n) => ART(`sprites/ct-${n}.webp`)
-const Ic = ({ r, size = '1.4em' }) => <Sprite name={`ct-${r}`} size={size} style={{ display: 'inline-block', verticalAlign: '-0.35em' }} />
-const Motif = ({ res }) => (res === 'barren'
-  ? <path d="M-48 -22 l20 10 l-6 16 M-28 -12 l24 -8 M6 -52 l8 18 l-12 14 M14 -34 l26 4 l12 18" fill="none" stroke="#9a8a68" strokeWidth="4" strokeLinecap="round" />
-  : <image href={pic(res)} x="-44" y="-84" width="88" height="80" preserveAspectRatio="xMidYMid meet" />)
-
-const Fox = ({ x, y, s = 1 }) => <g transform={`translate(${x} ${y}) scale(${s})`} stroke={INK} strokeWidth="3" strokeLinejoin="round">
-  <ellipse cx="0" cy="30" rx="26" ry="7" fill="rgba(0,0,0,.3)" stroke="none" />
-  <path d="M12 28 C46 30 44 -6 30 -14 C32 6 20 8 10 12Z" fill="#f08a3a" />
-  <path d="M-18 28 C-20 6 -10 2 0 2 C12 2 20 10 18 28Z" fill="#f08a3a" />
-  <path d="M-26 -12 L-24 -38 L-8 -24 L8 -24 L24 -38 L26 -12 C24 4 10 10 0 12 C-10 10 -24 4 -26 -12Z" fill="#f5953f" />
-  <path d="M-22 -4 Q-6 -8 0 8 Q6 -8 22 -4 Q14 8 0 12 Q-14 8 -22 -4Z" fill="#fff4e2" stroke="none" />
-  <path d="M-13 -11 l8 3 M13 -11 l-8 3" fill="none" /><circle cx="0" cy="5" r="3" fill={INK} />
-  <path d="M36 -12 q4 -8 -6 -12 q-2 8 0 14Z" fill="#8fe8e0" />
+// painted art: ct-* resource icons, is-* tiles and pieces
+const asset = (n) => ART(`sprites/${n}.webp`)
+const Ic = ({ r, n = `ct-${r}`, size = '1.4em' }) => <Sprite name={n} size={size} style={{ display: 'inline-block', verticalAlign: '-0.35em' }} />
+const Fox = ({ x, y }) => <g transform={`translate(${x} ${y})`}>
+  <ellipse cx="0" cy="30" rx="28" ry="8" fill="rgba(0,0,0,.3)" />
+  <image href={asset('is-fox')} x="-42" y="-52" width="84" height="86" preserveAspectRatio="xMidYMax meet" />
 </g>
 
 const Piece = ({ x, y, c, name, r, w }) => <g transform={`translate(${x} ${y})`}>
   <ellipse cx="0" cy="13" rx={r} ry={r * 0.55} fill={c} stroke={INK} strokeWidth="4" />
-  <image href={pic(name)} x={-w / 2} y={-w * 0.78} width={w} height={w} preserveAspectRatio="xMidYMax meet" />
+  <image href={asset(name)} x={-w / 2} y={-w * 0.78} width={w} height={w} preserveAspectRatio="xMidYMax meet" />
 </g>
-const Village = ({ x, y, c }) => <Piece x={x} y={y} c={c} name="village" r={27} w={58} />
-const Pavilion = ({ x, y, c }) => <Piece x={x} y={y} c={c} name="city" r={37} w={82} />
+const Village = ({ x, y, c }) => <Piece x={x} y={y} c={c} name="is-house" r={27} w={62} />
+const Pavilion = ({ x, y, c }) => <Piece x={x} y={y} c={c} name="is-pavilion" r={37} w={88} />
 
 export function Board({ u, spots = null, sel = null, onPick = null, view = '-500 -440 1000 880', style }) {
   const list = spots?.list || []
@@ -78,11 +73,13 @@ export function Board({ u, spots = null, sel = null, onPick = null, view = '-500
       <polygon points="0,-438 470,-220 470,220 0,438 -470,220 -470,-220" fill="#6fc3cf" stroke="#3d8f9c" strokeWidth="8" strokeLinejoin="round" />
       {HEXES.map((h, i) => {
         const tile = u.hexes[i], x = h.x * U, y = h.y * U
+        const pts = h.v.map((v) => `${vx(v).toFixed(1)},${vy(v).toFixed(1)}`).join(' ')
         return (
           <g key={i}>
-            <polygon points={h.v.map((v) => `${vx(v).toFixed(1)},${vy(v).toFixed(1)}`).join(' ')} fill={TILE[tile.res]} stroke="#fbeec4" strokeWidth="9" strokeLinejoin="round" />
+            <polygon points={pts} fill={TILE[tile.res]} />
+            <image href={asset(`is-${tile.res}`)} {...box(h)} preserveAspectRatio="none" />
+            <polygon points={pts} fill="none" stroke="#fbeec4" strokeWidth="9" strokeLinejoin="round" />
             <g transform={`translate(${x} ${y})`}>
-              <Motif res={tile.res} />
               {tile.num && <g>
                 <circle cy="34" r="30" fill="#fffaf0" stroke={INK} strokeWidth="3" />
                 <text y="42" textAnchor="middle" fontSize="34" fontWeight="900" fill={tile.num === 6 || tile.num === 8 ? '#c4303c' : INK}>{tile.num}</text>
@@ -140,6 +137,7 @@ const ResPick = ({ value, onPick, allow = () => true, t }) => (
 )
 
 const BUILD = { road: ['道路', 'Road', '🛤️'], village: ['村落', 'Village', '🏠'], city: ['灵阁', 'Pavilion', '🏯'], scroll: ['卷轴', 'Scroll', '📜'] }
+const BUILD_PIC = { road: 'is-bridge', village: 'is-house', city: 'is-pavilion', scroll: 'is-scroll' }
 
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg
@@ -168,7 +166,7 @@ export function Phone({ pub, me, send, t }) {
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <div className="flex justify-between items-center font-black text-sm">
         <span><span className="inline-block w-3 h-3 rounded-full mr-1" style={{ background: PCOL[u.order.indexOf(pid)] }} />🏆 {u.scores[pid]}{m.scrolls.some((s) => s.k === 'merit') && u.phase !== 'over' ? `+${m.scrolls.filter((s) => s.k === 'merit').length}` : ''}/{u.target}</span>
-        <span>{u.dice ? `🎲 ${u.dice[0]}+${u.dice[1]}=${u.dice[0] + u.dice[1]}` : ''}</span>
+        <span>{u.dice ? <><Ic n="is-dice" /> {`${u.dice[0]}+${u.dice[1]}=${u.dice[0] + u.dice[1]}`}</> : ''}</span>
         <span className="text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</span>
       </div>
       <div className="grid grid-cols-5 gap-1">
@@ -179,7 +177,7 @@ export function Phone({ pub, me, send, t }) {
 
       {u.phase !== 'over' && u.phase !== 'discard' && (mine ? <div className="cute text-xl text-center text-amber-300 pop">{u.phase === 'setup' ? (u.setupStep === 'village' ? t('放一个村落', 'Place a village') : t('放一条路', 'Place a road')) : u.phase === 'fox' ? t('移动灵狐', 'Move the spirit fox') : t('轮到你了！', 'Your turn!')}</div> : <div className="text-center opacity-80">{t('等待', 'Waiting for')} <Who p={by[u.turn]} />…</div>)}
 
-      {u.phase === 'roll' && mine && <button onClick={() => send({ a: 'roll' })} className="btn bg-amber-400 !py-4 !text-2xl">🎲 {t('掷骰子', 'Roll dice')}</button>}
+      {u.phase === 'roll' && mine && <button onClick={() => send({ a: 'roll' })} className="btn bg-amber-400 !py-4 !text-2xl"><Ic n="is-dice" /> {t('掷骰子', 'Roll dice')}</button>}
 
       {u.phase === 'discard' && (m.discard ? <div className="rounded-2xl bg-white/10 p-2 flex flex-col gap-2">
         <div className="text-center font-black">{t(`灵狐来了！请弃 ${m.discard} 张`, `The fox! Discard ${m.discard} cards`)}（{total(give)}/{m.discard}）</div>
@@ -201,7 +199,7 @@ export function Phone({ pub, me, send, t }) {
         <div className="grid grid-cols-2 gap-2">
           {Object.keys(BUILD).map((k) => {
             const ok = afford(have, COST[k]) && (k === 'scroll' ? u.deckLeft > 0 : m.spots[k].length > 0)
-            return <button key={k} disabled={!ok} onClick={() => (k === 'scroll' ? send({ a: 'buy' }) : open(k))} className="btn bg-amber-400 !py-2 !px-1 !text-base">{BUILD[k][2]} {t(BUILD[k][0], BUILD[k][1])}<div className="text-xs">{costText(COST[k])}</div></button>
+            return <button key={k} disabled={!ok} onClick={() => (k === 'scroll' ? send({ a: 'buy' }) : open(k))} className="btn bg-amber-400 !py-2 !px-1 !text-base"><Ic n={BUILD_PIC[k]} /> {t(BUILD[k][0], BUILD[k][1])}<div className="text-xs">{costText(COST[k])}</div></button>
           })}
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -254,7 +252,7 @@ export function Phone({ pub, me, send, t }) {
       {!spots && <button onClick={() => setShowMap(!showMap)} className="rounded-xl py-2 font-black text-sm bg-white/15">🗺️ {showMap ? t('收起地图', 'Hide map') : t('看地图', 'Show map')}</button>}
 
       {m.scrolls.length > 0 && <div className="rounded-2xl bg-white/10 p-2 flex flex-col gap-1">
-        <div className="font-black text-sm">📜 {t('我的卷轴', 'My scrolls')}</div>
+        <div className="font-black text-sm"><Ic n="is-scroll" /> {t('我的卷轴', 'My scrolls')}</div>
         {m.scrolls.map((s, i) => <div key={i} className="flex items-center gap-2 text-sm">
           <div className="flex-1"><b>{t(SCROLLS[s.k].zh, SCROLLS[s.k].en)}</b><div className="text-xs opacity-70">{t(...SCROLLS[s.k].tip)}{s.fresh && s.k !== 'merit' ? t('（下回合可用）', ' (usable next turn)') : ''}</div></div>
           {s.ready && <button onClick={() => (s.k === 'bounty' || s.k === 'gather' ? open(s.k) : send({ a: 'play', k: s.k }))} className="btn bg-amber-400 !py-1 !px-3 !text-sm">{t('使用', 'Play')}</button>}
@@ -332,7 +330,7 @@ export function TV({ v, t, name }) {
           <div key={p} className="mb-2 rounded-2xl px-2 py-1" style={{ background: u.turn === p && !over ? '#ffe9a8' : 'transparent', borderLeft: `8px solid ${PCOL[i]}` }}>
             <div className="flex items-center gap-2 text-xl"><Avatar a={by[p]?.avatar} size={34} /><b className="flex-1 truncate">{by[p]?.name}</b><b>{u.scores[p]}</b></div>
             <div className="text-sm font-bold flex gap-3 flex-wrap">
-              <span>🎴{u.counts[p]}</span><span>📜{u.scrollCounts[p]}</span><span>🛡️{u.guards[p]}{u.largest === p ? t(' 最强护卫+2', ' guard+2') : ''}</span><span>🛤️{u.roadLen[p]}{u.longest === p ? t(' 最长路+2', ' road+2') : ''}</span>
+              <span>🎴{u.counts[p]}</span><span><Ic n="is-scroll" />{u.scrollCounts[p]}</span><span><Ic n="is-shield" />{u.guards[p]}{u.largest === p ? t(' 最强护卫+2', ' guard+2') : ''}</span><span><Ic n="is-banner" />{u.roadLen[p]}{u.longest === p ? t(' 最长路+2', ' road+2') : ''}</span>
               {u.phase === 'discard' && u.need[p] && <span style={{ color: '#c8473a' }}>{t(`弃${u.need[p]}张`, `discard ${u.need[p]}`)}</span>}
               {u.offer?.replies[p] && <span>{t('✗拒绝', '✗ no')}</span>}
               {u.phase === 'main' && u.gain?.[p] && <span style={{ color: '#2b8a5a' }}>+{RES.flatMap((r) => Array.from({ length: Math.min(6, u.gain[p][r] || 0) }, (_, i) => <Ic key={r + i} r={r} />))}</span>}
@@ -340,7 +338,7 @@ export function TV({ v, t, name }) {
           </div>
         ))}
         <div className="text-sm font-bold mt-2 leading-relaxed">
-          {Object.keys(BUILD).map((k) => <div key={k} className="flex justify-between"><span>{BUILD[k][2]} {t(BUILD[k][0], BUILD[k][1])}</span><span>{costText(COST[k])}</span></div>)}
+          {Object.keys(BUILD).map((k) => <div key={k} className="flex justify-between"><span><Ic n={BUILD_PIC[k]} /> {t(BUILD[k][0], BUILD[k][1])}</span><span>{costText(COST[k])}</span></div>)}
         </div>
       </TVPanel>
     </>

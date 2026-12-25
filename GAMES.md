@@ -56,6 +56,9 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 46 | 妖灵夜市 Spirit Night Market | 2–5 | Roll dice, shops pay, build four landmarks | Painted art | ★ | Stadium and TV Station cards |
 | 47 | 七灵奇观：大匠 Spirit Architects | 2–7 | Draw cards to build a five-stage wonder | Painted backdrop, drawn icons | ★★ | Icons and wonders |
 | 48 | 灵境争霸 Spirit Realms | 2–5 | Conquer a map with a race and a power | Painted backdrop and races | — | Done |
+| 49 | 妖灵茶点 Spirit Dim Sum | 2–5 | Pick a dish and pass the rest along | Painted art | — | Done |
+| 50 | 妖灵密信 Spirit Letter | 2–6 | Play one of two cards to knock rivals out | Painted art | — | Done |
+| 51 | 灵石商行 Spirit Gem Guild | 2–4 | Collect gems, buy treasures, win elders | Painted art | — | Done |
 
 **Highest-impact art first (suggested order):** Werewolf (day/night), Coup/Avalon (character cards), Take 5 (cards), Codenames (tiles), Territory (region map), Camel Race (track), Wavelength (dial), Poker (table), Auction (items).
 

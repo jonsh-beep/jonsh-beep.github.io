@@ -66,8 +66,11 @@ import * as land from './land/index.jsx'
 import * as market from './market/index.jsx'
 import * as architects from './architects/index.jsx'
 import * as smallworld from './smallworld/index.jsx'
+import * as dimsum from './dimsum/index.jsx'
+import * as letter from './letter/index.jsx'
+import * as gems from './gems/index.jsx'
 
-export const MINI = { monopoly, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief, mirror, mahjong, doudizhu, guessnum, stack, battleship, ducks, kitten, ninja, dixit, cabo, wonders, everdell, istanbul, island, land, market, architects, smallworld }
+export const MINI = { monopoly, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief, mirror, mahjong, doudizhu, guessnum, stack, battleship, ducks, kitten, ninja, dixit, cabo, wonders, everdell, istanbul, island, land, market, architects, smallworld, dimsum, letter, gems }
 
 export const CORE = [
   { id: 'poker', icon: '🃏', zh: '德州扑克', en: "Hold'em" },

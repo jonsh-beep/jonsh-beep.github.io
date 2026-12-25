@@ -18,6 +18,9 @@ import { botMove as land } from './land/engine'
 import { botMove as market } from './market/engine'
 import { botMove as architects } from './architects/engine'
 import { botMove as smallworld } from './smallworld/engine'
+import { botMove as dimsum } from './dimsum/engine'
+import { botMove as letter } from './letter/engine'
+import { botMove as gems } from './gems/engine'
 import * as MJ from './mahjong/engine'
 import { bestDiscard, availFrom, shantenAll } from './mahjong/hints'
 import { countsOf } from './mahjong/tiles'
@@ -136,7 +139,7 @@ const mahjong = (st, pid) => {
 }
 
 export const BOTS = {
-  island, land, market, architects, smallworld,
+  island, land, market, architects, smallworld, dimsum, letter, gems,
   ninja, cabo, wonders, everdell, istanbul, // dixit needs real imagination: humans only
   guessnum,
   stack,
