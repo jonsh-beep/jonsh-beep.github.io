@@ -109,7 +109,11 @@ export function TV({ v, t, name }) {
         {open && `“${u.clue}” · ${name(u.teller)}`}
       </Headline>
       <div className="absolute flex flex-wrap justify-center content-center gap-x-6 gap-y-3" style={{ left: 40, width: rows === 2 ? 930 : 960, top: 125, height: 580 }}>
-        {u.phase === 'clue' && <div className="cute text-6xl self-center">🎴</div>}
+        {u.phase === 'clue' && <div className="tvpanel rounded-3xl px-10 py-8 self-center text-center flex flex-col items-center gap-4" style={{ width: 820 }}>
+          <Avatar a={by[u.teller]?.avatar} size={150} />
+          <div className="cute text-4xl">{t(`${name(u.teller)}：在手机上选一张画，说一句暗示`, `${name(u.teller)}: pick a picture on your phone and give a clue`)}</div>
+          <div className="text-2xl font-black">① {t('出题', 'Clue')} → ② {t('每人配一张画', 'Everyone adds a card')} → ③ {t('猜哪张是原画', 'Vote for the original')}</div>
+        </div>}
         {u.phase === 'match' && u.order.filter((p) => p !== u.teller).concat(u.teller).map((p) => {
           const ready = p === u.teller || u.done.includes(p)
           return (

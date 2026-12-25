@@ -19,7 +19,13 @@ export function Rules({ big }) {
     <R k="阻挡 Block">外援可被公爵挡；刺杀可被女伯爵挡；偷窃可被队长/大使挡（阻挡也可以被质疑）。 / Duke blocks aid, Contessa blocks assassination, Captain/Ambassador block stealing (blocks can be challenged too).</R>
   </RulesBox>
 }
-const CardFace = ({ c, dead, hidden }) => <CardImg n={hidden || !c ? 'coup-back' : 'coup-' + c} w={64} h={90} dead={dead} />
+// every face-up card carries its role name, so nobody has to know the pictures
+function CardFace({ c, t, dead, w = 88, h = 124 }) {
+  return <span className="inline-flex flex-col items-center gap-0.5">
+    <CardImg n={c ? 'coup-' + c : 'coup-back'} w={w} h={h} dead={dead} />
+    {c && <b className="text-sm leading-tight whitespace-nowrap">{N[c][2]} {t(N[c][0], N[c][1])}</b>}
+  </span>
+}
 
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg
@@ -39,7 +45,7 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <div className="flex"><div className="font-black text-xl">🪙 {u.coins[me_]}</div><div className="mx-auto cute text-lg">{u.turn ? <>{t('轮到', 'Turn:')} {nm(u.turn)}</> : ''}</div><div className="font-black text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div></div>
-      <div className="flex gap-2 justify-center">{m.cards.map((k, i) => <div key={i}><CardFace c={k.c} dead={k.dead} /></div>)}</div>
+      <div className="flex gap-2 justify-center">{m.cards.map((k, i) => <div key={i}><CardFace c={k.c} t={t} dead={k.dead} /></div>)}</div>
       {!alive && u.phase !== 'over' && <div className="text-center opacity-80">💀 {t('你出局了，安静看戏', "You're out – watch quietly")}</div>}
       {ac && u.phase !== 'action' && <div className="rounded-2xl bg-white/10 p-2 text-center text-sm">{nm(ac.actor)} → {t(...AN[ac.a])} {ac.target ? <>→ {nm(ac.target)}</> : ''}{u.block && <div className="text-amber-300">🛡️ {nm(u.block.by)} {t('声称', 'claims')} {N[u.block.claim][2]}{t(N[u.block.claim][0], N[u.block.claim][1])}</div>}</div>}
 
@@ -64,10 +70,10 @@ export function Phone({ pub, me, send, t }) {
         <div className="text-center">{nm(u.block.by)} {t('声称', 'claims')} {N[u.block.claim][2]}{t(N[u.block.claim][0], N[u.block.claim][1])}</div>
         <div className="grid grid-cols-2 gap-2"><button disabled={passed} onClick={() => send({ a: 'challenge' })} className="btn bg-rose-500 !py-3">{t('质疑！', 'Challenge!')}</button><button disabled={passed} onClick={() => send({ a: 'pass' })} className="btn bg-white/20 !py-3">{passed ? '✓' : t('相信他', 'Let it go')}</button></div></div>}
 
-      {u.phase === 'lose' && u.lose === me_ && <div className="rounded-2xl bg-amber-400/20 border-2 border-amber-300 p-3"><div className="text-center cute text-lg mb-2">{t('选择一张牌弃掉', 'Choose a card to lose')}</div><div className="flex gap-3 justify-center">{m.cards.map((k, i) => !k.dead && <button key={i} onClick={() => send({ a: 'lose', i })}><CardFace c={k.c} /></button>)}</div></div>}
+      {u.phase === 'lose' && u.lose === me_ && <div className="rounded-2xl bg-amber-400/20 border-2 border-amber-300 p-3"><div className="text-center cute text-lg mb-2">{t('选择一张牌弃掉', 'Choose a card to lose')}</div><div className="flex gap-3 justify-center">{m.cards.map((k, i) => !k.dead && <button key={i} onClick={() => send({ a: 'lose', i })}><CardFace c={k.c} t={t} /></button>)}</div></div>}
       {u.phase === 'lose' && u.lose !== me_ && <div className="text-center opacity-80">{nm(u.lose)} {t('正在选择弃牌…', 'is choosing a card to lose…')}</div>}
 
-      {u.phase === 'exchange' && m.exch && <div className="rounded-2xl bg-amber-400/20 border-2 border-amber-300 p-3"><div className="text-center cute text-lg mb-2">{t(`保留 ${m.exch.keep} 张`, `Keep ${m.exch.keep}`)}</div><div className="flex gap-2 justify-center flex-wrap">{m.exch.options.map((c, i) => <button key={i} onClick={() => setKeep(keep.includes(i) ? keep.filter((x) => x !== i) : [...keep, i])} className={keep.includes(i) ? 'ring-4 ring-amber-300 rounded-lg' : ''}><CardFace c={c} /></button>)}</div><button disabled={keep.length !== m.exch.keep} onClick={() => send({ a: 'keep', idx: keep })} className="btn bg-emerald-500 w-full mt-2 !py-2">{t('确认', 'Confirm')}</button></div>}
+      {u.phase === 'exchange' && m.exch && <div className="rounded-2xl bg-amber-400/20 border-2 border-amber-300 p-3"><div className="text-center cute text-lg mb-2">{t(`保留 ${m.exch.keep} 张`, `Keep ${m.exch.keep}`)}</div><div className="flex gap-2 justify-center flex-wrap">{m.exch.options.map((c, i) => <button key={i} onClick={() => setKeep(keep.includes(i) ? keep.filter((x) => x !== i) : [...keep, i])} className={keep.includes(i) ? 'ring-4 ring-amber-300 rounded-lg' : ''}><CardFace c={c} t={t} /></button>)}</div><button disabled={keep.length !== m.exch.keep} onClick={() => send({ a: 'keep', idx: keep })} className="btn bg-emerald-500 w-full mt-2 !py-2">{t('确认', 'Confirm')}</button></div>}
       {u.phase === 'exchange' && !m.exch && <div className="text-center opacity-80">{nm(u.exch)} {t('正在换牌…', 'is exchanging…')}</div>}
       {u.phase === 'over' && <div className="rounded-2xl bg-amber-400/20 border-4 border-amber-400 p-3 text-center cute text-2xl text-amber-300 pop">🏆 {nm(u.winner)}</div>}
       <div className="text-xs opacity-70">{u.order.map((p) => <span key={p} className="mr-2 inline-flex items-center"><Avatar a={by[p]?.avatar} size="1.2em" />🪙{u.coins[p]}{u.alive.includes(p) ? '' : '💀'}</span>)}</div>
@@ -90,9 +96,9 @@ export function TV({ v, t, name }) {
     <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
     <div className="absolute grid grid-cols-4 gap-3" style={{ left: 40, width: 860, top: 125 }}>
       {u.order.map((id) => <div key={id} className={`rounded-3xl p-2 text-center border-4 ${u.turn === id ? 'border-amber-300 bg-amber-300/15' : 'border-white/20 bg-white/10'} ${!u.alive.includes(id) ? 'opacity-50' : ''} ${ac && (ac.target === id) && u.phase !== 'action' ? 'ring-4 ring-rose-400' : ''}`}>
-        <div className="text-4xl"><Avatar a={by[id]?.avatar} size="1.3em" /></div><div className="font-bold truncate text-sm">{by[id]?.name}</div>
+        <div className={u.order.length > 4 ? 'text-2xl' : 'text-4xl'}><Avatar a={by[id]?.avatar} size="1.3em" /></div><div className="font-bold truncate text-lg">{by[id]?.name}</div>
         <div className="cute text-2xl text-amber-300">🪙 {u.coins[id]}</div>
-        <div className="flex gap-1 justify-center mt-1">{u.cards[id].map((k, i) => <CardImg key={i} n={k.c ? 'coup-' + k.c : 'coup-back'} w={40} h={56} dead={k.dead} />)}</div>
+        <div className="flex gap-2 justify-center mt-1">{u.cards[id].map((k, i) => <CardFace key={i} c={k.c} t={t} dead={k.dead} w={u.order.length > 4 ? 54 : 88} h={u.order.length > 4 ? 76 : 124} />)}</div>
         {u.phase !== 'action' && u.phase !== 'lose' && u.phase !== 'exchange' && u.phase !== 'over' && ac && ac.actor !== id && u.alive.includes(id) && <div className="text-xs mt-1">{u.passed.includes(id) ? '✓' : '🤔'}</div>}
       </div>)}
     </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { Sprite } from '../../components/art/Art'
+import { Wonder } from '../architects/art'
 import { byIdOf, Spectator, R, RulesBox } from '../ui'
 import { INK, useModerator, Panel, Ranking, Feed, PhoneHead, Note } from '../sixui'
 import { secs } from '../ui'
@@ -55,7 +56,8 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <PhoneHead left={t(`${c.name} · 时代 ${u.age}`, `Age ${u.age}`)} right={<Coin n={c.coins} />} deadline={u.deadline} />
-      <div className="rounded-2xl bg-white/10 p-2 flex flex-wrap justify-center gap-2 text-sm">
+      <div className="rounded-2xl bg-white/10 p-2 flex flex-wrap items-center justify-center gap-2 text-sm">
+        <Wonder k={LANDMARK[E.CITIES.indexOf(c.name)]} stage={c.stage} stages={3} size={72} color="#E8833A" />
         {E.RES.map((r) => <Res key={r} r={r} n={c.prod[r]} size={24} />)}
         <span className="inline-flex items-center font-black"><Sprite name="wd-swords" size={24} />{c.shields}</span>
         <span className="font-black">{t('奇观', 'Wonder')} {c.stage}/3</span>
@@ -90,29 +92,37 @@ export function Phone({ pub, me, send, t }) {
   )
 }
 
+// one painted landmark per city, in the order of E.CITIES
+const LANDMARK = ['whale', 'archive', 'bridge', 'bell', 'stair', 'lotus', 'tortoise']
+
 export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players)
   useModerator(u.events, name)
+  const big = u.order.length <= 4 // room for a tall painting when there is only one row
   return (
     <>
       <div className="absolute flex flex-wrap justify-center content-center gap-3" style={{ left: 5, width: 1010, top: 62, height: 648 }}>
         {u.order.map((p) => {
           const c = u.city[p], done = u.done.includes(p)
           return (
-            <div key={p} className="tvpanel flex flex-col items-center gap-1 px-2 py-2" style={{ width: 240, height: 312, boxShadow: done ? '0 0 0 5px #3d9970' : undefined }}>
+            <div key={p} className="tvpanel flex flex-col items-center gap-1 px-2 py-2" style={{ width: 240, height: big ? 480 : 312, boxShadow: done ? '0 0 0 5px #3d9970' : undefined }}>
               <div className="flex items-center gap-2 w-full">
                 <Avatar a={by[p]?.avatar} size={52} />
                 <span className="flex-1 min-w-0"><b className="block truncate text-lg leading-5">{name(p)}</b><span className="text-sm font-bold">{c.name}{done && ' ✓'}</span></span>
                 <span className="flex flex-col items-center font-black leading-4"><Sprite name="wd-wreath" size={30} />{c.score.total}</span>
               </div>
-              <div className="flex items-center justify-center gap-1">{[0, 1, 2].map((i) => <span key={i} className="rounded-t-lg" style={{ width: 58, height: 14 + i * 9, alignSelf: 'flex-end', background: i < c.stage ? '#E8833A' : 'rgba(36,41,46,.18)', border: `2px solid ${INK}` }} />)}</div>
-              <div className="flex justify-center gap-1">{E.RES.map((r) => <Res key={r} r={r} n={c.prod[r]} size={30} />)}</div>
-              <div className="flex justify-center items-center gap-3 text-lg">
-                <span className="inline-flex items-center font-black"><Sprite name="wd-swords" size={32} />{c.shields}</span>
-                <Coin n={c.coins} size={32} />
-                <span className="font-black">🎖 {c.mil}</span>
+              <div className={`flex items-center gap-1 w-full ${big ? 'flex-col' : ''}`}>
+                <Wonder k={LANDMARK[E.CITIES.indexOf(c.name)]} stage={c.stage} stages={3} size={big ? 210 : 104} color="#E8833A" />
+                <div className={`flex flex-col items-center gap-1 ${big ? '' : 'flex-1'}`}>
+                  <div className={`grid gap-1 ${big ? 'grid-cols-4' : 'grid-cols-2'}`}>{E.RES.map((r) => <Res key={r} r={r} n={c.prod[r]} size={30} />)}</div>
+                  <div className="flex justify-center items-center gap-1 text-base">
+                    <span className="inline-flex items-center font-black"><Sprite name="wd-swords" size={26} />{c.shields}</span>
+                    <Coin n={c.coins} size={26} />
+                    <span className="font-black">🎖{c.mil}</span>
+                  </div>
+                  <div className="flex items-center gap-1 text-base font-black"><Sprite name="wd-astrolabe" size={22} />{Object.entries(c.sci).filter(([, n]) => n > 0).map(([k, n]) => <span key={k}>{SCI[k]}{n}</span>)}</div>
+                </div>
               </div>
-              <div className="flex items-center gap-2 text-base font-black"><Sprite name="wd-astrolabe" size={28} />{Object.entries(c.sci).map(([k, n]) => <span key={k}>{SCI[k]}{n}</span>)}</div>
               <div className="flex flex-wrap justify-center gap-1 overflow-hidden" style={{ maxHeight: 62 }}>
                 {c.built.slice(-6).map((k, i) => <span key={i} className="no-outline rounded-md px-1 text-xs font-black" style={{ background: KIND[E.CARD[k].kind], color: INK, textShadow: 'none' }}>{t(E.CARD[k].zh, E.CARD[k].en)}</span>)}
               </div>
