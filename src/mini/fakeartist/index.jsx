@@ -113,7 +113,7 @@ export function TV({ v, t, name }) {
       <div className="absolute rounded-[2rem] overflow-hidden border-8 border-white/70 shadow-2xl" style={{ left: 40, top: 118, width: 860, height: 590 }}>
         <StrokeSvg strokes={u.strokes} className="w-full h-full" />
       </div>
-      <div className="absolute rounded-[2rem] p-4" style={{ left: 930, top: 64, width: 335, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>
+      <div className="tvpanel absolute p-4" style={{ left: 930, top: 64, width: 335, bottom: 20 }}>
         {u.phase === 'draw' && <div className="mb-2"><div className="cute text-2xl">{t('第', 'Stroke ')}{u.turn + 1}/{u.total}{t('笔', '')}</div><div className="cute text-3xl text-amber-300">⏱ {left}s</div></div>}
         {u.phase === 'vote' && <div className="mb-2 cute text-2xl">🗳️ {t('投票中', 'Voting')} ({u.voted.length}/{u.order.length}) <span className="text-amber-300">⏱ {left}s</span></div>}
         {u.phase === 'guess' && <div className="mb-2 cute text-2xl text-amber-300">🎭 {name(u.fake)} {t('被抓到！正在猜词…', 'caught! guessing…')} ⏱ {left}s</div>}

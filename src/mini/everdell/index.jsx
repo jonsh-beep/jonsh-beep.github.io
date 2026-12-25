@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
+import { Sprite } from '../../components/art/Art'
 import { byIdOf, Spectator, R, RulesBox } from '../ui'
 import { INK, useModerator, Panel, Ranking, Feed, PhoneHead, Note } from '../sixui'
 import { secs } from '../ui'
@@ -15,7 +16,7 @@ export function WoodCard({ k, t, w = 100, free, dim }) {
   const c = E.CARD[k], critter = c.type === 'critter'
   return (
     <span className="no-outline inline-flex shrink-0 flex-col items-center justify-between font-black py-1" style={{ width: w, height: w * 1.25, borderRadius: w * 0.1, background: critter ? '#ffe9d2' : '#e9f2d8', border: `3px solid ${free ? '#E8833A' : INK}`, color: INK, textShadow: 'none', opacity: dim ? 0.55 : 1, fontSize: Math.max(10, w * 0.12), boxShadow: '0 3px 5px rgba(0,0,0,.3)' }}>
-      <span style={{ fontSize: w * 0.34, lineHeight: 1.1 }}>{c.icon}</span>
+      <Sprite name={`gl-${k}`} w={w * 0.9} h={w * 0.56} />
       <span className="text-center leading-tight px-0.5">{t(c.zh, c.en)}</span>
       <span className="flex gap-1">{free ? t('免费入住', 'FREE') : Object.entries(c.cost).map(([r, n]) => chip(r, n))}</span>
       <span className="flex gap-1 items-center"><span className="rounded-full px-1.5" style={{ background: '#ffd166' }}>★{c.vp}</span>{c.prod && <span className="rounded-full px-1" style={{ background: '#a8dc9c' }}>♻{Object.entries(c.prod).map(([r, n]) => `${E.RES_INFO[r][2]}${n}`)}</span>}</span>
@@ -100,7 +101,7 @@ export function TV({ v, t, name }) {
               <div className="flex gap-1 flex-1">
                 {Array.from({ length: E.CITY_MAX }, (_, i) => {
                   const c = u.city[p][i], d = c && E.CARD[c.k]
-                  return <span key={i} className={`no-outline flex flex-col items-center justify-center font-black ${c ? 'pop' : ''}`} style={{ width: 65, height: tall ? 100 : 70, borderRadius: 10, background: c ? (d.type === 'critter' ? '#ffe9d2' : '#e9f2d8') : 'transparent', border: `2px ${c ? 'solid' : 'dashed'} ${c ? INK : 'rgba(36,41,46,.3)'}`, color: INK, textShadow: 'none', fontSize: 11 }}>{c && <><span style={{ fontSize: 24, lineHeight: 1.1 }}>{d.icon}</span><span className="text-center leading-tight">{t(d.zh, d.en)}</span><span>★{d.vp}</span></>}</span>
+                  return <span key={i} className={`no-outline flex flex-col items-center justify-center font-black ${c ? 'pop' : ''}`} style={{ width: 65, height: tall ? 100 : 70, borderRadius: 10, background: c ? (d.type === 'critter' ? '#ffe9d2' : '#e9f2d8') : 'transparent', border: `2px ${c ? 'solid' : 'dashed'} ${c ? INK : 'rgba(36,41,46,.3)'}`, color: INK, textShadow: 'none', fontSize: 11 }}>{c && <><Sprite name={`gl-${c.k}`} w={60} h={tall ? 54 : 38} /><span className="text-center leading-tight">{t(d.zh, d.en)}</span><span>★{d.vp}</span></>}</span>
                 })}
               </div>
             </div>

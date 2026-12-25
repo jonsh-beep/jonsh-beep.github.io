@@ -134,7 +134,7 @@ export function TV({ v, t, name }) {
         <div className="flex gap-1 ml-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="w-7 h-7 rounded-full" style={{ background: i < u.strikes ? '#ef4444' : '#334155', border: '3px solid #0b0d14', boxShadow: i < u.strikes ? '0 0 14px #ef4444' : 'none' }} />)}</div>
       </div>
       <div className="absolute text-center cute text-2xl" style={{ left: 40, width: 860, top: 640 }}>{u.phase === 'play' ? <span className="opacity-80">{t('专家们：大声指挥！', 'Experts: shout the instructions!')}</span> : boom ? <span className="text-rose-300">💥 {t('爆炸了！', 'BOOM!')}</span> : done ? <span className="text-emerald-300">🎉 {t('拆除成功！', 'DEFUSED!')}</span> : null}</div>
-      <div className="absolute rounded-[2rem] p-4 overflow-hidden" style={{ left: 930, top: 64, width: 335, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>
+      <div className="tvpanel absolute p-4 overflow-hidden" style={{ left: 930, top: 64, width: 335, bottom: 20 }}>
         <div className="cute text-2xl mb-2">💣 {t('战绩', 'Record')}</div>
         <div className="text-xl mb-3">{t('拆除', 'Defused')} <b className="text-emerald-300">{u.defused}</b> / {u.rounds}</div>
         {u.history.map((h, i) => <div key={i} className="text-lg flex items-center gap-1">{h.outcome === 'defused' ? '✅' : '💥'} <Avatar a={by[h.defuser]?.avatar} size={26} />{name(h.defuser)} {h.outcome === 'defused' && <span className="opacity-70 text-sm">({h.left}s)</span>}</div>)}

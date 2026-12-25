@@ -142,12 +142,12 @@ export default function TV() {
 
   if (MINI[v.game] && v.mg) { const G = MINI[v.game]; const bgf = gameBg(v.game, v.mg); return <Stage bg>{bgf && <MapStage src={bgf} />}{header}<G.TV v={v} t={t} name={name} /></Stage> }
   if (v.game === 'territory' && v.tr) return <Stage bg>{header}<TRTV v={v} t={t} name={name} /></Stage>
-  if (v.game === 'undercover' && v.uc) return <Stage bg>{header}<UCTV v={v} t={t} name={name} /></Stage>
+  if (v.game === 'undercover' && v.uc) return <Stage bg><MapStage src="undercover-bg.jpg" />{header}<UCTV v={v} t={t} name={name} /></Stage>
   return <Stage bg>{header}<Table v={v} t={t} lang={lang} name={name} eggs={eggs} /></Stage>
 }
 
 // painted TV backdrops (public/assets) per game
-export const GAME_BG = { ducks: 'duck-pond.jpg', battleship: 'battleship-sea.jpg', ninja: 'ninja-bg.jpg', dixit: 'dixit-bg.jpg', cabo: 'cabo-bg.jpg', wonders: 'wonders-bg.jpg', everdell: 'everdell-bg.jpg', istanbul: 'istanbul-bg.jpg', kitten: 'kitten-bg.jpg', mahjong: 'mahjong-bg.jpg', guessnum: 'guessnum-bg.jpg', chaos: 'chaos-bridge.jpg', incan: 'incan-temple.jpg', cashguns: 'cashguns-hideout.jpg', trivia: 'bluff-library.jpg', justone: 'justone-teahouse.jpg', likely: 'festival-stage.jpg', quiplash: 'festival-stage.jpg', wits: 'wits-market.jpg', idiom: 'idiom-scroll.jpg', telephone: 'idiom-scroll.jpg', werewolf: (u) => (u.phase === 'night' ? 'werewolf-night.jpg' : 'werewolf-day.jpg'), avalon: 'avalon-board.jpg', camel: 'camel-track.jpg', auction: 'auction-hall.jpg', take5: 'take5-board.jpg', codenames: 'codenames-table.jpg', wavelength: 'wavelength-stage.jpg' }
+export const GAME_BG = { coup: 'coup-bg.jpg', stock: 'stock-bg.jpg', bomb: 'bomb-bg.jpg', liars: 'liars-bg.jpg', mirror: 'mirror-bg.jpg', fakeartist: 'fakeartist-bg.jpg', quicktap: 'quicktap-bg.jpg', ducks: 'duck-pond.jpg', battleship: 'battleship-sea.jpg', ninja: 'ninja-bg.jpg', dixit: 'dixit-bg.jpg', cabo: 'cabo-bg.jpg', wonders: 'wonders-bg.jpg', everdell: 'everdell-bg.jpg', istanbul: 'istanbul-bg.jpg', kitten: 'kitten-bg.jpg', mahjong: 'mahjong-bg.jpg', guessnum: 'guessnum-bg.jpg', chaos: 'chaos-bridge.jpg', incan: 'incan-temple.jpg', cashguns: 'cashguns-hideout.jpg', trivia: 'bluff-library.jpg', justone: 'justone-teahouse.jpg', likely: 'festival-stage.jpg', quiplash: 'festival-stage.jpg', wits: 'wits-market.jpg', idiom: 'idiom-scroll.jpg', telephone: 'idiom-scroll.jpg', werewolf: (u) => (u.phase === 'night' ? 'werewolf-night.jpg' : 'werewolf-day.jpg'), avalon: 'avalon-board.jpg', camel: 'camel-track.jpg', auction: 'auction-hall.jpg', take5: 'take5-board.jpg', codenames: 'codenames-table.jpg', wavelength: 'wavelength-stage.jpg' }
 export function gameBg(g, u) { const b = GAME_BG[g]; return typeof b === 'function' ? b(u) : b }
 
 // ---- fixed 1280x720 stage, scaled to fit any TV so nothing ever overlaps ----
