@@ -90,7 +90,7 @@ export function buildPots(contribs) {
     const eligible = inPot.filter((c) => !c.folded).map((c) => c.id)
     const last = pots[pots.length - 1]
     if (last && last.eligible.join() === eligible.join()) last.amount += amount
-    else pots.push({ amount, eligible })
+    else pots.push({ amount, eligible, ...(inPot.length === 1 ? { refund: true } : {}) }) // nobody called it
     prev = lvl
   }
   // a pot with no eligible players (everyone folded) goes to previous pot
@@ -133,7 +133,7 @@ export function addPlayer(t, { id, name, avatar }) {
 export function sit(t, id, seat, buyIn) {
   const p = t.players[id]
   if (!p || p.seat !== null) return 'already seated'
-  if (seat < 0 || seat >= MAX_SEATS || t.seats[seat]) return 'seat taken'
+  if (!Number.isInteger(seat) || seat < 0 || seat >= MAX_SEATS || t.seats[seat]) return 'seat taken'
   if (!Number.isInteger(buyIn) || buyIn < t.bb) return 'buy-in too small'
   p.seat = seat
   p.stack = buyIn
@@ -269,7 +269,9 @@ export function legal(t, id) {
   return {
     toCall,
     canCheck: toCall === 0,
-    canRaise: p.stack > toCall && maxTo > t.currentBet,
+    // someone who has acted and only faces a short all-in may call or fold, not raise again
+    canRaise: !p.acted && p.stack > toCall && maxTo > t.currentBet,
+    canAllIn: !p.acted || maxTo <= t.currentBet,
     minTo, maxTo,
     pot: potTotal(t),
   }
@@ -299,14 +301,14 @@ export function act(t, id, action, amount) {
       if (to < L.maxTo) return 'raise too small'
     }
     if (to < L.minTo && to < L.maxTo) return 'raise too small'
+    if (p.acted && to > t.currentBet) return 'betting is not reopened: call or fold'
     const pay = to - p.bet
     p.stack -= pay; p.bet = to; p.total += pay
     const raiseBy = to - t.currentBet
     if (raiseBy > 0) {
-      if (raiseBy >= t.minRaise) t.minRaise = raiseBy
       t.currentBet = to
-      // reopen action for everyone else
-      live(t).forEach((o) => { if (o.id !== id) o.acted = false })
+      // only a full raise reopens the action for those who have already acted
+      if (raiseBy >= t.minRaise) { t.minRaise = raiseBy; live(t).forEach((o) => { if (o.id !== id) o.acted = false }) }
     }
     p.acted = true
     p.lastAction = to >= L.maxTo && p.stack === 0 ? '全下' : '加注 ' + to
@@ -394,7 +396,7 @@ function showdown(t) {
       t.players[id].stack += share + (rem > 0 ? 1 : 0)
       if (rem > 0) rem--
     })
-    resPots.push({ amount: pot.amount, winners: ordered, hand: best ? best[0] : null, share })
+    resPots.push({ amount: pot.amount, winners: ordered, hand: best ? best[0] : null, share, ...(pot.refund ? { refund: true } : {}) })
   }
   const revealed = {}
   live(t).forEach((p) => { revealed[p.id] = { hole: p.hole, hand: scores[p.id][0] } })

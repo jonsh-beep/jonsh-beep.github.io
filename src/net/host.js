@@ -23,6 +23,7 @@ const USED = 'ph_uc_used'
 
 // built-in names such as "toString" pass "is this a key?" checks; no screen ever sends one except as typed text
 const BUILTIN = new Set(Object.getOwnPropertyNames(Object.prototype))
+const WRONG_COUNT = '人数不适合这个游戏，请在大厅调整 / Wrong number of players for this game – adjust in the lobby'
 const fishy = (m) => Object.entries(m).some(([k, v]) => k !== 'text' && k !== 'word' && typeof v === 'string' && BUILTIN.has(v))
 
 // The TV is the authoritative server. Private data (hole cards) is only ever sent
@@ -80,6 +81,7 @@ export class Host {
     this.tries = 0
     this.open()
     if (this.mg) this.mgRestore(saved?.mgDue || {}) // a game restored from storage needs its clock again
+    this.ucAfter(); this.trAfter() // and so do the speaking and bidding countdowns
     if (this.bots.size) this.startBotLoop() // and restored computer players need to keep playing
   }
   open() {
@@ -148,6 +150,7 @@ export class Host {
     let pid = null
     c.on('data', (m) => {
       if (m.type === 'hello') {
+        if (typeof m.pid !== 'string' || !m.pid || BUILTIN.has(m.pid) || this.bots.has(m.pid)) { c.close(); return } // not a phone's id
         // player ids are visible to everyone, so taking a seat back also needs that phone's own key
         if (this.keys[m.pid] && this.keys[m.pid] !== m.key) { c.send({ type: 'kicked', why: 'seat' }); setTimeout(() => c.close(), 200); return }
         if (m.key) this.keys[m.pid] = String(m.key)
@@ -272,26 +275,39 @@ export class Host {
       case 'hostMgSettings': if (this.isHost(pid) && MINI[this.game]) this.mgSettings[this.game] = { ...(this.mgSettings[this.game] || {}), ...m.settings }; break
       case 'skipWait': { const s = this.skipState(); if (s?.ids.includes(pid)) { if (m.on === false) this.skip.on.delete(pid); else this.skip.on.add(pid); this.checkSkip(pid) } break }
       case 'mg': { const G = MINI[this.game]; if (G && this.mg && !fishy(m)) { try { err = G.handle(this.mg, pid, m, this.mgCtx(pid)) || null } catch (e) { console.warn('mg', this.game, e); err = 'invalid' } } break }
-      case 'hostMgAgain': if (this.isHost(pid) && this.mg?.phase === 'over') { this.mgStart(); this.countRound() } break
+      case 'hostMgAgain': if (this.isHost(pid) && this.mg?.phase === 'over') {
+        if (!this.canStart()) { this.stage = 'lobby'; this.mgClear(); err = WRONG_COUNT; break } // someone joined or left since
+        this.mgStart(); if (this.stage === 'game') this.countRound()
+      } break
       case 'tLock': if (this.tr) err = T.submit(this.tr, pid, m.bids, m.trap); break
       case 'hostTrNext': if (this.isHost(pid) && this.tr) { if (this.tr.phase === 'plan') T.resolve(this.tr); else if (this.tr.phase === 'reveal') T.nextRound(this.tr) } break
-      case 'hostTrAgain': if (this.isHost(pid) && this.tr?.phase === 'over') this.trStart(); break
+      case 'hostTrAgain': if (this.isHost(pid) && this.tr?.phase === 'over') { this.trStart(); this.countRound() } break
       case 'ucSeen': if (this.uc) U.seen(this.uc, pid); break
       case 'ucDone': if (this.uc && (U.speaker(this.uc) === pid || this.isHost(pid))) U.doneSpeaking(this.uc); break
       case 'ucVote': if (this.uc) err = U.vote(this.uc, pid, m.target); break
       case 'ucGuess': if (this.uc) err = U.guess(this.uc, pid, m.text); break
       case 'hostUcNext': if (this.isHost(pid) && this.uc) { const u = this.uc; if (u.phase === 'reveal') U.forceStart(u); else if (u.phase === 'speak') U.doneSpeaking(u); else if (u.phase === 'vote') U.forceTally(u); else if (u.phase === 'guess') U.skipGuess(u); else if (u.phase === 'result') U.nextRound(u) } break
-      case 'hostUcAgain': if (this.isHost(pid) && this.uc?.phase === 'over') this.ucStart(); break
+      case 'hostUcAgain': if (this.isHost(pid) && this.uc?.phase === 'over') { this.ucStart(); if (this.stage === 'game') this.countRound() } break
       case 'hostRules': if (this.isHost(pid) && this.canStart()) { this.stage = 'rules'; this.ready = new Set([pid, ...this.bots]) } break
       case 'hostAddBot': if (this.isHost(pid)) this.addBot(); break
       case 'hostFillBots': if (this.isHost(pid)) { const G = MINI[this.game] || { min: 2 }; while ((BOTS[this.game] || this.game === 'territory') && (Object.keys(this.table.players).length < G.min || G.counts && !G.counts.includes(Object.keys(this.table.players).length))) { const n = Object.keys(this.table.players).length; this.addBot(); if (Object.keys(this.table.players).length === n) break } } break
       case 'hostRemoveBots': if (this.isHost(pid)) this.removeBots(); break
-      case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; for (const k in this.votes) if (this.votes[k] === this.game) delete this.votes[k]; if (this.game === 'undercover') this.ucStart(); else if (this.game === 'territory') this.trStart(); else if (MINI[this.game]) this.mgStart(); else this.deal(); if (this.stage === 'game') this.countRound() } break
+      case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') {
+        if (MINI[this.game] && !this.canStart()) { this.stage = 'lobby'; err = WRONG_COUNT; break }
+        this.stage = 'game'; for (const k in this.votes) if (this.votes[k] === this.game) delete this.votes[k]; if (this.game === 'undercover') this.ucStart(); else if (this.game === 'territory') this.trStart(); else if (MINI[this.game]) this.mgStart(); else this.deal(); if (this.stage === 'game') this.countRound() } break
       case 'hostNext': if (this.isHost(pid) && this.stage === 'game') this.deal(); break
       case 'hostDealNow': if (this.isHost(pid) && t.phase === 'cut') { P.dealHole(t); this.afterChange() } break
       case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; this.uc = null; this.tr = null; this.mgClear(); if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
       case 'hostTransfer': if (this.isHost(pid) && m.pid !== pid && this.conns[m.pid] && !this.bots.has(m.pid) && t.players[m.pid]) { this.hostId = m.pid; this.emit() } break
-      case 'hostKick': if (this.isHost(pid) && m.pid !== pid) { const c = this.conns[m.pid]; P.leave(t, m.pid); this.order = this.order.filter((x) => x !== m.pid); if (c) { c.send({ type: 'kicked' }); setTimeout(() => c.close(), 200); delete this.conns[m.pid]; this.presence(m.pid, false); this.checkSkip() } } break
+      case 'hostKick': if (this.isHost(pid) && m.pid !== pid) {
+        const c = this.conns[m.pid], bot = this.bots.delete(m.pid)
+        P.leave(t, m.pid); if (bot) delete t.players[m.pid]
+        // nothing of them stays behind: seat, voice line, walking character, ready tick
+        this.order = this.order.filter((x) => x !== m.pid); this.ready.delete(m.pid); this.narrators.delete(m.pid)
+        delete this.voice[m.pid]; delete this.world.p[m.pid]; delete this.votes[m.pid]
+        if (c) { c.send({ type: 'kicked' }); setTimeout(() => c.close(), 200); delete this.conns[m.pid] }
+        this.presence(m.pid, false); this.checkSkip()
+      } break
     }
     if (err) this.conns[pid]?.send({ type: 'error', msg: err })
     this.ucAfter()
@@ -360,7 +376,8 @@ export class Host {
     const G = MINI[this.game]
     this.mgClear()
     const ids = this.order.filter((id) => this.table.players[id])
-    const st = G.create(ids, { ...G.defaults, ...(this.mgSettings[this.game] || {}) }, this.mgCtx())
+    let st
+    try { st = G.create(ids, { ...G.defaults, ...(this.mgSettings[this.game] || {}) }, this.mgCtx()) } catch (e) { console.warn('start', this.game, e); st = { error: WRONG_COUNT } }
     if (st.error) { this.stage = 'lobby'; this.conns[this.hostId]?.send({ type: 'error', msg: st.error }); return }
     this.mg = st
     this.mgIds = ids

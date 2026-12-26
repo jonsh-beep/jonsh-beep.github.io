@@ -59,6 +59,7 @@ export default function Play({ room }) {
   }
   useEffect(() => () => cancelAll(), [])
   usePhoneMusic(d.pub?.game, d.pub?.stage)
+  useEffect(() => { if (d.conn === 'kicked') voiceRef.current?.leave() }, [d.conn]) // removed players leave the call too
   useEffect(() => { if (d.pub && d.me) voiceRef.current?.sync(d.pub.voice || {}, d.me.pid) }, [d.pub, d.me])
   // the TV follows the host's language (nobody touches the TV)
   const amHost = d.me?.isHost, online = d.conn === 'online'
@@ -223,7 +224,7 @@ function Game({ pub, me, send }) {
   useEffect(() => { if (cool <= 0) return; const i = setTimeout(() => setCool(cool - 1), 1000); return () => clearTimeout(i) }, [cool])
   const throwEgg = () => { send({ type: 'egg' }); setCool(3) }
   const res = pub.results
-  const iWon = res?.pots.some((p) => p.winners.includes(me.pid))
+  const iWon = res?.pots.some((p) => !p.refund && p.winners.includes(me.pid))
   const peekProps = {
     onPointerDown: () => setPeek(true), onPointerUp: () => setPeek(false), onPointerLeave: () => setPeek(false), onPointerCancel: () => setPeek(false),
     onContextMenu: (e) => e.preventDefault(),
@@ -275,7 +276,7 @@ function Game({ pub, me, send }) {
             <button onClick={() => send({ type: 'act', action: 'fold' })} className="btn bg-rose-600">{t('弃牌', 'Fold')}</button>
             {L.canCheck ? <button onClick={() => send({ type: 'act', action: 'check' })} className="btn bg-sky-600">{t('过牌', 'Check')}</button>
               : <button onClick={() => send({ type: 'act', action: 'call' })} className="btn bg-sky-600">{t('跟注', 'Call')} {L.toCall}</button>}
-            <button onClick={() => send({ type: 'act', action: 'allin' })} className="btn bg-purple-600">{t('全下', 'All-in')}</button>
+            {L.canAllIn && <button onClick={() => send({ type: 'act', action: 'allin' })} className="btn bg-purple-600">{t('全下', 'All-in')}</button>}
           </div>
           {L.canRaise && (
             <>
@@ -297,7 +298,7 @@ function Game({ pub, me, send }) {
       {pub.phase === 'showdown' && res && (
         <div className="rounded-2xl bg-white/10 p-3 text-center">
           <div className="text-2xl font-black">{iWon ? '🏆 ' + t('你赢啦！🎉', 'You won! 🎉') : t('本手结束', 'Hand over')}</div>
-          {res.pots.map((p, i) => <div key={i} className="text-sm opacity-80">{p.winners.map((id) => pub.players.find((x) => x.id === id)?.name).join(' & ')} +{p.winners.length > 1 ? p.share : p.amount}{p.hand !== null ? ' · ' + handName(lang, p.hand) : ''}</div>)}
+          {res.pots.filter((p) => !p.refund).map((p, i) => <div key={i} className="text-sm opacity-80">{p.winners.map((id) => pub.players.find((x) => x.id === id)?.name).join(' & ')} +{p.winners.length > 1 ? p.share : p.amount}{p.hand !== null ? ' · ' + handName(lang, p.hand) : ''}</div>)}
         </div>
       )}
       {me.canRebuy && (

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bestHand, compareScores, buildPots, createTable, addPlayer, sit, startHand, cutDeck, act, potTotal } from './engine'
+import { bestHand, compareScores, buildPots, createTable, addPlayer, sit, startHand, cutDeck, act, potTotal, legal } from './engine'
 
 const h = (s) => s.split(' ')
 describe('evaluator', () => {
@@ -52,5 +52,29 @@ describe('hand flow', () => {
     expect(t.phase).toBe('showdown')
     expect(t.board.length).toBe(5)
     expect(Object.values(t.players).reduce((s, p) => s + p.stack, 0)).toBe(200)
+  })
+})
+describe('short all-ins and uncalled chips', () => {
+  const table = (stacks) => {
+    const t = createTable({ sb: 1, bb: 2 })
+    stacks.forEach((s, i) => { const id = 'abc'[i]; addPlayer(t, { id, name: id, avatar: '🙂' }); sit(t, id, i, s) })
+    startHand(t); cutDeck(t, 10)
+    return t
+  }
+  it('a short all-in does not let the raiser raise again', () => {
+    const t = table([1000, 1000, 130])
+    const first = t.toAct
+    act(t, first, 'raise', 100)
+    while (t.toAct !== 'c') act(t, t.toAct, 'call')
+    act(t, 'c', 'allin')
+    expect(legal(t, t.toAct)).toMatchObject({ canRaise: false, canAllIn: false })
+    expect(act(t, t.toAct, 'raise', 400)).toMatch(/not reopened/)
+    expect(act(t, t.toAct, 'call')).toBe(null)
+  })
+  it('chips nobody called are marked as handed back, not won', () => {
+    const t = table([1000, 100])
+    act(t, t.toAct, t.toAct === 'a' ? 'allin' : 'call')
+    while (t.toAct) act(t, t.toAct, t.toAct === 'a' ? 'allin' : 'call')
+    expect(t.results.pots.filter((p) => p.refund).map((p) => [p.amount, p.winners])).toEqual([[900, ['a']]])
   })
 })

@@ -233,7 +233,7 @@ function Table({ v, t, lang, name, eggs }) {
         {v.phase === 'waiting' && <div className="cute text-xl opacity-90">{t('等待房主发牌', 'Waiting for host to deal')}</div>}
         {res && (
           <div className="pop inline-block bg-black/45 rounded-3xl px-6 py-1 mt-1">
-            {res.pots.map((p, i) => (
+            {res.pots.filter((p) => !p.refund).map((p, i) => (
               <div key={i} className="cute text-2xl text-amber-300">
                 {i > 0 ? t('边池', 'Side') + ' ' : ''}🏆 {p.winners.map(name).join(' & ')} +{p.winners.length > 1 ? p.share : p.amount}
                 {p.winners.length > 1 && <span className="text-emerald-300 ml-2">{t('平分', 'split')}</span>}

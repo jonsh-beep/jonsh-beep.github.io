@@ -37,6 +37,24 @@ describe('host', () => {
     }
   })
 
+  it('will not start a game for the wrong number of players, and goes back to the lobby', () => {
+    const a = player(host, 'a'); ['b', 'c', 'd', 'e'].forEach((p) => player(host, p))
+    a.say({ type: 'hostGame', game: 'avalon' }); a.say({ type: 'hostRules' })
+    expect(host.stage).toBe('rules')
+    for (const p of ['d', 'e']) host.dropPlayer(p)
+    a.say({ type: 'hostStart' })
+    expect([host.stage, host.mg]).toEqual(['lobby', null])
+    expect(a.last('error').msg).toMatch(/Wrong number/)
+  })
+
+  it('takes a kicked computer player or person out completely', () => {
+    const a = player(host, 'a'), b = player(host, 'b')
+    b.say({ type: 'voice', on: true, id: 'v1' })
+    a.say({ type: 'hostGame', game: 'market' }); a.say({ type: 'hostAddBot' })
+    a.say({ type: 'hostKick', pid: 'b' }); a.say({ type: 'hostKick', pid: 'bot-1' })
+    expect([Object.keys(host.voice), [...host.bots], [...host.ready], Object.keys(host.table.players)]).toEqual([[], [], [], ['a']])
+  })
+
   it('shows a second screen the room without making it a player', () => {
     const a = player(host, 'a'), w = link(host)
     w.say({ type: 'watch' })

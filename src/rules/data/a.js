@@ -405,7 +405,7 @@ const poker = {
     ['翻牌前从大盲下一位开始；之后从庄家左手边开始。', 'Before the flop the player after the big blind acts first; later streets start left of the dealer.'],
     ['两人对打时，庄家是小盲，翻牌前先行动，之后后行动。', 'Heads-up, the dealer is the small blind, acts first before the flop and last after it.'],
     ['翻牌前没人加注时，大盲还能选过牌或加注。', 'If nobody raised before the flop, the big blind may still check or raise.'],
-    ['不足额的全下只要抬高了当前注，已行动的人可以再次行动，包括再加注。', 'Even a short all-in that lifts the bet lets players who already acted act again, including re-raising.'],
+    ['不足额的全下（不够一次完整加注）不重新开放加注：已经行动过的人只能跟或弃。', 'A short all-in (less than a full raise) does not reopen the betting: players who already acted may only call or fold.'],
     ['筹码不够付盲注就全下。多出来没人跟的筹码会退还给你。', 'If you cannot cover a blind you are all-in. Chips nobody could match come back to you.'],
     ['没人能再下注时，剩下的公共牌自动发完。', 'When no more betting is possible, the rest of the board is dealt automatically.'],
     ['摊牌时所有没弃牌的人都亮牌。花色不分大小。', 'At showdown every player still in shows their cards. Suits are never ranked.'],

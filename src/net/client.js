@@ -50,10 +50,16 @@ export class Client {
     if (this.stopped || this.connecting) return
     this.connecting = true
     this.set({ conn: 'connecting' })
-    try { this.peer?.destroy() } catch {}
+    const old = this.peer
+    this.peer = null // so whatever the old one still reports is ignored
+    try { old?.destroy() } catch {}
     const peer = new Peer({ config: ICE, debug: 1 })
     this.peer = peer
+    let done = false
     const fail = (e) => {
+      // one failure per attempt: destroying a peer reports again, and a dead attempt's timers still fire
+      if (done || this.peer !== peer) return
+      done = true
       this.connecting = false
       this.set({ conn: 'offline', why: e?.type === 'peer-unavailable' ? 'room' : 'network', tries: this.retry + 1 })
       try { peer.destroy() } catch {}
