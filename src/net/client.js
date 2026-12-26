@@ -60,7 +60,7 @@ export class Client {
         clearTimeout(guard)
         this.connecting = false
         this.retry = 0
-        conn.send({ type: 'hello', ...this.profile })
+        conn.send(this.profile ? { type: 'hello', ...this.profile } : { type: 'watch' }) // no profile: a second screen
         if (this.narrate) conn.send({ type: 'narrate', on: true })
         this.set({ conn: 'online', error: null, tries: 0 })
       })

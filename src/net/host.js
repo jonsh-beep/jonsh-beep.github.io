@@ -52,6 +52,7 @@ export class Host {
     this.speakDeadline = null
     this.ready = new Set()
     this.conns = {} // pid -> DataConnection
+    this.watchers = new Set() // second screens: they see what the TV sees and can send nothing
     this.narrators = new Set() // phones that speak the narration themselves
     this.tvSound = 'ok'; this.tvUpdate = false // reported by the TV page, shown on the host's phone
     this.tvAct = null // set by the TV page: acts on what the host's phone asks of the TV
@@ -83,6 +84,7 @@ export class Host {
     this.save()
     this.listeners.forEach((f) => f(this.publicView()))
     Object.entries(this.conns).forEach(([pid, c]) => { if (c.open) c.send({ type: 'state', pub: this.publicView(), me: this.privateView(pid) }) })
+    this.watchers.forEach((c) => { if (c.open) c.send({ type: 'state', pub: this.publicView() }) })
   }
   save() {
     try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
@@ -112,11 +114,12 @@ export class Host {
         this.emit()
         return
       }
+      if (!pid && m.type === 'watch') { this.watchers.add(c); c.send({ type: 'state', pub: this.publicView() }); return }
       if (pid && (m.type === 'move' || m.type === 'teleport' || m.type === 'emote')) { this.world.input(pid, m); return } // overworld input: high-rate, never re-broadcast state
       if (pid && m.type === 'mg' && m.rt) { const G = MINI[this.game]; if (G?.rt && this.mg) G.rt(this.mg, pid, m); return } // realtime game input: never re-broadcast
       if (pid) this.handle(pid, m)
     })
-    c.on('close', () => { if (pid && this.conns[pid] === c) { delete this.conns[pid]; this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
+    c.on('close', () => { this.watchers.delete(c); if (pid && this.conns[pid] === c) { delete this.conns[pid]; this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
     c.on('error', () => {})
   }
   // ---- computer players: fill empty seats; each game may export bot(st, pid) -> message | null ----

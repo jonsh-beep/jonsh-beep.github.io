@@ -9,7 +9,8 @@ import PhoneLobby from './PhoneLobby'
 import { sfx } from '../utils/soundEngine'
 import { speak, unlockVoice, cancelAll } from '../utils/voiceModerator'
 import TvNotice from './TvNotice'
-import PhoneDock, { usePhoneMusic } from '../components/ui/PhoneDock'
+import { PhoneBigScreen } from './WatchTV'
+import PhoneDock, { usePhoneMusic, chip, chipStyle } from '../components/ui/PhoneDock'
 import { MINI } from '../mini/registry'
 import { useT } from '../i18n'
 import { Avatar, AVATAR_KEYS, CHARS } from '../components/art/Avatars'
@@ -24,6 +25,8 @@ export default function Play({ room }) {
   const [profile, setProfile] = useState(loadProfile())
   const [d, setD] = useState({ conn: 'connecting', pub: null, me: null, error: null })
   const client = useRef(null)
+  const [big, setBig] = useState(false) // watching the big screen on this phone
+  const bigRef = useRef(false); bigRef.current = big
   const [editing, setEditing] = useState(false)
   useEffect(() => { const f = () => setEditing(true); addEventListener('ph:profile', f); return () => removeEventListener('ph:profile', f) }, [])
   const rename = (n, a) => { const next = saveProfile(n, a); setProfile(next); client.current?.updateProfile(next); setEditing(false) }
@@ -33,7 +36,7 @@ export default function Play({ room }) {
   }
   useEffect(() => {
     if (!profile || !room) return
-    const c = new Client(room, profile, setD, (l) => speak(l.text, { lang: l.lang, priority: l.priority }))
+    const c = new Client(room, profile, setD, (l) => { if (!bigRef.current) speak(l.text, { lang: l.lang, priority: l.priority }) }) // the big screen speaks for itself
     client.current = c
     return () => c.destroy()
   }, [profile?.pid, room]) // eslint-disable-line -- renames are sent over the same connection
@@ -61,7 +64,10 @@ export default function Play({ room }) {
       <div className="pt-content">
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
-      <PhoneDock t={t} narrate={narrate} setNarrate={setNarrate} />
+      <PhoneDock t={t} narrate={narrate} setNarrate={setNarrate}>
+        {pub && me && <button onClick={() => { unlockVoice(); setBig(true) }} className={chip} style={chipStyle}>📺 {t('大屏', 'Big screen')}</button>}
+      </PhoneDock>
+      {big && pub && <PhoneBigScreen pub={pub} t={t} onClose={() => setBig(false)} />}
       {pub && me && <TvNotice pub={pub} me={me} t={t} narrate={narrate} setNarrate={setNarrate} act={(a) => send({ type: 'hostTv', act: a })} />}
       {!pub || !me ? <div className="flex-1 flex flex-col items-center justify-center gap-4 text-xl"><span className="opacity-70">{t('连接中…', 'Connecting…')}</span><MeChip p={profile} />
           {d.tries >= 2 && <p className="text-base text-center px-8 opacity-90">{d.why === 'room' ? t(`找不到房间 ${room}。请确认电视已打开，房间码没有输错。`, `No room ${room}. Check the TV is on and the code is right.`) : t('这个网络挡住了连接。换个 Wi-Fi 或手机流量试试。', 'This network is blocking the link. Try another Wi-Fi or mobile data.')}</p>}

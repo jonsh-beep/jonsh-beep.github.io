@@ -42,6 +42,7 @@ export default function PhoneDock({ t, narrate, setNarrate, children }) {
           <button onClick={() => setBgmMuted(!s.muted)} className={row} style={rowStyle}><span>{t('背景音乐', 'Music')}</span><span>{s.muted ? t('已关 🔇', 'Off 🔇') : t('开 🎵', 'On 🎵')}</span></button>
           <button onClick={() => { setMuted(!sfxMute); setSfxMute(!sfxMute) }} className={row} style={rowStyle}><span>{t('音效', 'Sound effects')}</span><span>{sfxMute ? t('已关 🔇', 'Off 🔇') : t('开 🔔', 'On 🔔')}</span></button>
           <button onClick={() => setNarrate(!narrate)} className={row} style={rowStyle}><span>{t('手机播解说', 'Narrate on this phone')}</span><span>{narrate ? t('开 🎙️', 'On 🎙️') : t('关', 'Off')}</span></button>
+          <p className="text-xs opacity-70">📺 {t('第二台电视：打开本网站，输入房间码，点「第二屏幕」。', 'Second TV: open this site, type the room code, tap “2nd screen”.')}</p>
           <p className="text-xs opacity-70">{t('iPhone 的静音开关打开时听不到声音。', 'An iPhone with its silent switch on plays nothing.')}</p>
         </div>
       </>}

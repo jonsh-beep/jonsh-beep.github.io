@@ -1,3 +1,4 @@
+import WatchTV from './views/WatchTV'
 import { useEffect, useState } from 'react'
 import TV from './views/TV'
 import Play from './views/Play'
@@ -21,7 +22,7 @@ export default function App() {
   return <><View r={r} t={t} /><ParticleOverlay /></>
 }
 function View({ r, t }) {
-  if (r.path === '/tv' || r.path === '/t') return <TV />
+  if (r.path === '/tv' || r.path === '/t') return r.room ? <WatchTV key={r.room} room={r.room} /> : <TV />
   if (r.path === '/play') return <Play room={r.room} />
   if (r.path === '/art') return <ArtGallery />
   if (r.path === '/pv') return <GamePreview />
@@ -31,9 +32,10 @@ function View({ r, t }) {
       <div className="text-7xl floaty">🎉</div><h1 className="text-6xl">小银</h1>
       <p className="opacity-70">{t('电视 + 手机 派对游戏', 'Party games: TV + phones')}</p>
       <a href="#/tv" className="btn bg-amber-400 text-black">{t('📺 在电视上打开', '📺 Open on TV')}</a>
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = e.target.code.value.trim().toUpperCase(); if (v) location.hash = '#/play?room=' + v }}>
+      <form className="flex gap-2 flex-wrap justify-center" onSubmit={(e) => { e.preventDefault(); const v = e.target.code.value.trim().toUpperCase(); if (v) location.hash = '#/play?room=' + v }}>
         <input name="code" maxLength={4} placeholder={t('房间码', 'Room code')} className="rounded-xl bg-white/10 px-4 py-3 text-xl uppercase w-36 text-center" />
         <button className="btn bg-emerald-500">{t('加入', 'Join')}</button>
+        <button type="button" onClick={(e) => { const c = e.currentTarget.form.code.value.trim().toUpperCase(); if (c) location.hash = '#/tv?room=' + c }} className="btn bg-white/20">📺 {t('第二屏幕', '2nd screen')}</button>
       </form>
     </div>
   )

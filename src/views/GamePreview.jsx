@@ -3,7 +3,7 @@ import { GameRules, FitBox } from '../components'
 import { useMemo } from 'react'
 import { MINI } from '../mini/registry'
 import MapStage from '../mini/MapStage.jsx'
-import { gameBg } from './TV.jsx'
+import { gameBg } from './TVScreen.jsx'
 import NeonBackdrop from '../components/ui/NeonBackdrop'
 
 const AV = ['🐈‍⬛', '👴', '👧', '🐇', '🧣', '🌱', '🧑‍🌾', '☁️']
