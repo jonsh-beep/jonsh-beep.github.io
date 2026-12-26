@@ -28,7 +28,7 @@ export default function PhoneDock({ t, narrate, setNarrate, children }) {
   const row = 'w-full flex justify-between items-center rounded-xl px-3 py-2 font-black text-sm'
   const rowStyle = { background: '#efe7d4', border: '2px solid #24292e' }
   return (
-    <div className="relative flex justify-end items-center gap-2 px-2 pt-1 z-30">
+    <div className="relative flex flex-wrap justify-end items-center gap-2 px-2 pt-1 z-30">
       {children}
       <button onClick={() => setOpen(!open)} aria-expanded={open} className={chip} style={chipStyle}>{s.muted ? '🔇' : '🎵'} {t('声音', 'Sound')}</button>
       {open && <>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Client, loadProfile, saveProfile, clearProfile } from '../net/client'
 import { Card, LangToggle, GameRules, RulesOverlay, MeChip, handName } from '../components'
 import { GamePicker, UCLobby, UCGame } from './UCPhone'
-import { GameBrowser } from './GamePicker'
+import { GameBrowser, GameSheet } from './GamePicker'
 import { TRLobby, TRGame } from './TRPhone'
 import MiniLobby, { MiniGame } from './MiniLobby'
 import PhoneLobby from './PhoneLobby'
@@ -14,7 +14,7 @@ import PhoneDock, { usePhoneMusic, chip, chipStyle } from '../components/ui/Phon
 import VoiceButton from '../components/ui/VoiceButton'
 import { VoiceCall } from '../net/voice'
 import { setCallDuck } from '../utils/bgmManager'
-import { MINI } from '../mini/registry'
+import { MINI, allGames } from '../mini/registry'
 import { useT } from '../i18n'
 import { Avatar, AVATAR_KEYS, CHARS } from '../components/art/Avatars'
 import { Btn3D } from '../components/ui/Tactile'
@@ -33,6 +33,7 @@ export default function Play({ room }) {
   const [big, setBig] = useState(false) // watching the big screen on this phone
   const bigRef = useRef(false); bigRef.current = big
   const [editing, setEditing] = useState(false)
+  const [rules, setRules] = useState(false)
   useEffect(() => { const f = () => setEditing(true); addEventListener('ph:profile', f); return () => removeEventListener('ph:profile', f) }, [])
   const rename = (n, a) => { const next = saveProfile(n, a); setProfile(next); client.current?.updateProfile(next); setEditing(false) }
   const logout = () => {
@@ -77,8 +78,10 @@ export default function Play({ room }) {
       <PhoneDock t={t} narrate={narrate} setNarrate={setNarrate}>
         {pub && me && <VoiceButton t={t} pub={pub} me={me} state={voiceState} voice={() => voiceRef.current} />}
         {pub && me && <button onClick={() => { unlockVoice(); setBig(true) }} className={chip} style={chipStyle}>📺 {t('大屏', 'Big screen')}</button>}
+        {pub?.stage === 'game' && me && <button onClick={() => setRules(true)} className={chip} style={chipStyle}>📖 {t('规则', 'Rules')}</button>}
       </PhoneDock>
       {big && pub && <PhoneBigScreen pub={pub} t={t} onClose={() => setBig(false)} />}
+      {rules && pub?.stage === 'game' && <GameSheet game={allGames().find((g) => g.id === pub.game)} onClose={() => setRules(false)} />}
       {pub && me && <TvNotice pub={pub} me={me} t={t} narrate={narrate} setNarrate={setNarrate} act={(a) => send({ type: 'hostTv', act: a })} />}
       {!pub || !me ? <div className="flex-1 flex flex-col items-center justify-center gap-4 text-xl"><span className="opacity-70">{t('连接中…', 'Connecting…')}</span><MeChip p={profile} />
           {d.tries >= 2 && <p className="text-base text-center px-8 opacity-90">{d.why === 'room' ? t(`找不到房间 ${room}。请确认电视已打开，房间码没有输错。`, `No room ${room}. Check the TV is on and the code is right.`) : t('这个网络挡住了连接。换个 Wi-Fi 或手机流量试试。', 'This network is blocking the link. Try another Wi-Fi or mobile data.')}</p>}

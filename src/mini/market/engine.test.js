@@ -234,3 +234,19 @@ describe('long nights', () => {
     }
   })
 })
+
+describe('money history', () => {
+  it('says why every coin moved and keeps the last 3 rounds', () => {
+    const st = night(2)
+    st.shops.p1 = { tea: 1 }; st.coins.p0 = 20
+    rig([3], () => E.handle(st, 'p0', { a: 'roll', n: 1 }, ctx()))
+    E.handle(st, 'p0', { a: 'buy', k: 'candy' }, ctx())
+    const first = E.pub(st).ledger[0]
+    expect(first).toMatchObject({ lap: 1, by: 'p0', sum: 3 })
+    expect(first.rows.map((f) => f.k)).toEqual(['tea', 'bun', 'buy'])
+    expect(first.rows.at(-1)).toMatchObject({ from: 'p0', n: 1, key: 'candy' })
+    for (let i = 0; i < 40; i++) E.handle(st, 'p0', { a: 'next' }, ctx(true))
+    const laps = E.pub(st).ledger.map((e) => e.lap)
+    expect(Math.max(...laps) - Math.min(...laps)).toBe(E.HISTORY_ROUNDS)
+  })
+})

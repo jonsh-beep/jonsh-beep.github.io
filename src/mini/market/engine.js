@@ -88,6 +88,8 @@ export function create(ids, settings = {}, ctx) {
     marks: Object.fromEntries(ids.map((p) => [p, []])),
   }
   st.supply = Object.fromEntries(shopKeys(st).map((k) => [k, stockOf(k)]))
+  st.lap = 1
+  st.ledger = [{ lap: 1, by: ids[0], sum: null, rows: [] }]
   if (isNight(st)) Object.assign(st, { round: 1, night: 'calm', nextNight: drawNight('calm'), shield: {}, boost: false, fired: [], beacons: Object.fromEntries(ids.map((p) => [p, 0])) })
   log(st, 'start')
   arm(st, ctx, T.roll)
@@ -140,6 +142,17 @@ export function settle(st, roller, sum, own = [sum]) {
   return flows
 }
 
+// ---- the money history: one entry a turn with every coin in or out and why, for the last 3 rounds ----
+export const HISTORY_ROUNDS = 3
+function entry(st) {
+  if (!st.ledger?.length) st.ledger = [{ lap: st.lap || 1, by: st.turn, sum: null, rows: [] }]
+  return st.ledger[st.ledger.length - 1]
+}
+const note = (st, row) => entry(st).rows.push(row)
+function nextEntry(st) {
+  st.ledger = [...(st.ledger || []), { lap: st.lap, by: st.turn, sum: null, rows: [] }].filter((e) => e.lap >= st.lap - HISTORY_ROUNDS)
+}
+
 function throwDice(st, n, ctx) {
   st.dice = Array.from({ length: n }, die)
   st.rollNo++
@@ -163,6 +176,8 @@ function resolve(st, ctx) {
   const own = firedBy(st)
   if (isNight(st)) st.fired = own
   st.flows = settle(st, st.turn, total(st), own)
+  entry(st).sum = total(st)
+  st.flows.forEach((f) => note(st, f))
   log(st, 'pay', st.turn, { sum: total(st) })
   st.phase = 'buy'
   arm(st, ctx, T.buy)
@@ -200,6 +215,7 @@ function newRound(st) {
     st.coins[p] -= fined[p]
   }
   log(st, 'night', undefined, { night: st.night, fined })
+  return fined
 }
 
 function endTurn(st, ctx) {
@@ -207,17 +223,25 @@ function endTurn(st, ctx) {
   if (won(st, pid)) return finish(st, pid, ctx)
   if (st.turnNo >= MODES[st.mode || 'standard'].cap * st.order.length) return finish(st, st.order.slice().sort((a, b) => rank(st, a, b))[0], ctx)
   const again = has(st, pid, 'stage') && st.dice?.length === 2 && st.dice[0] === st.dice[1]
+  let fined = {}
   if (!again) {
     st.turn = st.order[(st.order.indexOf(pid) + 1) % st.order.length]
-    if (isNight(st) && st.turn === st.order[0]) newRound(st)
+    if (st.turn === st.order[0]) {
+      st.lap = (st.lap || 1) + 1
+      if (isNight(st)) fined = newRound(st)
+    }
   } else log(st, 'again', pid)
-  if (isNight(st) && has(st, st.turn, 'bank')) st.coins[st.turn]++
+  nextEntry(st)
+  for (const p in fined) note(st, { from: p, to: null, n: fined[p], k: 'watch' })
+  if (isNight(st) && has(st, st.turn, 'bank')) { st.coins[st.turn]++; note(st, { from: null, to: st.turn, n: 1, k: 'interest' }) }
   st.turnNo++; st.phase = 'roll'; st.rerolled = false
   arm(st, ctx, T.roll)
 }
 
 function buy(st, pid, key, ctx) {
-  st.coins[pid] -= costOf(st, key)
+  const price = costOf(st, key)
+  st.coins[pid] -= price
+  note(st, { from: pid, to: null, n: price, k: 'buy', key })
   if (isNight(st) && key === 'lantern' && st.mode === 'super' && ++st.beacons[pid] < BEACONS) log(st, 'beacon', pid, { n: st.beacons[pid] })
   else if (markKeys(st).includes(key)) {
     st.marks[pid] = [...st.marks[pid], key]
@@ -273,7 +297,7 @@ export function handle(st, pid, msg, ctx) {
 export function pub(st) {
   return {
     mode: st.mode || 'standard', phase: st.phase, order: st.order, turn: st.turn, turnNo: st.turnNo, deadline: st.deadline, coins: st.coins, shops: st.shops, marks: st.marks, supply: st.supply,
-    dice: st.dice, rollNo: st.rollNo, flows: st.flows, winner: st.winner, events: st.events,
+    dice: st.dice, rollNo: st.rollNo, flows: st.flows, winner: st.winner, events: st.events, ledger: st.ledger || [],
     ...(isNight(st) ? { round: st.round, night: st.night, nextNight: st.nextNight, fired: st.fired, boost: st.boost, beacons: st.beacons } : {}),
     scores: Object.fromEntries(st.order.map((p) => [p, st.marks[p].length * 10 + (st.winner === p ? 5 : 0)])),
   }

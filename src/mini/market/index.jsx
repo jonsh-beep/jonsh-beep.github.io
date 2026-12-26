@@ -80,11 +80,53 @@ function ShopCard({ k, t, onClick, sel, dim, count, left, cost }) {
   )
 }
 
-// one payment, with what made it bigger: the Bridge (a single die) or the night
-function flowText(f, u, by, t) {
-  if (f.k === 'shield') return <><Who p={by[f.from]} /> <span>🏦 {t('钱庄挡下了付款', 'the Bank blocked a payment')}</span></>
-  const what = f.k === 'alms' ? t('保底', 'Alms') : t(SHOPS[f.k].zh, SHOPS[f.k].en)
-  return <>{f.from && <><Who p={by[f.from]} /> → </>}<Who p={by[f.to]} /> <b>+{f.n}</b> <span className="opacity-70">{what}</span>{f.via && <span className="ml-1 rounded px-1 text-xs font-black" style={{ background: '#ffd166', color: '#24292e' }}>{t('石桥', 'Bridge')}</span>}{f.ev && <span className="ml-1">{EVENTS[f.ev].icon}</span>}</>
+// why coins moved, in a few words
+function reason(f, t) {
+  if (f.k === 'buy') { const c = SHOPS[f.key] || NIGHT_MARKS[f.key] || MARKS[f.key]; return `${t('买', 'bought ')}${t(c.zh, c.en)}` }
+  if (f.k === 'alms') return t('保底', 'alms')
+  if (f.k === 'interest') return t('钱庄利息', 'bank interest')
+  if (f.k === 'watch') return t('夜巡罚款', 'watch fine')
+  if (f.k === 'shield') return t('钱庄挡下', 'bank blocked')
+  return `${t(SHOPS[f.k].zh, SHOPS[f.k].en)}${f.via ? t('·石桥', ' ·Bridge') : ''}${f.ev ? EVENTS[f.ev].icon : ''}`
+}
+// what a row did to one player: +n, -n, or nothing
+const change = (f, p) => (f.to === p ? f.n : f.from === p ? -f.n : null)
+const Amount = ({ n }) => <b style={{ color: n > 0 ? '#1f7a4d' : n < 0 ? '#c0392b' : 'inherit' }}>{n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '🛡️'}</b>
+const turns = (u) => [...(u.ledger || [])].reverse().filter((e) => e.rows.length)
+
+// the TV's history: newest turn first, every change with its reason
+function History({ u, by, t }) {
+  const chip = 'inline-flex items-center gap-0.5 whitespace-nowrap rounded-md px-1'
+  return (
+    <div className="flex flex-col gap-1 overflow-hidden" style={{ textShadow: 'none' }}>
+      {turns(u).map((e, i) => (
+        <div key={`${e.lap}-${e.by}-${i}`} className="text-sm leading-5" style={{ borderTop: '1px solid rgba(36,41,46,.18)' }}>
+          <span className="font-black opacity-70 mr-1">{t(`第${e.lap}轮`, `R${e.lap}`)} {by[e.by]?.name}{e.sum != null && ` 🎲${e.sum}`}</span>
+          {e.rows.flatMap((f, j) => [f.to, f.from].filter(Boolean).filter((p) => f.k !== 'shield' || p === f.from).map((p) => (
+            <span key={j + p} className={chip} style={{ background: change(f, p) > 0 ? '#e3f4e8' : change(f, p) < 0 ? '#fbe5e2' : '#eee' }}><Avatar a={by[p]?.avatar} size={16} /><Amount n={change(f, p)} /> {reason(f, t)}</span>
+          )))}
+        </div>
+      ))}
+      {!turns(u).length && <div className="text-base opacity-60">—</div>}
+    </div>
+  )
+}
+
+// the phone's history: only what changed my own coins
+function MyHistory({ u, me, by, t }) {
+  const rows = turns(u).flatMap((e, i) => e.rows.filter((f) => change(f, me) !== null).map((f, j) => ({ e, f, key: `${i}-${j}` })))
+  return (
+    <div className="rounded-2xl p-2 text-sm shrink-0" style={{ background: '#faf6ec', color: '#24292e', border: '2px solid #24292e', textShadow: 'none' }}>
+      <div className="font-black">📒 {t('我的收支（最近 3 轮）', 'My coins, last 3 rounds')}</div>
+      <div className="overflow-auto" style={{ maxHeight: 128 }}>
+        {rows.map(({ e, f, key }) => {
+          const other = f.to === me ? f.from : f.to
+          return <div key={key} className="flex gap-2 justify-between leading-6"><span className="truncate"><span className="opacity-60">{t(`第${e.lap}轮`, `R${e.lap}`)} {by[e.by]?.name}{e.sum != null && ` 🎲${e.sum}`} · </span>{reason(f, t)}{other && <span className="opacity-60">（{f.to === me ? t('来自', 'from ') : t('给', 'to ')}{by[other]?.name}）</span>}</span><Amount n={change(f, me)} /></div>
+        })}
+        {!rows.length && <div className="opacity-60">{t('还没有收支', 'No coins moved yet')}</div>}
+      </div>
+    </div>
+  )
 }
 
 // tonight's event and the one announced for the next round
@@ -113,10 +155,16 @@ export function Phone({ pub, me, send, t }) {
   const night = isNight(u), marks = markKeys(u), shops = shopKeys(u)
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
-      <div className="flex justify-between items-center font-black">
-        <span className="text-xl">🪙 {u.coins[me.pid]}</span>
-        <span className="text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</span>
-        <span>{t('地标', 'Landmarks')} {u.marks[me.pid].length}/{marks.length}</span>
+      <div className="sticky -top-3 z-10 -mx-3 -mt-3 px-3 pt-2 pb-2 flex flex-col gap-2 shrink-0 text-white" style={{ background: '#1d4d52', boxShadow: '0 4px 8px rgba(0,0,0,.3)' }}>
+        <div className="flex justify-between items-center font-black">
+          <span className="rounded-full px-4 py-0.5 text-2xl" style={{ background: '#ffe39a', color: '#24292e', border: '2px solid #24292e', textShadow: 'none' }}>🪙 {u.coins[me.pid]}</span>
+          <span className="text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</span>
+          <span>{t('地标', 'Landmarks')} {u.marks[me.pid].length}/{marks.length}</span>
+        </div>
+        {buying && <div className="flex gap-2">
+          <button disabled={!sel || !ok(sel)} onClick={() => { send({ a: 'buy', k: sel }); setSel(null) }} className="btn bg-emerald-500 flex-1 !py-3">{sel && ok(sel) ? `${t('买下', 'Buy')} ${t(info(sel).zh, info(sel).en)} · 🪙${costOf(u, sel)}` : t('点一张再购买', 'Tap a card to buy')}</button>
+          <button onClick={() => send({ a: 'pass' })} className="btn bg-white/20 !py-3">{t('不买', 'Skip')}</button>
+        </div>}
       </div>
       {u.phase !== 'over' && (mine ? <div className="cute text-xl text-center text-amber-300 pop">{t('轮到你了！', 'Your turn!')}</div> : <div className="text-center opacity-80">{t('等待', 'Waiting for')} <Who p={by[u.turn]} />…</div>)}
       {night && u.phase !== 'over' && <Nights u={u} t={t} />}
@@ -124,7 +172,7 @@ export function Phone({ pub, me, send, t }) {
 
       {u.dice && <div key={u.rollNo} className="flex justify-center items-center gap-3 die-toss">{u.dice.map((d, i) => <Die key={i} n={d} size={48} />)}<b className="text-2xl">= {total(u)}{u.boost && ' ⚓'}</b></div>}
       {night && u.fired?.length > 1 && <div className="text-center text-sm font-black">🌉 {t('你的店看这些数字', 'Numbers that count for the roller')}: {u.fired.join(' · ')}</div>}
-      {u.flows.length > 0 && <div className="rounded-2xl bg-white/10 p-2 text-sm">{u.flows.map((f, i) => <div key={i}>{flowText(f, u, by, t)}</div>)}</div>}
+      <MyHistory u={u} me={me.pid} by={by} t={t} />
 
       {mine && u.phase === 'roll' && <div className="grid grid-cols-2 gap-2">
         <button onClick={() => send({ a: 'roll', n: 1 })} className={`btn bg-rose-500 !py-5 ${m.canTwo ? '' : 'col-span-2'}`}>🎲 {t('掷 1 颗', 'Roll 1 die')}</button>
@@ -139,11 +187,6 @@ export function Phone({ pub, me, send, t }) {
         <button onClick={() => send({ a: 'boost' })} className="btn bg-amber-400 !py-4">⚓ {t(`加 2 → ${total(u) + 2}`, `Add 2 → ${total(u) + 2}`)}</button>
         <button onClick={() => send({ a: 'keep' })} className="btn bg-emerald-500 !py-4">{t(`就要 ${total(u)}`, `Keep ${total(u)}`)}</button>
       </div>}
-      {buying && <div className="flex gap-2 sticky top-0 z-10 rounded-3xl py-1" style={{ background: '#1d4d52' }}>
-        <button disabled={!sel || !ok(sel)} onClick={() => { send({ a: 'buy', k: sel }); setSel(null) }} className="btn bg-emerald-500 flex-1 !py-3">{sel && ok(sel) ? `${t('买下', 'Buy')} ${t(info(sel).zh, info(sel).en)} · 🪙${costOf(u, sel)}` : t('点一张再购买', 'Tap a card to buy')}</button>
-        <button onClick={() => send({ a: 'pass' })} className="btn bg-white/20 !py-3">{t('不买', 'Skip')}</button>
-      </div>}
-
       <div className="font-black text-sm">{t('我的地标', 'My landmarks')}</div>
       <div className="grid grid-cols-2 gap-2">
         {marks.map((k) => {
@@ -276,12 +319,12 @@ export function TV({ v, t, name }) {
         return <span key={`${u.rollNo}-${i}-${j}`} className="absolute no-outline pointer-events-none" style={{ left: x - 14, top: y - 14, width: 28, height: 28, zIndex: 20, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #fff3b0, #f2b53a 60%, #b97a12)', border: `3px solid ${INK}`, '--dx': `${x2 - x}px`, '--dy': `${y2 - y}px`, animation: `mkcoin 1.2s ${0.8 + i * 0.25 + j * 0.1}s ease-in-out both`, opacity: 0 }} />
       }))}
 
-      <TVPanel>
+      <TVPanel tall>
         <div className="cute text-2xl">🏮 {t('妖灵夜市', 'Spirit Night Market')}</div>
         <div className="text-base mb-2">{night ? t(`${MODES[u.mode].zh}：先点亮天灯台者胜`, `${MODES[u.mode].en}: light the Sky Lantern to win`) : t('先建成 4 座地标者胜', 'First to 4 landmarks wins')}</div>
         {[...u.order].sort((a, b) => u.marks[b].length - u.marks[a].length || u.coins[b] - u.coins[a]).map((p) => <div key={p} className="flex items-center gap-2 text-xl mb-1"><Avatar a={by[p]?.avatar} size={34} /><b className="flex-1 truncate">{by[p]?.name}</b><b className="whitespace-nowrap">🏯{u.marks[p].length} 🪙{u.coins[p]}</b></div>)}
-        <div className="mt-3 font-black text-base">{t('本次收入', 'This roll')}</div>
-        {u.flows.length ? u.flows.slice(0, 10).map((f, i) => <div key={i} className="text-base truncate">{flowText(f, u, by, t)}</div>) : <div className="text-base opacity-60">—</div>}
+        <div className="mt-2 mb-1 font-black text-base">{t('收支记录（最近 3 轮）', 'Coins, last 3 rounds')}</div>
+        <History u={u} by={by} t={t} />
       </TVPanel>
     </>
   )
