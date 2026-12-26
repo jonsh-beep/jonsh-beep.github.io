@@ -263,8 +263,8 @@ describe('comeback gift', () => {
   }
   const rich = (st) => { st.coins = { p0: 40, p1: 2, p2: 30 } }
 
-  it('pays whoever is worth the least at round 20 and every 10 rounds after', () => {
-    for (const [lap, pays] of [[19, false], [20, true], [21, false], [30, true], [40, true]]) {
+  it('pays whoever is worth the least at round 10 in Standard and every 10 rounds after', () => {
+    for (const [lap, pays] of [[9, false], [10, true], [11, false], [20, true], [30, true]]) {
       const st = startRound('standard', lap, rich)
       expect(st.lap).toBe(lap)
       expect(st.coins.p1, `round ${lap}`).toBe(pays ? 12 : 2)
@@ -286,6 +286,11 @@ describe('comeback gift', () => {
     expect(startRound('standard', 20, (s) => { s.coins = { p0: 7, p1: 7, p2: 7 } }).relief).toBeUndefined()
   })
   it('tells when the next one comes', () => {
-    expect([1, 20, 21, 30, 31].map(E.reliefLap)).toEqual([20, 20, 30, 30, 40])
+    expect([1, 10, 11, 20, 21].map((l) => E.reliefLap(l))).toEqual([10, 10, 20, 20, 30])
+    expect([1, 11, 20, 21].map((l) => E.reliefLap(l, 'long'))).toEqual([20, 20, 20, 30])
+  })
+  it('waits until round 20 in the long modes', () => {
+    expect(startRound('long', 10, rich).relief).toBeUndefined()
+    expect(startRound('super', 20, rich).relief.n).toBe(50)
   })
 })

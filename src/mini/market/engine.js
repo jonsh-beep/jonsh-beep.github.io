@@ -6,8 +6,8 @@ const T = { roll: 30000, reroll: 15000, buy: 45000 }
 export const CAP = 70 // rounds after which the richest builder wins
 export const STOCK = 6
 // the God of Wealth helps whoever is worth the least, so a slow start is not the end of the game
-export const RELIEF = { from: 20, every: 10, coins: { standard: 10, long: 30, super: 50 } }
-export const reliefLap = (lap) => RELIEF.from + Math.max(0, Math.ceil((lap - RELIEF.from) / RELIEF.every)) * RELIEF.every // this round or the next one that pays
+export const RELIEF = { from: { standard: 10, long: 20, super: 20 }, every: 10, coins: { standard: 10, long: 30, super: 50 } }
+export const reliefLap = (lap, mode = 'standard') => RELIEF.from[mode] + Math.max(0, Math.ceil((lap - RELIEF.from[mode]) / RELIEF.every)) * RELIEF.every // this round or the next one that pays
 
 // type: all = pays on anyone's roll, own = only your roll, take = the roller pays you, grab = your roll, everyone pays you
 export const SHOPS = {
@@ -200,7 +200,7 @@ const worth = (st, p) => st.marks[p].reduce((s, k) => s + markInfo(st, k).cost, 
 // everything a player has, at list price: spending your coins does not make you poor
 export const wealth = (st, p) => st.coins[p] + worth(st, p) + Object.entries(st.shops[p]).reduce((s, [k, n]) => s + n * ALL_SHOPS[k].cost, 0)
 function relieve(st) {
-  if (reliefLap(st.lap) !== st.lap) return []
+  if (reliefLap(st.lap, st.mode || 'standard') !== st.lap) return []
   const all = st.order.map((p) => wealth(st, p)), low = Math.min(...all)
   const who = st.order.filter((p, i) => all[i] === low)
   if (who.length === st.order.length) return [] // everyone level: nobody is behind

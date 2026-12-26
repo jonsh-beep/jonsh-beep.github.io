@@ -95,7 +95,7 @@ export function Rules({ big }) {
       <R k="红铺 Red">别人掷到时，掷骰的人付钱给你（先结算）。 / Whoever rolls the number pays you, before anything else.</R>
       <R k="紫铺 Purple">自己掷到时，每位对手付你钱，每人限一座。 / On your roll every rival pays you; one per player.</R>
       <R k="保底 Broke">结算后身无分文，送 1 枚铜钱。 / End a roll with no coins and you get 1.</R>
-      <R k="财神接济 Comeback">{`第 ${RELIEF.from} 轮开始时，身家最少的人得到财神接济：标准 ${RELIEF.coins.standard} 铜钱、长夜版 ${RELIEF.coins.long}、超级 ${RELIEF.coins.super}。之后每 ${RELIEF.every} 轮再来一次（第 30、40 轮……）。身家 = 手上铜钱 + 店铺原价 + 地标价，所以花光铜钱不算穷。并列最少的人各得一份；大家一样多就不发。 / At the start of round ${RELIEF.from}, whoever is worth the least gets a gift: ${RELIEF.coins.standard} coins (Standard), ${RELIEF.coins.long} (Long), ${RELIEF.coins.super} (Super). It repeats every ${RELIEF.every} rounds. Worth = coins + shops at list price + landmarks, so spending everything does not make you poor. Players tied for least each get it; nobody does if all are level.`}</R>
+      <R k="财神接济 Comeback">{`身家最少的人会得到财神接济：标准版第 ${RELIEF.from.standard} 轮开始时得 ${RELIEF.coins.standard} 铜钱；长夜版和超级长夜版第 ${RELIEF.from.long} 轮开始时得 ${RELIEF.coins.long} 和 ${RELIEF.coins.super}。之后每 ${RELIEF.every} 轮再来一次。身家 = 手上铜钱 + 店铺原价 + 地标价，所以花光铜钱不算穷。并列最少的人各得一份；大家一样多就不发。 / Whoever is worth the least gets a gift: ${RELIEF.coins.standard} coins at the start of round ${RELIEF.from.standard} in Standard; ${RELIEF.coins.long} (Long) or ${RELIEF.coins.super} (Super) at round ${RELIEF.from.long}. It repeats every ${RELIEF.every} rounds. Worth = coins + shops at list price + landmarks, so spending everything does not make you poor. Players tied for least each get it; nobody does if all are level.`}</R>
       <R k="长夜版 Long Night">地标更贵，多 4 家店和码头、钱庄、天灯台。先建任意 5 座，再点亮天灯台获胜（超级版要点 3 盏）。 / Dearer landmarks, four more shops. Build any 5 of 6, then light the Sky Lantern (3 lights in Super).</R>
       <R k="石桥 Bridge">长夜版里掷 2 颗时，你的店对两颗骰子和总数都生效，每家店每次只收一次。 / Long nights: rolling two, your shops answer to each die and the total, once per roll.</R>
       <R k="夜象 Nights">每一轮有一个夜象，下一个会提前显示。 / Each round has a night event, and the next one is shown ahead.</R>
@@ -199,7 +199,7 @@ function ReliefLine({ u, by, t }) {
   return (
     <div className="rounded-xl px-2 py-1 text-sm font-black text-center leading-tight" style={{ background: just ? '#ffd166' : '#ffefc4', color: '#24292e', border: '2px solid #24292e', textShadow: 'none', animation: just ? 'pop .4s ease-out' : 'none' }}>
       💰 {just ? t(`财神接济 ${u.relief.who.map((p) => by[p]?.name).join('、')}：+${u.relief.n}`, `Comeback gift for ${u.relief.who.map((p) => by[p]?.name).join(', ')}: +${u.relief.n}`)
-        : t(`第 ${reliefLap(u.lap + 1)} 轮：身家最少的人 +${RELIEF.coins[u.mode]}（现在第 ${u.lap} 轮）`, `Round ${reliefLap(u.lap + 1)}: the poorest gets +${RELIEF.coins[u.mode]} (now ${u.lap})`)}
+        : t(`第 ${reliefLap(u.lap + 1, u.mode)} 轮：身家最少的人 +${RELIEF.coins[u.mode]}（现在第 ${u.lap} 轮）`, `Round ${reliefLap(u.lap + 1, u.mode)}: the poorest gets +${RELIEF.coins[u.mode]} (now ${u.lap})`)}
     </div>
   )
 }
