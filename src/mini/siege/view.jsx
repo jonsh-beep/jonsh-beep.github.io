@@ -22,16 +22,21 @@ function useSecs(deadline) {
 }
 
 // ---- TV: the battlefield only ----
-const FIELD_H = 500
-// three lanes have room for the towers to stand beside the road; with more, towers stand on the road and everything shrinks to fit
+const FIELD_W = 1232, FIELD_H = 522
+// Each lane is a dirt road with a strip of lawn above it for the towers. Six lanes or more stand in two columns, so
+// nothing gets too small to read from the sofa. Every lane runs from its gate on the left to a lantern on the right.
 function layout(n) {
-  if (n <= 3) return { y: [100, 268, 436], road: 72, tile: 64, unit: 60, beside: true }
-  const row = FIELD_H / n
-  return { y: Array.from({ length: n }, (_, i) => Math.round(row * (i + 0.5))), road: Math.min(72, row - 8), tile: Math.min(64, row - 6), unit: Math.min(56, row - 8), beside: false }
+  const cols = n > 5 ? 2 : 1, rows = Math.ceil(n / cols), colW = FIELD_W / cols, rowH = FIELD_H / rows
+  const tile = Math.min(90, Math.round(rowH * 0.53)), road = Math.min(64, Math.round(rowH * 0.34)), unit = Math.min(76, Math.round(road * 1.3))
+  const lanes = Array.from({ length: n }, (_, l) => {
+    const x0 = Math.floor(l / rows) * colW, top = (l % rows) * rowH + Math.max(0, (rowH - tile - road - 4) / 2 - 3) // a little high, so the last lane's health bars fit
+    const from = x0 + 92, to = x0 + colW - 84
+    return { x0, top, towerY: top + tile / 2, roadY: top + tile + 4 + road / 2, along: (x) => from + x * (to - from) }
+  })
+  return { cols, rows, colW, rowH, tile, road, unit, lanes }
 }
-const PATH_FROM = 130, PATH_TO = 1105
-const along = (x) => PATH_FROM + x * (PATH_TO - PATH_FROM)
-const SLOT_X = SLOT_AT.map(along)
+const LAWN = { backgroundColor: '#7fb547', backgroundImage: 'conic-gradient(rgba(255,255,255,.13) 25%, rgba(0,0,0,.04) 0 50%, rgba(255,255,255,.13) 0 75%, rgba(0,0,0,.04) 0)', backgroundSize: '104px 104px' }
+const DIRT = { backgroundColor: '#d3ab6e', backgroundImage: 'radial-gradient(circle at 30% 35%, rgba(122,88,45,.35) 3px, transparent 4px), radial-gradient(circle at 75% 70%, rgba(255,240,205,.55) 4px, transparent 5px)', backgroundSize: '46px 30px, 62px 38px' }
 
 function Team({ side, u, by, t, right }) {
   const def = side === 'def', players = u.order.filter((p) => u.side[p] === side), many = players.length > 4
@@ -101,44 +106,51 @@ export function TV({ u, by, name }) {
     </div>
     <Team side="def" u={u} by={by} t={t} right />
 
-    <div className="absolute overflow-hidden" style={{ left: 20, top: 148, width: 1240, height: FIELD_H + 8, borderRadius: 24, border: `4px solid ${INK}`, background: 'linear-gradient(90deg, #4a2f35 0%, #2f5142 18%, #2b5a4c 80%, #1d4d52 100%)', textShadow: 'none' }}>
-      {L.y.map((y, l) => {
-        const rush = u.warn.includes(l), tileTop = L.beside ? y - 96 : y - L.tile / 2
+    <div className="absolute overflow-hidden" style={{ left: 20, top: 140, width: FIELD_W + 8, height: FIELD_H + 8, borderRadius: 24, border: `4px solid ${INK}`, textShadow: 'none', ...LAWN }}>
+      {L.lanes.map((lane, l) => {
+        const rush = u.warn.includes(l)
         return <div key={l}>
-          <div className="absolute" style={{ left: 100, width: 1040, top: y - L.road / 2, height: L.road, borderRadius: L.road / 2, background: '#d9bd8b', border: `3px solid ${INK}`, boxShadow: rush ? '0 0 18px 6px rgba(255,107,94,.85)' : 'inset 0 6px 0 rgba(0,0,0,.12)' }} />
-          {L.beside && <div className="absolute flex justify-between font-black text-2xl" style={{ left: 170, width: 900, top: y - 16, color: 'rgba(90,60,30,.35)' }}>{Array.from({ length: 8 }, (_, k) => <span key={k}>»</span>)}</div>}
-          <div className="absolute font-black rounded-full px-2 whitespace-nowrap" style={{ left: 112, top: L.beside ? y - 62 : y - 9, fontSize: L.beside ? 14 : 12, lineHeight: '18px', background: rush ? '#e5484d' : 'rgba(0,0,0,.55)', color: '#fff' }}>{rush && '❗'}{t(...laneName(l, n))}</div>
-          {rush && L.beside && <div className="absolute cute flex items-center gap-1 rounded-full px-3 text-xl animate-pulse" style={{ left: 112, top: y + 40, background: '#ff6b5e', color: '#fff', border: `3px solid ${INK}` }}>❗ {t('大军来袭', 'Rush!')}</div>}
-          {SLOT_X.map((x, k) => {
-            const tw = u.towers.find((o) => o.lane === l && o.slot === k)
-            return <div key={k} className="absolute flex items-center justify-center" style={{ left: x - L.tile / 2, top: tileTop, width: L.tile, height: L.tile, borderRadius: L.tile * 0.28, background: tw ? CREAM : 'rgba(0,0,0,.18)', border: tw ? `3px solid ${DEF}` : '2px dashed rgba(255,255,255,.55)', boxShadow: tw ? '0 3px 0 rgba(0,0,0,.35)' : 'none', opacity: tw?.off || tw?.broken ? 0.4 : 1 }}>
-              {tw ? <><Piece k={tw.kind} size={L.tile - 10} /><span className="absolute -bottom-1.5 -right-2 rounded-full px-1 font-black" style={{ fontSize: 11, lineHeight: '13px', background: '#ffd94d', color: INK, border: `2px solid ${INK}` }}>{tw.lvl}★</span>{tw.off && <span className="absolute -top-2 -right-2 text-lg">⚡</span>}<span className="absolute -top-1.5 -left-3"><Avatar a={by[tw.by]?.avatar} size={Math.max(18, L.tile * 0.4)} /></span></> : <span className="font-black" style={{ fontSize: L.tile * 0.45, color: 'rgba(255,255,255,.7)' }}>＋</span>}
+          <div className="absolute" style={{ left: lane.x0 + 40, width: L.colW - 96, top: lane.roadY - L.road / 2, height: L.road, borderRadius: 14, borderTop: '4px solid #9a7642', borderBottom: '4px solid #9a7642', boxShadow: rush ? '0 0 16px 6px rgba(255,88,70,.85)' : '0 3px 0 rgba(40,70,20,.3)', ...DIRT }} />
+          <div className="absolute flex items-center justify-center" style={{ left: lane.x0 + 8, top: lane.top + (L.tile + L.road + 4 - Math.min(78, L.tile + L.road)) / 2, width: 78, height: Math.min(78, L.tile + L.road) }}><Piece k="gate" size={Math.min(78, L.tile + L.road)} /></div>
+          <div className="absolute font-black rounded-full px-2 whitespace-nowrap" style={{ left: lane.x0 + 80, top: lane.top + 2, fontSize: 13, lineHeight: '18px', background: rush ? '#e5484d' : 'rgba(30,55,20,.7)', color: '#fff' }}>{rush && '❗'}{t(...laneName(l, n))}</div>
+          {SLOT_AT.map((at, k) => {
+            const tw = u.towers.find((o) => o.lane === l && o.slot === k), x = lane.along(at), wall = tw?.kind === 'wall', size = L.tile
+            return <div key={k} className="absolute" style={{ left: x - size / 2, top: lane.towerY - size / 2, width: size, height: size }}>
+              <div className="absolute" style={{ left: 2, right: 2, bottom: 0, height: size * 0.42, borderRadius: '50%', background: tw ? 'rgba(105,72,34,.55)' : 'rgba(105,72,34,.3)', border: tw ? `3px solid ${DEF}` : '2px dashed rgba(255,255,255,.75)' }} />
+              {!tw && <span className="absolute inset-x-0 bottom-0 flex items-center justify-center font-black" style={{ height: size * 0.42, fontSize: size * 0.34, color: 'rgba(255,255,255,.85)' }}>＋</span>}
+              {tw && !wall && <div className="absolute" style={{ left: 0, top: -3, opacity: tw.off ? 0.4 : 1, filter: 'drop-shadow(0 3px 2px rgba(30,50,10,.45))' }}><Piece k={tw.kind} size={size} /></div>}
+              {wall && <span className="absolute inset-x-0 bottom-0 flex items-center justify-center font-black text-white" style={{ height: size * 0.42, fontSize: size * 0.22 }}>{t('拒马', 'Wall')} ▼</span>}
+              {tw && <><span className="absolute -bottom-1 -right-1 rounded-full px-1 font-black" style={{ fontSize: 11, lineHeight: '13px', background: '#ffd94d', color: INK, border: `2px solid ${INK}` }}>{tw.lvl}★</span><span className="absolute -top-1 -left-3"><Avatar a={by[tw.by]?.avatar} size={Math.max(20, size * 0.4)} /></span>{tw.off && <span className="absolute -top-2 -right-2 text-xl">⚡</span>}</>}
             </div>
           })}
+          {/* a barricade is the one thing that stands on the road: it has to be in the way */}
+          {u.towers.filter((o) => o.lane === l && o.kind === 'wall').map((o) => <div key={o.id} className="absolute" style={{ left: Math.max(lane.along(SLOT_AT[o.slot]) - L.unit / 2, lane.along(SLOT_AT[o.slot] - 0.035) + L.unit * 0.2), top: lane.roadY - L.unit / 2, opacity: o.broken ? 0.3 : o.off ? 0.55 : 1 }}><Piece k="wall" size={L.unit} /></div>)}
         </div>
       })}
 
-      <svg className="absolute inset-0 pointer-events-none" width="1240" height={FIELD_H}>
-        {u.shots.map((sh, k) => { const y = L.y[sh.lane], from = L.beside ? y - 64 : y; return <g key={k}><line x1={SLOT_X[sh.slot]} y1={from} x2={along(sh.x)} y2={y} stroke={sh.kind === 'frost' ? '#bfeaff' : '#ffe36a'} strokeWidth="5" strokeLinecap="round" strokeDasharray={sh.kind === 'mortar' ? '2 12' : '18 10'} />{sh.kind === 'mortar' && <circle cx={along(sh.x)} cy={y} r={L.unit * 0.7} fill="rgba(255,157,61,.45)" stroke="#ff9d3d" strokeWidth="4" />}</g> })}
-      </svg>
-
-      {u.units.map((o) => (
-        <div key={o.id} className="absolute" style={{ left: along(o.x) - L.unit / 2, top: L.y[o.lane] - L.unit / 2, width: L.unit, height: L.unit, transition: 'left .2s linear' }}>
-          <div className="flex items-center justify-center" style={{ width: L.unit, height: L.unit, borderRadius: '50%', background: CREAM, border: `3px solid ${ATK}`, boxShadow: o.slow ? '0 0 0 4px rgba(130,215,255,.9)' : o.guard ? '0 0 0 4px rgba(59,154,196,.9)' : '0 3px 0 rgba(0,0,0,.35)' }}><Piece k={o.kind} size={L.unit - 8} /></div>
-          <span className="absolute -top-1.5 -right-2"><Avatar a={by[o.by]?.avatar} size={Math.max(16, L.unit * 0.36)} /></span>
-          <div className="absolute rounded-full overflow-hidden" style={{ left: 4, right: 4, bottom: -3, height: 7, background: '#5a1f1a', border: `1.5px solid ${INK}` }}><div className="h-full" style={{ width: `${o.hp * 100}%`, background: '#ff8a5c' }} /></div>
+      {Array.from({ length: L.cols }, (_, c) => (
+        <div key={c} className="absolute flex flex-col items-center justify-center" style={{ left: (c + 1) * L.colW - 66, top: 6, bottom: 6, width: 60, borderRadius: 18, background: 'rgba(60,40,20,.45)', border: `3px solid ${INK}` }}>
+          <div style={{ filter: 'drop-shadow(0 0 14px rgba(255,210,77,.95))' }}><Piece k="core" size={56} /></div>
+          <b className="text-lg text-white">{u.core}</b>
         </div>
       ))}
-      {u.pops.map((p) => <div key={p.id} className="absolute cute text-xl pop" style={{ left: along(p.x) + L.unit / 2, top: L.y[p.lane] - L.unit / 2 - 6, color: p.bad ? '#ff8a80' : '#ffe36a', textShadow: '0 2px 0 #000' }}>{p.text}</div>)}
 
-      <div className="absolute" style={{ left: 0, top: 0, bottom: 0, width: 96, background: 'rgba(0,0,0,.25)' }}>{L.y.map((y, l) => <div key={l} className="absolute" style={{ left: 48 - L.tile / 2 - 4, top: y - (L.tile + 8) / 2 }}><Piece k="gate" size={L.tile + 8} /></div>)}</div>
-      <div className="absolute flex flex-col items-center justify-center" style={{ right: 0, top: 0, bottom: 0, width: 100, background: 'rgba(255,220,120,.14)' }}>
-        <div style={{ filter: 'drop-shadow(0 0 18px rgba(255,210,77,.9))' }}><Piece k="core" size={92} /></div>
-        <b className="text-lg text-white">{u.core}</b>
-      </div>
+      <svg className="absolute inset-0 pointer-events-none" width={FIELD_W} height={FIELD_H}>
+        {u.shots.map((sh, k) => { const lane = L.lanes[sh.lane], x = lane.along(sh.x); return <g key={k}><line x1={lane.along(SLOT_AT[sh.slot])} y1={lane.towerY - L.tile * 0.2} x2={x} y2={lane.roadY} stroke={sh.kind === 'frost' ? '#d5f3ff' : '#fff27a'} strokeWidth="5" strokeLinecap="round" strokeDasharray={sh.kind === 'mortar' ? '2 12' : '14 10'} />{sh.kind === 'mortar' && <circle cx={x} cy={lane.roadY} r={L.unit * 0.65} fill="rgba(255,140,40,.45)" stroke="#e8731f" strokeWidth="4" />}</g> })}
+      </svg>
+
+      {u.units.map((o) => { const lane = L.lanes[o.lane]; return (
+        <div key={o.id} className="absolute" style={{ left: lane.along(o.x) - L.unit / 2, top: lane.roadY - L.unit / 2 - 4, width: L.unit, height: L.unit, transition: 'left .2s linear' }}>
+          <div className="absolute" style={{ left: '12%', right: '12%', bottom: 0, height: 10, borderRadius: '50%', background: 'rgba(70,45,15,.4)' }} />
+          <div className="absolute inset-0" style={{ filter: o.slow ? 'drop-shadow(0 0 6px #7fd8ff) drop-shadow(0 0 4px #7fd8ff)' : o.guard ? 'drop-shadow(0 0 6px #2f8fd0) drop-shadow(0 0 4px #2f8fd0)' : 'none' }}><Piece k={o.kind} size={L.unit} /></div>
+          <span className="absolute -top-1 -right-2"><Avatar a={by[o.by]?.avatar} size={Math.max(18, L.unit * 0.36)} /></span>
+          <div className="absolute rounded-full overflow-hidden" style={{ left: 6, right: 6, bottom: -4, height: 7, background: '#5a1f1a', border: `1.5px solid ${INK}` }}><div className="h-full" style={{ width: `${o.hp * 100}%`, background: '#ff8a5c' }} /></div>
+        </div>
+      ) })}
+      {u.pops.map((p) => { const lane = L.lanes[p.lane]; return <div key={p.id} className="absolute cute text-xl pop" style={{ left: lane.along(p.x) + L.unit / 3, top: lane.roadY - L.unit, color: p.bad ? '#ff6b5e' : '#ffe36a', textShadow: '0 2px 0 #000, 0 0 3px #000' }}>{p.text}</div> })}
     </div>
 
-    <div className="absolute flex items-center justify-center text-lg font-black" style={{ ...card, left: 20, width: 1240, top: 660, height: 48 }}>{t(...news).replace('{a}', u.events.at(-1)?.a ? name(u.events.at(-1).a) : '')}</div>
+    <div className="absolute flex items-center justify-center text-lg font-black" style={{ ...card, left: 20, width: 1240, top: 676, height: 38 }}>{t(...news).replace('{a}', u.events.at(-1)?.a ? name(u.events.at(-1).a) : '')}</div>
     {u.phase === 'over' && <Result u={u} by={by} t={t} name={name} />}
   </>
 }
@@ -172,18 +184,18 @@ function DefendPhone({ s, send, t, left }) {
   return (
     <div className="flex-1 flex flex-col gap-2 p-3 overflow-auto">
       <Head s={s} left={left} t={t} />
-      <div className="flex flex-col gap-1.5 p-2 rounded-2xl shrink-0" style={{ background: '#2b5a4c', border: `3px solid ${INK}` }}>
+      <div className="flex flex-col gap-1.5 p-2 rounded-2xl shrink-0" style={{ border: `3px solid ${INK}`, ...LAWN, backgroundSize: '64px 64px' }}>
         {Array.from({ length: s.lanes }, (_, l) => { const label = laneName(l, s.lanes), low = s.lanes > 4; return (
-          <div key={l} className="flex items-center gap-2">
-            <b className="w-12 text-sm text-white">{t(...label)}</b>
+          <div key={l} className="flex flex-col gap-1"><div className="flex items-center gap-2">
+            <b className="w-12 text-sm text-white" style={{ textShadow: '0 1px 2px #000' }}>{t(...label)}</b>
             {[0, 1, 2].map((i) => {
               const tw = s.towers.find((k) => k.lane === l && k.slot === i), on = lane === l && slot === i
-              return <button key={i} onClick={() => setAt([l, i])} aria-pressed={on} aria-label={`${t(...label)} ${i + 1}`} className={`relative flex-1 rounded-xl flex items-center justify-center ${low ? 'h-9' : 'h-14'}`} style={{ background: tw ? CREAM : 'rgba(255,255,255,.12)', border: on ? '3px solid #ffd94d' : tw ? `2px solid ${INK}` : '2px dashed rgba(255,255,255,.5)', boxShadow: on ? '0 0 10px 3px rgba(255,217,77,.8)' : 'none', opacity: tw?.off || tw?.broken ? 0.5 : 1 }}>{tw ? <><Piece k={tw.kind} size={low ? 30 : 44} /><span className="absolute right-1 bottom-0 text-xs font-black" style={{ color: INK }}>{tw.lvl}★</span></> : <span className="text-2xl text-white/60">＋</span>}</button>
+              return <button key={i} onClick={() => setAt([l, i])} aria-pressed={on} aria-label={`${t(...label)} ${i + 1}`} className={`relative flex-1 rounded-xl flex items-center justify-center ${low ? 'h-9' : 'h-14'}`} style={{ background: tw ? CREAM : 'rgba(105,72,34,.35)', border: on ? '3px solid #ffd94d' : tw ? `2px solid ${INK}` : '2px dashed rgba(255,255,255,.75)', boxShadow: on ? '0 0 10px 3px rgba(255,217,77,.8)' : 'none', opacity: tw?.off || tw?.broken ? 0.5 : 1 }}>{tw ? <><Piece k={tw.kind} size={low ? 30 : 44} /><span className="absolute right-1 bottom-0 text-xs font-black" style={{ color: INK }}>{tw.lvl}★</span></> : <span className="text-2xl text-white/85">＋</span>}</button>
             })}
             <span className="w-6 text-center">{s.warn.includes(l) ? '❗' : ''}</span>
-          </div>
+          </div><div className="rounded-full" style={{ marginLeft: 52, marginRight: 28, height: low ? 8 : 14, borderTop: '2px solid #9a7642', borderBottom: '2px solid #9a7642', ...DIRT }} /></div>
         ) })}
-        <div className="flex justify-between text-xs text-white/70 px-12"><span>← {t('敌人从这边来', 'enemy side')}</span><span>{t('灯心', 'core')} →</span></div>
+        <div className="flex justify-between text-xs text-white px-12 font-bold" style={{ textShadow: '0 1px 2px #000' }}><span>← {t('敌人从这边来', 'enemy side')}</span><span>{t('灯心', 'core')} →</span></div>
       </div>
       {here
         ? <div className="p-2 flex flex-col gap-2 shrink-0" style={card}>
