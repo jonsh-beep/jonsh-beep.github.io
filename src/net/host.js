@@ -51,6 +51,9 @@ export class Host {
     this.speakDeadline = null
     this.ready = new Set()
     this.conns = {} // pid -> DataConnection
+    this.narrators = new Set() // phones that speak the narration themselves
+    this.tvSound = 'ok'; this.tvUpdate = false // reported by the TV page, shown on the host's phone
+    this.tvAct = null // set by the TV page: acts on what the host's phone asks of the TV
     this.cutDeadline = null
     this.fx = null // last egg: {n, from, to}
     this.eggN = 0
@@ -83,6 +86,12 @@ export class Host {
   save() {
     try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
   }
+  setTvStatus({ sound, update }) {
+    if (sound === this.tvSound && update === this.tvUpdate) return
+    this.tvSound = sound; this.tvUpdate = update
+    this.emit()
+  }
+  narrate(line) { for (const pid of this.narrators) { const c = this.conns[pid]; if (c?.open) c.send({ type: 'say', ...line }) } }
   resetRoom() {
     localStorage.removeItem(SAVE)
     location.reload()
@@ -179,6 +188,8 @@ export class Host {
       case 'act': err = P.act(t, pid, m.action, m.amount); this.afterChange(); break
       case 'cut': if (t.phase === 'cut') { err = P.cutDeck(t, m.index); this.afterChange() } break
       case 'ready': this.ready.add(pid); break
+      case 'narrate': if (m.on) this.narrators.add(pid); else this.narrators.delete(pid); break
+      case 'hostTv': if (this.isHost(pid) && (m.act === 'voiceOn' || m.act === 'reload' && this.stage === 'lobby')) this.tvAct?.(m.act); break
       case 'egg': {
         // throw an egg at whoever we are waiting on (2.5s cooldown per thrower)
         const to = t.toAct
@@ -372,6 +383,7 @@ export class Host {
       connected: !!this.conns[p.id] || this.bots.has(p.id), bot: this.bots.has(p.id), hasCards: p.hole.length > 0, hole: rev[p.id]?.hole || null,
     }))
     return {
+      tvSound: this.tvSound, tvUpdate: this.tvUpdate,
       room: this.room, status: this.status, stage: this.stage, hostId: this.hostId, hostLang: this.hostLang, portals: this.portals,
       ready: [...this.ready], players, seats: t.seats, sb: t.sb, bb: t.bb, phase: t.phase,
       dealer: t.dealer, sbId: t.sbId, bbId: t.bbId, board: t.board, pot: P.potTotal(t), currentBet: t.currentBet,

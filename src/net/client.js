@@ -19,8 +19,9 @@ export function clearProfile() { localStorage.removeItem(KEY) }
 
 // Phone side. Reconnects automatically when iOS suspends the page or the link drops.
 export class Client {
-  constructor(room, profile, onUpdate) {
-    this.room = room; this.profile = profile; this.onUpdate = onUpdate
+  constructor(room, profile, onUpdate, onSay) {
+    this.room = room; this.profile = profile; this.onUpdate = onUpdate; this.onSay = onSay
+    this.narrate = false
     this.data = { conn: 'connecting', pub: null, me: null, error: null }
     this.stopped = false
     this.retry = 0
@@ -60,10 +61,12 @@ export class Client {
         this.connecting = false
         this.retry = 0
         conn.send({ type: 'hello', ...this.profile })
+        if (this.narrate) conn.send({ type: 'narrate', on: true })
         this.set({ conn: 'online', error: null })
       })
       conn.on('data', (m) => {
         if (m.type === 'state') this.set({ pub: m.pub, me: m.me })
+        else if (m.type === 'say') this.onSay?.(m)
         else if (m.type === 'error') { this.set({ error: m.msg }); setTimeout(() => this.set({ error: null }), 2500) }
         else if (m.type === 'kicked') { this.stopped = true; this.set({ conn: 'kicked' }) }
       })
@@ -72,6 +75,7 @@ export class Client {
     })
   }
   send(m) { if (this.conn?.open) this.conn.send(m) }
+  setNarrate(on) { this.narrate = on; this.send({ type: 'narrate', on }) }
   updateProfile(p) { this.profile = p; this.send({ type: 'hello', ...p }) }
   logout() { this.send({ type: 'logout' }); this.stopped = true }
   destroy() {

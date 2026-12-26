@@ -12,9 +12,10 @@ import { moodFor } from '../mini/mood'
 import { LobbyTV, RulesTV } from './LobbyTV'
 import { useT, setLang as setUiLang } from '../i18n'
 import { sfx, bgm, unlock, soundOn, isMuted, setMuted } from '../sfx'
-import { setLang as setVoiceLang, unlockVoice, say, cancelAll, followLang } from '../utils/voiceModerator'
+import { setLang as setVoiceLang, unlockVoice, say, cancelAll, followLang, onLine, onVoice, voiceHealth, voiceMode, setVoiceMode } from '../utils/voiceModerator'
+import { newVersionOut } from '../utils/version'
 import Subtitle from '../components/ui/Subtitle'
-import { setBgm, stopBgm, unlockBgm, installDuck, bgmFor } from '../utils/bgmManager'
+import { setBgm, stopBgm, unlockBgm, installDuck, bgmFor, bgmState } from '../utils/bgmManager'
 import MapStage from '../mini/MapStage.jsx'
 import SoundPill from '../components/ui/SoundPill'
 import { GameIcon } from '../components/art/Art'
@@ -27,6 +28,26 @@ export default function TV() {
   useEffect(() => () => host.destroy(), [host])
   const [, tick] = useState(0)
   useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 500); return () => clearInterval(i) }, [])
+  // ---- tell the host's phone whether the TV can be heard and is up to date; pass narration to phones that asked ----
+  const [voiceH, setVoiceH] = useState(voiceHealth())
+  useEffect(() => onVoice(() => setVoiceH(voiceHealth())), [])
+  useEffect(() => onLine((l) => host.narrate(l)), [host])
+  const [settled, setSettled] = useState(false)
+  useEffect(() => { unlock(); unlockBgm(); const i = setTimeout(() => setSettled(true), 2000); return () => clearTimeout(i) }, []) // some browsers allow sound without a press
+  const [newer, setNewer] = useState(false)
+  useEffect(() => {
+    const check = () => newVersionOut().then((n) => n && setNewer(true))
+    check()
+    const i = setInterval(check, 5 * 60000)
+    document.addEventListener('visibilitychange', check)
+    return () => { clearInterval(i); document.removeEventListener('visibilitychange', check) }
+  }, [])
+  const tvSound = voiceH === 'none' ? 'none' : voiceMode() === 'off' ? 'off' : settled && (voiceH === 'blocked' || !bgmState().unlocked || !soundOn()) ? 'blocked' : 'ok'
+  useEffect(() => { host.setTvStatus({ sound: tvSound, update: newer }) }, [host, tvSound, newer])
+  useEffect(() => {
+    host.tvAct = (act) => { if (act === 'voiceOn') { setVoiceMode('auto'); host.emit() } else if (act === 'reload') location.reload() }
+    return () => { host.tvAct = null }
+  }, [host])
   // ---- global voice announcer (generic moments; Werewolf narrates itself) ----
   useEffect(() => { setVoiceLang(lang) }, [lang])
   useEffect(() => { if (v.hostLang) { followLang(v.hostLang); setUiLang(v.hostLang) } }, [v.hostLang])
@@ -49,7 +70,7 @@ export default function TV() {
       const q = [...(v.mg.quests || [])].reverse().find((x) => x.result)
       if (q) say(q.result === 'success' ? '任务成功！' : `任务失败！有${q.fails}张破坏牌。`, q.result === 'success' ? 'The quest succeeds!' : `The quest fails! ${q.fails} sabotage.`, { priority: 3 })
     }
-    if (v.game === 'avalon' && mgPhase === 'vote') say('请全员对队伍投票。', 'Everyone, vote on the team.', { priority: 1 })
+    if (v.game === 'avalon' && mgPhase === 'vote') say('请全员对队伍投票。', 'Everyone, vote on the team.', { priority: 2 })
   }, [mgPhase]) // eslint-disable-line
   const bn = v.mg?.banner?.n
   useEffect(() => { if (v.game === 'monopoly' && v.mg?.banner?.text) say(v.mg.banner.text, v.mg.banner.text, { priority: 1, lang: 'zh' }) }, [bn]) // eslint-disable-line
@@ -125,14 +146,15 @@ export default function TV() {
 
   const header = (
     <div className="absolute top-3 left-4 right-4 flex justify-between items-center z-10">
-      <div className="font-black text-xl"><GameIcon id={v.game} icon={(allGames().find((x) => x.id === v.game) || allGames()[0]).icon} size={1.8} /> <span className="cute text-amber-300 text-3xl">小银</span> <span className="cute">{(() => { const g = allGames().find((x) => x.id === v.game) || allGames()[0]; return t(g.zh, g.en) })()}</span> <span className="opacity-60 text-base ml-2">{v.room}{v.game === 'poker' && <> · {t('盲注', 'Blinds')} {v.sb}/{v.bb}</>}</span></div>
-      <div className="flex gap-2 items-center">
+      <div className="font-black text-xl shrink-0 whitespace-nowrap"><GameIcon id={v.game} icon={(allGames().find((x) => x.id === v.game) || allGames()[0]).icon} size={1.8} /> <span className="cute text-amber-300 text-3xl">小银</span> <span className="cute">{(() => { const g = allGames().find((x) => x.id === v.game) || allGames()[0]; return t(g.zh, g.en) })()}</span> <span className="opacity-60 text-base ml-2">{v.room}{v.game === 'poker' && <> · {t('盲注', 'Blinds')} {v.sb}/{v.bb}</>}</span></div>
+      <Subtitle />
+      <div className="flex gap-2 items-center shrink-0">
         {v.status !== 'ready' && <span className="text-amber-300 text-sm">{t('连接中…', 'Connecting…')} {v.status.startsWith('error') && v.status}</span>}
         <button onClick={() => host.resetRoom()} className="px-3 py-1 rounded-full bg-white/10 text-sm">{t('重置', 'Reset')}</button>
         <SoundPill t={t} hosted={!!v.hostId} />
-        <Subtitle />
         {!v.hostId && <LangToggle />}
       </div>
+      {tvSound === 'blocked' && v.stage !== 'game' && <div className="absolute left-1/2 -translate-x-1/2 pointer-events-none whitespace-nowrap rounded-3xl px-8 py-3 cute text-3xl pop" style={{ top: 56, background: '#f4a261', color: '#24292e', border: '4px solid #24292e', textShadow: 'none' }}>🔊 {t('按一下遥控器「确认」键，开启声音', 'Press OK once on the remote for sound')}</div>}
     </div>
   )
 
