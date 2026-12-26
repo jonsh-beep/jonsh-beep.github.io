@@ -58,7 +58,7 @@ function Details() {
       {GROUPS.map(([type, zhg, eng]) => (
         <div key={type} className="rounded-2xl p-2 flex flex-col gap-1" style={{ ...card, background: TINT[type] }}>
           <div className="font-black">{t(zhg, eng)}</div>
-          {Object.keys(SHOPS).filter((k) => SHOPS[k].type === type).map((k) => (
+          {inOrder(Object.keys(SHOPS)).filter((k) => SHOPS[k].type === type).map((k) => (
             <div key={k} className="flex gap-2 items-center rounded-xl px-1" style={{ background: 'rgba(255,255,255,.7)' }}>
               <Art k={k} size={26} />
               <div className="flex-1 leading-tight py-0.5">
@@ -124,6 +124,8 @@ export function effect(k, t) {
   if (s.type === 'take') return t(`别人掷出：付你 ${s.pay}`, `Roller pays you ${s.pay}`)
   return t(`自己掷出：每人付你 ${s.pay}`, `Your roll: ${s.pay} from each`)
 }
+// shops are always shown in the order of the numbers that pay them
+const inOrder = (keys) => [...keys].sort((a, b) => SHOPS[a].on[0] - SHOPS[b].on[0] || SHOPS[a].on.at(-1) - SHOPS[b].on.at(-1))
 const nums = (k) => (SHOPS[k].on.length > 1 ? `${SHOPS[k].on[0]}–${SHOPS[k].on.at(-1)}` : `${SHOPS[k].on[0]}`)
 
 function ShopCard({ k, t, onClick, sel, dim, count, left, cost }) {
@@ -212,7 +214,7 @@ export function Phone({ pub, me, send, t }) {
   const buying = mine && u.phase === 'buy'
   const info = (k) => SHOPS[k] || markInfo(u, k)
   const ok = (k) => m.buyable.includes(k)
-  const night = isNight(u), marks = markKeys(u), shops = shopKeys(u)
+  const night = isNight(u), marks = markKeys(u), shops = inOrder(shopKeys(u))
   const sheet = help && createPortal(
     <div className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }} onClick={() => setHelp(false)}>
       <div className="neon-card w-full max-w-md max-h-full flex flex-col text-[#fdf6e3]" style={{ background: '#1d3f3b' }} onClick={(e) => e.stopPropagation()}>
@@ -315,7 +317,7 @@ export function TV({ v, t, name }) {
   const gap = 8, bw = (ROW_W - gap * (n - 1)) / n
   const home = (p) => (p ? [16 + u.order.indexOf(p) * (bw + gap) + bw / 2, 590] : BANK)
   const sum = u.dice ? total(u) : 0
-  const night = isNight(u), marks = markKeys(u), shops = shopKeys(u)
+  const night = isNight(u), marks = markKeys(u), shops = inOrder(shopKeys(u))
   // long nights: a shop lights up when its number is read out in turn
   const beat = (k) => (night ? Math.max(0, (u.fired || []).findIndex((v) => SHOPS[k].on.includes(v))) * 0.6 : 0)
   const paid = (k) => u.flows.some((f) => f.k === k)

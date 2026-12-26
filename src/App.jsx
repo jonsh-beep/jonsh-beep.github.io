@@ -39,7 +39,7 @@ function Home({ t }) {
   return (
     <div className="h-full overflow-auto flex flex-col items-center gap-4 p-6 text-center" style={{ justifyContent: 'safe center' }}>
       <div className="absolute top-3 right-3"><LangToggle /></div>
-      <div className="text-6xl floaty">🎉</div><h1 className="text-6xl">小银</h1>
+      <img src={`${import.meta.env.BASE_URL}assets/logo.webp`} alt="" width="160" height="160" draggable={false} className="floaty shrink-0" style={{ width: 'min(160px, 24vh)', height: 'auto' }} /><h1 className="text-6xl">小银</h1>
       <p className="opacity-70">{t('这个屏幕要做什么？', 'What is this screen?')}</p>
       <div className="flex flex-wrap gap-4 justify-center items-stretch">
         <div className={card}>
