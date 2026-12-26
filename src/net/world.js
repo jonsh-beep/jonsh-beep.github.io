@@ -4,6 +4,8 @@
 import { walkable, ZONES, zoneById, zoneAt, spawnPoint, landing, nearestNode, route, NODES } from './valley'
 
 export const SPEED = 320, SPRINT = 470
+// the big button: hold to pick up whoever is beside you, let go to throw them
+export const GRAB = { reach: 85, carryMs: 4000, throw: 260, flyMs: 600, dizzyMs: 900, safeMs: 3000, lift: 58, arc: 150 }
 const EMOTES = ['wave', 'heart', 'laugh']
 const TURNS = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35] // try the wanted heading, then slide along the edge of the road
 
@@ -13,9 +15,10 @@ export class MirrorWorld {
   on(fn) { this.ls.add(fn); return () => this.ls.delete(fn) }
   fire(kind, d) { this.ls.forEach((f) => f(kind, d)) }
   set(list) {
-    for (const [id, x, y, face, flags] of list) {
+    for (const [id, x, y, face, flags, lift] of list) {
       const q = this.p[id] || (this.p[id] = { dx: x, dy: y })
       Object.assign(q, { x, y, face, moving: !!(flags & 1), sprint: !!(flags & 2) })
+      q.lift = lift || 0; q.carry = !!(flags & 4)
     }
   }
   step(dt) { const k = Math.min(1, dt * 14); for (const q of Object.values(this.p)) { q.dx += (q.x - q.dx) * k; q.dy += (q.y - q.dy) * k } }
@@ -29,7 +32,7 @@ export class World {
   ensure(pid) {
     if (this.p[pid]) return this.p[pid]
     const { x, y } = spawnPoint(Object.keys(this.p).length)
-    return (this.p[pid] = { x, y, dx: x, dy: y, vx: 0, vy: 0, face: 1, last: 0, sprint: false, puffAt: 0, moving: false })
+    return (this.p[pid] = { x, y, dx: x, dy: y, vx: 0, vy: 0, face: 1, last: 0, sprint: false, puffAt: 0, moving: false, lift: 0, carry: null, by: null, fly: null, reach: 0, got: false, busyUntil: 0, safeUntil: 0 })
   }
   input(pid, m, now = performance.now()) {
     const q = this.ensure(pid)
@@ -38,6 +41,7 @@ export class World {
       q.sprint = !!m.sprint
       if (m.facing === 1 || m.facing === -1) q.face = m.facing
     } else if (m.type === 'teleport') this.teleport(pid, m.zone)
+    else if (m.type === 'grab') this.grab(pid, !!m.on, now)
     else if (m.type === 'emote') this.fire('emote', { pid, k: EMOTES.includes(m.k) ? m.k : 'wave' })
   }
   teleport(pid, zoneId) {
@@ -45,8 +49,52 @@ export class World {
     if (!z) return
     const q = this.ensure(pid), to = landing(z, Object.keys(this.p).indexOf(pid))
     this.fire('sparkle', { x: q.x, y: q.y })
+    this.letGo(q)
     Object.assign(q, { x: to.x, y: to.y, dx: to.x, dy: to.y, vx: 0, vy: 0 })
     this.fire('sparkle', { x: to.x, y: to.y })
+  }
+  // holding the button keeps the hands out, so walking into someone picks them up
+  grab(pid, on, now) {
+    const q = this.ensure(pid)
+    if (on) { if (!q.by && !q.fly) { q.reach = now + GRAB.carryMs + 2000; q.got = false; this.tryGrab(pid, now) } }
+    else {
+      if (q.carry) this.throwIt(pid, now)
+      else if (q.reach && !q.got) this.fire('emote', { pid, k: 'miss' })
+      q.reach = 0
+    }
+  }
+  tryGrab(pid, now) {
+    const q = this.p[pid]
+    if (q.carry || q.by || q.fly || now < q.busyUntil) return
+    let best = null, near = GRAB.reach
+    for (const [id, o] of Object.entries(this.p)) {
+      if (id === pid || o.by || o.fly || o.carry || now < o.safeUntil) continue
+      const d = Math.hypot(o.x - q.x, o.y - q.y)
+      if (d <= near) { best = id; near = d }
+    }
+    if (!best) return
+    q.carry = best; q.got = true; q.heldAt = now
+    Object.assign(this.p[best], { by: pid, reach: 0, moving: false })
+    this.fire('emote', { pid: best, k: 'grab' })
+  }
+  // fly the way the thrower is heading (or facing), and come down on the furthest open ground
+  throwIt(pid, now) {
+    const q = this.p[pid], id = q.carry, o = this.p[id]
+    q.carry = null; q.reach = 0
+    if (!o) return
+    const len = Math.hypot(q.vx, q.vy), ux = len > 0.2 ? q.vx / len : q.face, uy = len > 0.2 ? q.vy / len : 0
+    let to = { x: q.x, y: q.y }
+    for (let d = GRAB.throw; d > 0; d -= 20) if (walkable(q.x + ux * d, q.y + uy * d)) { to = { x: q.x + ux * d, y: q.y + uy * d }; break }
+    o.by = null
+    o.fly = { x: q.x, y: q.y, to, at: now }
+    this.fire('sparkle', { x: q.x, y: q.y })
+  }
+  // both hands free, nothing left hanging: used when someone jumps to another district
+  letGo(q) {
+    const o = q.carry && this.p[q.carry], holder = q.by && this.p[q.by]
+    if (o) Object.assign(o, { by: null, lift: 0 })
+    if (holder) holder.carry = null
+    Object.assign(q, { carry: null, by: null, fly: null, lift: 0, reach: 0 })
   }
   // computer players stroll between districts along the roads, and go where the host goes
   aiTick(now) {
@@ -84,7 +132,10 @@ export class World {
     if (this.ai.bots.size) this.aiTick(now)
     for (const q of Object.values(this.p)) {
       if (now - q.last > 450) { q.vx = 0; q.vy = 0 }
-      const len = Math.hypot(q.vx, q.vy), sp = (q.sprint ? SPRINT : SPEED) * Math.min(1, len)
+      if (q.by) continue // carried: the carrier's turn below places them
+      if (q.fly) continue
+      if (now < q.busyUntil) { q.vx = 0; q.vy = 0 }
+      const len = Math.hypot(q.vx, q.vy), sp = (q.sprint ? SPRINT : SPEED) * Math.min(1, len) * (q.carry ? 0.75 : 1)
       q.moving = len > 0.12
       if (q.moving) {
         const heading = Math.atan2(q.vy, q.vx)
@@ -97,6 +148,30 @@ export class World {
       }
       const k = Math.min(1, dt * 14)
       q.dx += (q.x - q.dx) * k; q.dy += (q.y - q.dy) * k
+    }
+    this.hands(now)
+  }
+  hands(now) {
+    for (const [id, q] of Object.entries(this.p)) {
+      if (q.by && !this.p[q.by]) Object.assign(q, { by: null, lift: 0 }) // the carrier left the room
+      if (q.carry && !this.p[q.carry]) q.carry = null
+      if (q.reach) { if (now > q.reach) q.reach = 0; else this.tryGrab(id, now) }
+      if (q.carry) {
+        const o = this.p[q.carry]
+        Object.assign(o, { x: q.x, y: q.y, dx: q.dx, dy: q.dy + 1, lift: GRAB.lift })
+        if (now - q.heldAt > GRAB.carryMs) this.throwIt(id, now) // nobody is held for ever
+      }
+      if (q.fly) {
+        const f = q.fly, k = Math.min(1, (now - f.at) / GRAB.flyMs)
+        q.x = q.dx = f.x + (f.to.x - f.x) * k; q.y = q.dy = f.y + (f.to.y - f.y) * k
+        q.lift = GRAB.lift * (1 - k) + GRAB.arc * 4 * k * (1 - k)
+        if (k === 1) {
+          Object.assign(q, { fly: null, lift: 0, busyUntil: now + GRAB.dizzyMs, safeUntil: now + GRAB.safeMs })
+          if (this.aiS[id]) Object.assign(this.aiS[id], { path: [], goal: null, rest: now + 1500 })
+          this.fire('dust', { x: q.x, y: q.y })
+          this.fire('emote', { pid: id, k: 'dizzy' })
+        }
+      }
     }
   }
   portals(ids) { // which present players stand inside each district

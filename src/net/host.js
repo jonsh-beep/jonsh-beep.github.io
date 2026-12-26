@@ -94,7 +94,7 @@ export class Host {
     this.mapTimer = setInterval(() => {
       if (!this.watchers.size && !this.mapPhones.size) { clearInterval(this.mapTimer); this.mapTimer = null; return }
       if (this.stage !== 'lobby') return
-      this.sendMap({ type: 'world', p: Object.entries(this.world.p).map(([id, q]) => [id, Math.round(q.dx), Math.round(q.dy), q.face, (q.moving ? 1 : 0) | (q.sprint ? 2 : 0)]) })
+      this.sendMap({ type: 'world', p: Object.entries(this.world.p).map(([id, q]) => [id, Math.round(q.dx), Math.round(q.dy), q.face, (q.moving ? 1 : 0) | (q.sprint ? 2 : 0) | (q.carry ? 4 : 0), Math.round(q.lift || 0)]) })
     }, 100)
   }
   subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn) }
@@ -151,7 +151,7 @@ export class Host {
       }
       if (!pid && m.type === 'watch') { this.watchers.add(c); c.send({ type: 'state', pub: this.publicView() }); this.mapLoop(); return }
       if (pid && m.type === 'map') { if (m.on) { this.mapPhones.add(pid); this.mapLoop() } else this.mapPhones.delete(pid); return }
-      if (pid && (m.type === 'move' || m.type === 'teleport' || m.type === 'emote')) { this.world.input(pid, m); return } // overworld input: high-rate, never re-broadcast state
+      if (pid && (m.type === 'move' || m.type === 'teleport' || m.type === 'emote' || m.type === 'grab')) { this.world.input(pid, m); return } // overworld input: high-rate, never re-broadcast state
       if (pid && m.type === 'mg' && m.rt) { const G = MINI[this.game]; if (G?.rt && this.mg) G.rt(this.mg, pid, m); return } // realtime game input: never re-broadcast
       if (pid) this.handle(pid, m)
     })

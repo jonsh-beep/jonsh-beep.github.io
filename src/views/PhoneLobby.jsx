@@ -17,7 +17,7 @@ const Corner = ({ at }) => (
   </svg>
 )
 
-export default function PhoneLobby({ pub, me, send, children }) {
+export default function PhoneLobby({ pub, me, send, call, children }) {
   const { t } = useT()
   const [drawer, setDrawer] = useState(false)
   const [open, setOpen] = useState(null) // the game whose rules are on screen
@@ -105,7 +105,7 @@ export default function PhoneLobby({ pub, me, send, children }) {
           {ZONES.map((z) => <button key={z.id} className={here?.id === z.id ? 'on' : ''} onClick={() => teleport(z.id)}>{t(z.short, z.shortEn)}</button>)}
         </nav>
 
-        <LobbyPad send={send} />
+        <LobbyPad send={send} call={call} />
       </div>
 
       {drawer && (

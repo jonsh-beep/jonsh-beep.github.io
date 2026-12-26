@@ -13,7 +13,7 @@ import { GameIcon } from '../components/art/Art'
 const Crown = () => <svg viewBox="0 0 40 30" width="34" height="26"><defs><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff3a3" /><stop offset="1" stopColor="#f5a30b" /></linearGradient></defs><path d="M3 26 L6 8 L15 17 L20 3 L25 17 L34 8 L37 26Z" fill="url(#cr)" stroke="#2b1450" strokeWidth="2.4" strokeLinejoin="round" /><circle cx="20" cy="3.5" r="2.4" fill="#ff4fa3" stroke="#2b1450" strokeWidth="1.5" /></svg>
 
 const ASSET = (f) => `${import.meta.env?.BASE_URL || './'}assets/${f}`
-const BUB = { wave: '👋 你好呀~', heart: '❤️', laugh: '😂 哈哈哈' }
+const BUB = { wave: '👋 你好呀~', heart: '❤️', laugh: '😂 哈哈哈', grab: '😱 放我下来！', dizzy: '💫 晕了…', miss: '🤲 抓空了' }
 // zone-tinted ambient particles, in world coordinates
 const rnd = (i, k) => ((i * k) % 97) / 97
 const drift = (n, kind, cx, cy, w, h) => Array.from({ length: n }, (_, i) => ({ kind, x: cx * W + (rnd(i, 37) - 0.5) * w, y: cy * H + (rnd(i, 53) - 0.5) * h, d: 5 + rnd(i, 29) * 6, dl: -rnd(i, 71) * 10 }))
@@ -45,8 +45,9 @@ export function LobbyTV({ v, t, url, header, host }) {
         const mv = q.moving, ph = now / 1000 * (q.sprint ? 17 : 11) + id.length
         const bob = mv ? Math.abs(Math.sin(ph)) : Math.sin(now / 700 + id.length) * 0.4
         const sy = mv ? 1 + Math.sin(ph * 2) * 0.07 : 1 + Math.sin(now / 700 + id.length) * 0.015, sx = 2 - sy
-        n.root.style.transform = `translate(${q.dx}px, ${q.dy}px)`; n.root.style.zIndex = 100 + Math.round(q.dy)
-        n.sprite.style.transform = `translateY(${-bob * 7}px) scale(${q.face * sx}, ${sy}) rotate(${mv ? Math.sin(ph) * 3 : 0}deg)`
+        n.root.style.transform = `translate(${q.dx}px, ${q.dy}px)`; n.root.style.zIndex = 100 + Math.round(q.dy) + (q.lift ? 2 : 0)
+        n.root.style.setProperty('--lift', `${q.lift || 0}px`); n.root.classList.toggle('carrying', !!q.carry)
+        n.sprite.style.transform = `translateY(${-bob * 7 - (q.lift || 0)}px) scale(${q.face * sx}, ${sy}) rotate(${q.lift > 70 ? (now / 2) % 360 : mv ? Math.sin(ph) * 3 : 0}deg)`
         n.shadow.style.transform = `scale(${1 - bob * 0.18})`
       })
       if (tick > 0.15) { // district membership (also published so the host's phone can launch its games)
