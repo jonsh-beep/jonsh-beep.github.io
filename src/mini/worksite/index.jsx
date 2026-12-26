@@ -27,6 +27,27 @@ const Builder = ({ c, size }) => <span className="relative inline-block" style={
 </span>
 const RING = ['#2f80ed', '#eb5757']
 
+// ---- animation strips: four frames across; a builder's strip has a row each for down, up, right and poses ----
+const CELL = 160 / 176
+const ROW = { down: 0, up: 1, right: 2, left: 2 }
+const POSE = { jump: 0, caught: 1, cheer: 2, idle: 3 }
+export function Strip({ k, h, rows = 1, row = 0, frame, ms, flip, paused }) {
+  const loop = frame === undefined
+  return <span aria-hidden style={{
+    display: 'inline-block', flexShrink: 0, width: h * CELL, height: h, transform: flip ? 'scaleX(-1)' : 'none',
+    backgroundImage: `url(${import.meta.env?.BASE_URL || './'}assets/worksite/${k}-walk.webp)`, backgroundSize: `400% ${rows * 100}%`,
+    backgroundPosition: `${loop ? 0 : (frame * 100) / 3}% ${rows > 1 ? (row * 100) / (rows - 1) : 0}%`,
+    animation: loop ? `wsFrames ${ms}ms steps(4) infinite ${paused ? 'paused' : 'running'}` : 'none',
+  }} />
+}
+
+// which strip cell a builder shows: walking the way they face, standing, or one of the poses
+function BuilderStrip({ p, h, pose }) {
+  const flip = !pose && p.face === 'left'
+  const still = pose ? { row: 3, frame: POSE[pose] } : p.go ? { row: ROW[p.face] ?? 0 } : !p.face || p.face === 'down' ? { row: 3, frame: POSE.idle } : { row: ROW[p.face], frame: 1 }
+  return <Strip k={p.char} h={h} rows={4} {...still} ms={380} flip={flip} />
+}
+
 export function Settings({ settings, set }) {
   const s = { ...E.defaults, ...settings }
   const Btn = ({ on, onClick, children }) => <button onClick={onClick} className={`rounded-xl py-2 px-3 font-black text-sm ${on ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{children}</button>
@@ -199,7 +220,10 @@ function Overlay({ u, by, t }) {
 export function TV({ v, t }) {
   const u = v.mg, by = byIdOf(v.players)
   const name = (pid) => by[pid]?.name || '?'
+  const still = u.phase !== 'play' // nobody walks on the spot while the game waits
+  const [hurt, setHurt] = useState({}) // who is shown dizzy for a moment
   useEvents(u.events, (e) => {
+    if (e.k === 'caught') { setHurt((h) => ({ ...h, [e.pid]: e.seq })); setTimeout(() => setHurt((h) => (h[e.pid] === e.seq ? { ...h, [e.pid]: 0 } : h)), 1300) }
     if (e.k === 'chicken') sfx.good()
     else if (e.k === 'stun') sfx.laser()
     else if (e.k === 'caught') { sfx.boom(); say(`${name(e.pid)}被抓住了`, `${name(e.pid)} is caught`) }
@@ -215,7 +239,7 @@ export function TV({ v, t }) {
   const time = `${Math.floor(u.left / 60)}:${String(u.left % 60).padStart(2, '0')}`
   return (
     <>
-      <style>{'@keyframes wsBlink{50%{opacity:.3}}@keyframes wsBob{50%{transform:translateY(-3px)}}'}</style>
+      <style>{'@keyframes wsFrames{from{background-position-x:0%}to{background-position-x:133.3333%}}@keyframes wsBlink{50%{opacity:.3}}@keyframes wsBob{50%{transform:translateY(-3px)}}'}</style>
       <PlayerCard u={u} pid={u.ids[0]} i={0} by={by} t={t} style={{ left: 16, top: 62 }} />
       {u.ids[1] ? <PlayerCard u={u} pid={u.ids[1]} i={1} by={by} t={t} style={{ right: 16, top: 62 }} />
         : <div className="tvpanel absolute flex items-center justify-center gap-3 font-black text-base" style={{ right: 16, top: 62, width: 392, height: 66, borderRadius: 18, textShadow: 'none' }}>{Object.entries(ENEMIES).map(([k, e]) => <span key={k} className="flex items-center gap-1"><Art k={k} size={28} />{t(e.zh, e.en.split(' ').at(-1))}</span>)}</div>}
@@ -230,12 +254,12 @@ export function TV({ v, t }) {
         <Walls rows={u.walls.join('\n')} />
         {u.signs.map((s) => <Stand key={'s' + s.id} x={s.x} y={s.y} z={3}><Art k="sign" size={U} /></Stand>)}
         {u.items.map((it) => <Stand key={'i' + it.id} x={it.x} y={it.y} z={3} up={6}><span style={{ animation: 'wsBob 1s infinite', display: 'inline-flex', borderRadius: 99, background: 'rgba(255,253,230,.85)', padding: 3 }}><Art k={it.k} size={U * 0.66} /></span></Stand>)}
-        {u.chickens.map((c) => <Stand key={'c' + c.id} x={c.x} y={c.y} z={4}><span style={{ animation: 'wsBob .8s infinite', display: 'inline-flex' }}><Art k="chicken" size={U * 0.95} /></span></Stand>)}
-        {u.thieves.map((th) => <Stand key={'t' + th.id} x={th.x} y={th.y} z={5}><Art k="thief" size={U * 1.05} style={{ transform: th.face === 'right' ? 'scaleX(-1)' : 'none' }} /></Stand>)}
+        {u.chickens.map((c) => <Stand key={'c' + c.id} x={c.x} y={c.y} z={4}><Strip k="chicken" h={U * 1.12} ms={520} flip={c.face === 'right'} paused={still} /></Stand>)}
+        {u.thieves.map((th) => <Stand key={'t' + th.id} x={th.x} y={th.y} z={5}><Strip k="thief" h={U * 1.28} ms={440} flip={th.face === 'right'} paused={still} /></Stand>)}
         {u.enemies.map((e) => (
           <Stand key={'e' + e.id} x={e.x} y={e.y} z={6} up={e.k === 'blue' ? 7 : e.k === 'red' ? 5 : 0} shadow={e.k === 'red' ? 'rgba(235,70,70,.6)' : e.k === 'blue' ? 'rgba(40,120,240,.62)' : 'rgba(70,40,15,.5)'}>
             <span className="relative inline-flex" style={{ filter: e.stun ? 'grayscale(1)' : 'none', opacity: e.stun ? 0.6 : 1 }}>
-              <Art k={e.k} size={U * 1.14} />
+              <Strip k={e.k} h={U * 1.36} ms={e.k === 'blue' ? 500 : 640} paused={still || e.stun} />
               {e.stun && <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-xl">💫</span>}
             </span>
           </Stand>
@@ -247,7 +271,7 @@ export function TV({ v, t }) {
           return (
             <Stand key={pid + '-' + p.lives + '-' + u.level} x={p.x} y={p.y} z={p.jump ? 18 : 7} ring={RING[i]} shadow="rgba(255,255,255,.55)" ground={high} up={high + (p.jump ? 26 : 0)}>
               <span className="relative inline-flex" style={{ animation: p.safe ? 'wsBlink .4s infinite' : 'none', filter: p.jump ? 'drop-shadow(0 14px 4px rgba(0,0,0,.45))' : 'none', opacity: p.away ? 0.4 : 1 }}>
-                <Builder c={p.char} size={U * 1.22} />
+                <BuilderStrip p={p} h={U * 1.48} pose={hurt[pid] ? 'caught' : u.phase === 'clear' || (u.phase === 'over' && u.win) ? 'cheer' : u.phase === 'over' ? 'caught' : p.jump ? 'jump' : still || p.away ? 'idle' : null} />
                 <span className="absolute" style={{ right: -12, top: -12 }}><Avatar a={by[pid]?.avatar} size={28} /></span>
               </span>
             </Stand>

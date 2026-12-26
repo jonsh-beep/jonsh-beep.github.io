@@ -508,9 +508,9 @@ export function pub(st) {
     walls: st.walls, got: st.got, ids: st.ids, events: st.events,
     players: Object.fromEntries(st.ids.map((pid) => {
       const p = st.p[pid], [x, y] = spot(p)
-      return [pid, { x, y, face: p.face, char: p.char, ready: p.ready, away: p.away, out: p.out, lives: p.lives, score: p.score, gauge: Math.round(p.gauge), jump: p.jump > 0, safe: p.inv > 0, item: p.item }]
+      return [pid, { x, y, face: p.face, go: !!p.d, char: p.char, ready: p.ready, away: p.away, out: p.out, lives: p.lives, score: p.score, gauge: Math.round(p.gauge), jump: p.jump > 0, safe: p.inv > 0, item: p.item }]
     })),
-    chickens: st.chickens.map((c) => { const [x, y] = spot(c); return { id: c.id, x, y } }),
+    chickens: st.chickens.map((c) => { const [x, y] = spot(c); return { id: c.id, x, y, face: c.face } }),
     enemies: st.enemies.map((e) => { const [x, y] = spot(e); return { id: e.id, k: e.k, x, y, stun: e.stun > 0, face: e.face } }),
     thieves: st.thieves.filter((t) => !t.gone).map((t) => { const [x, y] = spot(t); return { id: t.id, x, y, face: t.face } }),
     items: st.items, signs: st.signs.map((s) => ({ id: s.id, x: s.x, y: s.y })),
