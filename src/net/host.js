@@ -53,6 +53,7 @@ export class Host {
     this.ready = new Set()
     this.conns = {} // pid -> DataConnection
     this.watchers = new Set() // second screens: they see what the TV sees and can send nothing
+    this.voice = {} // pid -> { id, muted }: who is in the voice call and how to reach them
     this.narrators = new Set() // phones that speak the narration themselves
     this.tvSound = 'ok'; this.tvUpdate = false // reported by the TV page, shown on the host's phone
     this.tvAct = null // set by the TV page: acts on what the host's phone asks of the TV
@@ -119,7 +120,7 @@ export class Host {
       if (pid && m.type === 'mg' && m.rt) { const G = MINI[this.game]; if (G?.rt && this.mg) G.rt(this.mg, pid, m); return } // realtime game input: never re-broadcast
       if (pid) this.handle(pid, m)
     })
-    c.on('close', () => { this.watchers.delete(c); if (pid && this.conns[pid] === c) { delete this.conns[pid]; this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
+    c.on('close', () => { this.watchers.delete(c); if (pid && this.conns[pid] === c) { delete this.conns[pid]; delete this.voice[pid]; this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
     c.on('error', () => {})
   }
   // ---- computer players: fill empty seats; each game may export bot(st, pid) -> message | null ----
@@ -192,6 +193,7 @@ export class Host {
       case 'act': err = P.act(t, pid, m.action, m.amount); this.afterChange(); break
       case 'cut': if (t.phase === 'cut') { err = P.cutDeck(t, m.index); this.afterChange() } break
       case 'ready': this.ready.add(pid); break
+      case 'voice': if (m.on && typeof m.id === 'string') this.voice[pid] = { id: m.id.slice(0, 64), muted: !!m.muted }; else delete this.voice[pid]; break
       case 'narrate': if (m.on) this.narrators.add(pid); else this.narrators.delete(pid); break
       case 'hostTv': if (this.isHost(pid) && (m.act === 'voiceOn' || m.act === 'reload' && this.stage === 'lobby')) this.tvAct?.(m.act); break
       case 'egg': {
@@ -387,7 +389,7 @@ export class Host {
       connected: !!this.conns[p.id] || this.bots.has(p.id), bot: this.bots.has(p.id), hasCards: p.hole.length > 0, hole: rev[p.id]?.hole || null,
     }))
     return {
-      tvSound: this.tvSound, tvUpdate: this.tvUpdate,
+      tvSound: this.tvSound, tvUpdate: this.tvUpdate, voice: { ...this.voice },
       room: this.room, status: this.status, stage: this.stage, hostId: this.hostId, hostLang: this.hostLang, portals: this.portals,
       ready: [...this.ready], players, seats: t.seats, sb: t.sb, bb: t.bb, phase: t.phase,
       dealer: t.dealer, sbId: t.sbId, bbId: t.bbId, board: t.board, pot: P.potTotal(t), currentBet: t.currentBet,

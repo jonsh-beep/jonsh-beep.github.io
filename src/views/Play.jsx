@@ -11,6 +11,9 @@ import { speak, unlockVoice, cancelAll } from '../utils/voiceModerator'
 import TvNotice from './TvNotice'
 import { PhoneBigScreen } from './WatchTV'
 import PhoneDock, { usePhoneMusic, chip, chipStyle } from '../components/ui/PhoneDock'
+import VoiceButton from '../components/ui/VoiceButton'
+import { VoiceCall } from '../net/voice'
+import { setCallDuck } from '../utils/bgmManager'
 import { MINI } from '../mini/registry'
 import { useT } from '../i18n'
 import { Avatar, AVATAR_KEYS, CHARS } from '../components/art/Avatars'
@@ -25,6 +28,8 @@ export default function Play({ room }) {
   const [profile, setProfile] = useState(loadProfile())
   const [d, setD] = useState({ conn: 'connecting', pub: null, me: null, error: null })
   const client = useRef(null)
+  const voiceRef = useRef(null)
+  const [voiceState, setVoiceState] = useState({ on: false, muted: false, listenOnly: false })
   const [big, setBig] = useState(false) // watching the big screen on this phone
   const bigRef = useRef(false); bigRef.current = big
   const [editing, setEditing] = useState(false)
@@ -38,7 +43,11 @@ export default function Play({ room }) {
     if (!profile || !room) return
     const c = new Client(room, profile, setD, (l) => { if (!bigRef.current) speak(l.text, { lang: l.lang, priority: l.priority }) }) // the big screen speaks for itself
     client.current = c
-    return () => c.destroy()
+    const call = new VoiceCall(c, (s) => { setVoiceState(s); setCallDuck(s.on) })
+    voiceRef.current = call
+    c.onCall = (x) => call.answer(x)
+    c.onOpen = () => call.reconnected()
+    return () => { call.leave(); c.destroy() }
   }, [profile?.pid, room]) // eslint-disable-line -- renames are sent over the same connection
   const send = (m) => client.current?.send(m)
   // this phone speaks the TV's narration (for a silent TV); must start from a tap so the browser allows speech
@@ -49,6 +58,7 @@ export default function Play({ room }) {
   }
   useEffect(() => () => cancelAll(), [])
   usePhoneMusic(d.pub?.game, d.pub?.stage)
+  useEffect(() => { if (d.pub && d.me) voiceRef.current?.sync(d.pub.voice || {}, d.me.pid) }, [d.pub, d.me])
   // the TV follows the host's language (nobody touches the TV)
   const amHost = d.me?.isHost, online = d.conn === 'online'
   useEffect(() => { if (amHost && online) client.current?.send({ type: 'hostLang', lang }) }, [amHost, online, lang])
@@ -65,6 +75,7 @@ export default function Play({ room }) {
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
       <PhoneDock t={t} narrate={narrate} setNarrate={setNarrate}>
+        {pub && me && <VoiceButton t={t} pub={pub} me={me} state={voiceState} voice={() => voiceRef.current} />}
         {pub && me && <button onClick={() => { unlockVoice(); setBig(true) }} className={chip} style={chipStyle}>📺 {t('大屏', 'Big screen')}</button>}
       </PhoneDock>
       {big && pub && <PhoneBigScreen pub={pub} t={t} onClose={() => setBig(false)} />}

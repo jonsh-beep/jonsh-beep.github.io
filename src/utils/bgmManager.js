@@ -30,7 +30,7 @@ const degree = (mode, i) => { const n = PENT.length, k = mode + i, o = Math.floo
 const ls = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} }
 let ctx = null, master = null, duck = null
 let want = null, pending = null, playing = null
-let speaking = false, sfxDucked = false
+let speaking = false, sfxDucked = false, inCall = false
 let vol = +(ls.getItem('ph_bgm_vol') ?? 0.5), muted = ls.getItem('ph_bgm_mute') === '1'
 const subs = new Set()
 const emit = () => subs.forEach((f) => f())
@@ -59,7 +59,7 @@ let duckTimer = null
 function applyDuck(speed) {
   if (!ctx || !duck) return
   const t = ctx.currentTime
-  duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(speaking ? SPEECH_DUCK : sfxDucked ? SFX_DUCK : 1, t, speed)
+  duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(speaking ? SPEECH_DUCK : sfxDucked ? SFX_DUCK : inCall ? SFX_DUCK : 1, t, speed)
 }
 export function duckBgm() {
   sfxDucked = true; applyDuck(0.05)
@@ -68,6 +68,8 @@ export function duckBgm() {
 }
 // held for as long as the TV voice moderator is talking
 export function holdDuck(on) { speaking = on; applyDuck(on ? 0.08 : 0.5) }
+// and for as long as a voice call is on
+export function setCallDuck(on) { inCall = on; applyDuck(0.3) }
 // make the big SFX duck the music (works on the shared `sfx` object)
 export function installDuck(sfx, names = ['boom', 'bang', 'fanfare', 'win', 'lose', 'allin', 'ko']) {
   if (sfx.__ducked) return

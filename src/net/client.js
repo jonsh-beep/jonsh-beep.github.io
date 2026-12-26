@@ -50,7 +50,8 @@ export class Client {
       try { peer.destroy() } catch {}
       if (!this.stopped) setTimeout(() => this.ensure(), Math.min(1000 * ++this.retry, 5000))
     }
-    peer.on('error', fail)
+    peer.on('error', (e) => { if (!this.conn?.open) fail(e) }) // a failed voice call must not drop the room
+    peer.on('call', (call) => (this.onCall ? this.onCall(call) : call.close()))
     peer.on('disconnected', () => { if (!this.conn?.open) fail() })
     peer.on('open', () => {
       const conn = peer.connect(peerIdFor(this.room), { reliable: true })
@@ -63,6 +64,7 @@ export class Client {
         conn.send(this.profile ? { type: 'hello', ...this.profile } : { type: 'watch' }) // no profile: a second screen
         if (this.narrate) conn.send({ type: 'narrate', on: true })
         this.set({ conn: 'online', error: null, tries: 0 })
+        this.onOpen?.()
       })
       conn.on('data', (m) => {
         if (m.type === 'state') this.set({ pub: m.pub, me: m.me })

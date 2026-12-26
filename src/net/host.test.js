@@ -52,4 +52,11 @@ describe('host', () => {
     host.setTvStatus({ sound: 'blocked', update: true })
     expect(a.last('state').pub).toMatchObject({ tvSound: 'blocked', tvUpdate: true })
   })
+  it('keeps the list of who is in the voice call', () => {
+    const a = player(host, 'a'), b = player(host, 'b')
+    a.say({ type: 'voice', on: true, id: 'peer-a', muted: false })
+    expect(b.last('state').pub.voice).toEqual({ a: { id: 'peer-a', muted: false } })
+    a.drop()
+    expect(b.last('state').pub.voice).toEqual({})
+  })
 })
