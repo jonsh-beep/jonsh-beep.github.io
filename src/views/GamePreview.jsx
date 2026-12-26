@@ -18,7 +18,7 @@ export default function GamePreview() {
   const G = MINI[g]
   const { st, errs } = useMemo(() => {
     const ctx = { isHost: true, now: Date.now(), timer() {}, pid: 'a' }
-    const st = G.create(ids, { ...G.defaults }, ctx)
+    const st = G.create(ids.slice(0, Number(q.get('n') || 6)), { ...G.defaults, ...(q.get('mode') ? { mode: q.get('mode') } : {}) }, ctx)
     if (g === 'monopoly') { // play real turns so the board has owners, buildings and tokens spread out
       const cur = () => st.order[st.turn]
       for (let i = 0; i < steps * 6 && st.phase !== 'over'; i++) {

@@ -3,6 +3,7 @@ import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
 import * as E from './engine'
 import * as G from './index.jsx'
+import { simulate } from './sim'
 
 const ids = (n) => Array.from({ length: n }, (_, i) => 'p' + i)
 const ctx = (isHost = false) => ({ isHost, timer: () => {} })
@@ -123,5 +124,113 @@ describe('screens', () => {
     st.phase = 'over'; st.winner = 'p0'; show()
     expect(renderToString(h(G.Rules, { big: true })).length).toBeGreaterThan(50)
     renderToString(h(G.Settings, { settings: {}, set: () => {} }))
+  })
+})
+
+const night = (n = 3, mode = 'long') => E.create(ids(n), { ...E.defaults, mode }, ctx())
+const rig = (faces, run) => { const r = Math.random; let i = 0; Math.random = () => (faces[i++ % faces.length] - 0.5) / 6; try { run() } finally { Math.random = r } }
+
+describe('long nights', () => {
+  it('keeps the standard game as it was', () => {
+    const st = fresh(3)
+    expect(st.mode).toBe('standard')
+    expect(Object.keys(st.supply)).toEqual(E.SHOP_KEYS)
+    expect(E.pub(st).night).toBeUndefined()
+    expect(E.costOf(st, 'tower')).toBe(22)
+  })
+  it('the Bridge pays each die and the total, once each, for the roller only', () => {
+    const st = night()
+    st.marks.p0 = ['station']
+    st.shops.p0 = { bun: 1, lotus: 1, sugar: 1, candy: 1 }; st.shops.p1 = { lotus: 1 }
+    rig([2, 5], () => E.handle(st, 'p0', { a: 'roll', n: 2 }, ctx()))
+    expect(st.fired).toEqual([2, 5, 7])
+    expect(st.coins).toEqual({ p0: 3 + 1 + 2 + 3, p1: 3, p2: 3 }) // bun on 2, forest on 5, cheese on 7; p1's forest only answers the total
+    expect(st.flows.filter((f) => f.via === 'bridge').map((f) => f.k).sort()).toEqual(['bun', 'lotus'])
+    st.phase = 'roll'
+    st.coins.p0 = 3
+    rig([2, 2], () => E.handle(st, 'p0', { a: 'roll', n: 2 }, ctx()))
+    expect(st.flows.filter((f) => f.k === 'bun')).toHaveLength(1)
+  })
+  it('the lantern needs five other landmarks, and wins; three lights in the super night', () => {
+    const st = night(2)
+    st.coins.p0 = 999; toBuy(st)
+    expect(E.canBuy(st, 'p0', 'lantern')).toBe(false)
+    st.marks.p0 = ['station', 'arch', 'harbor', 'bank', 'stage']
+    E.handle(st, 'p0', { a: 'buy', k: 'lantern' }, ctx())
+    expect(st.winner).toBe('p0')
+    const s = night(2, 'super')
+    s.marks.p0 = ['station', 'arch', 'harbor', 'bank', 'tower']; s.coins.p0 = 999
+    for (let i = 1; i <= 3; i++) {
+      s.turn = 'p0'; s.phase = 'buy'
+      E.handle(s, 'p0', { a: 'buy', k: 'lantern' }, ctx())
+      expect(s.beacons.p0).toBe(i)
+      expect(s.phase === 'over').toBe(i === 3)
+    }
+  })
+  it('harbour boost is a choice, and boats pay double with it', () => {
+    const st = night(2)
+    st.marks.p0 = ['station', 'harbor']; st.shops.p0 = { boat: 1 }
+    expect(E.earn(st, 'p0', 'boat')).toBe(4)
+    rig([5, 5], () => E.handle(st, 'p0', { a: 'roll', n: 2 }, ctx()))
+    expect(st.phase).toBe('boost')
+    E.handle(st, 'p0', { a: 'boost' }, ctx())
+    expect(E.total(st)).toBe(12)
+    expect(st.fired).toEqual([5, 12])
+    st.marks.p0 = []
+    expect(E.earn(st, 'p0', 'boat')).toBe(2) // works without the harbour
+  })
+  it('the bank turns away one payment a round, and the tax booth is capped', () => {
+    const st = night(2)
+    st.marks.p0 = ['bank']; st.shops.p1 = { tea: 2, hotpot: 1 }
+    E.settle(st, 'p0', 3)
+    expect(st.shield.p0).toBe(true)
+    expect(st.coins).toEqual({ p0: 3 + 1, p1: 3 }) // the toll is turned away; the bun shop still pays
+    expect(E.settle(st, 'p0', 3).some((f) => f.k === 'tea')).toBe(true) // the second toll of the round goes through
+    const s = night(2)
+    s.shops.p0 = { taxman: 1 }; s.coins = { p0: 0, p1: 100 }
+    E.settle(s, 'p0', 8)
+    expect(s.coins).toEqual({ p0: E.TAX_CAP, p1: 100 - E.TAX_CAP })
+  })
+  it('nights: rain, fair, price rise and the watch', () => {
+    const st = night(2)
+    st.shops.p0 = { bun: 1, sugar: 1, candy: 1, lotus: 1 }
+    st.night = 'rain'
+    expect([E.earn(st, 'p0', 'bun'), E.earn(st, 'p0', 'sugar'), E.earn(st, 'p0', 'candy')]).toEqual([0, 4, 1])
+    st.night = 'fair'
+    expect(E.earn(st, 'p0', 'lotus')).toBe(4)
+    st.night = 'price'; st.supply.bun = 5
+    expect([E.costOf(st, 'bun'), E.costOf(st, 'jade')]).toEqual([2, 5])
+    // the announced night arrives when the round comes back to the first player
+    st.night = 'calm'; st.nextNight = 'watch'; st.coins = { p0: 60, p1: 60 }; st.marks.p1 = ['bank']
+    st.turn = 'p1'; st.phase = 'buy'
+    E.handle(st, 'p1', { a: 'pass' }, ctx())
+    expect([st.round, st.night, st.coins.p0, st.coins.p1]).toEqual([2, 'watch', 50, 60])
+    expect(st.nextNight).not.toBe('watch')
+  })
+  it('computer players finish both, and the night lasts about as long as promised', () => {
+    const long = simulate('long', 4, 12), sup = simulate('super', 4, 8)
+    expect(long.capped).toBe(0)
+    expect(sup.capped).toBe(0)
+    expect(long.turns).toBeGreaterThan(26)
+    expect(long.turns).toBeLessThan(42)
+    expect(sup.turns).toBeGreaterThan(38)
+    expect(sup.turns).toBeLessThan(62)
+  }, 600000)
+  it('renders both long nights on TV and phones', () => {
+    const t = (zh) => zh, name = (p) => p
+    const players = ids(4).map((p) => ({ id: p, name: 'N' + p, avatar: '🐇', connected: true }))
+    for (const mode of ['long', 'super']) {
+      const st = night(4, mode)
+      st.marks.p0 = ['station', 'harbor', 'tower']; st.shops.p0 = Object.fromEntries(Object.keys(E.ALL_SHOPS).map((k) => [k, 1]))
+      const show = () => {
+        const u = E.pub(st)
+        expect(renderToString(h(G.TV, { v: { players, mg: u }, t, name })).length).toBeGreaterThan(200)
+        for (const p of ids(4)) renderToString(h(G.Phone, { pub: { players, mg: u, hostId: 'p0' }, me: { pid: p, mg: E.priv(st, p) }, send: () => {}, t }))
+      }
+      show()
+      rig([5, 6], () => E.handle(st, 'p0', { a: 'roll', n: 2 }, ctx())); show()
+      E.handle(st, 'p0', { a: 'keep' }, ctx()); show()
+      expect(st.phase).toBe('boost')
+    }
   })
 })
