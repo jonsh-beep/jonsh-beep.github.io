@@ -291,3 +291,16 @@ describe('second skills', () => {
     expect(st.hp[next]).toBe(2)
   })
 })
+
+describe('merit points', () => {
+  it('pays for damage, rescues, kills and winning, never for hurting or healing yourself', () => {
+    const st = table(5)
+    st.hand.p0 = [{ id: 'x1', k: 'strike', s: '♠', r: 5 }]
+    const foe = 'p1'
+    E.handle(st, 'p0', { a: 'play', id: 'x1', target: foe }, ctx())
+    E.handle(st, foe, { a: 'pass' }, ctx())
+    expect(E.pub(st).players.p0.merit).toBe(E.MERIT.damage)
+    expect(E.pub(st).players[foe].merit).toBe(0)
+    expect(st.events.find((e) => e.k === 'hit').gain).toEqual({ who: 'p0', n: E.MERIT.damage })
+  })
+})

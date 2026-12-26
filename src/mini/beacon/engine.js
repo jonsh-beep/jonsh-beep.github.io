@@ -117,7 +117,21 @@ function choose(st, pid, hero, ctx, second) {
   startTurn(st, st.order.find((p) => st.role[p] === 'lord'), ctx)
 }
 
-const log = (st, k, o = {}) => { st.events.push({ seq: ++st.seq, k, ...o }); if (st.events.length > 24) st.events.shift() }
+// merit points: only deeds everyone at the table can see, so a score never gives a role away
+export const MERIT = { damage: 2, rescue: 2, kill: 5, win: 10 }
+function deed(st, k, o) {
+  const to = k === 'hit' && o.from && o.from !== o.pid ? [o.from, MERIT.damage * o.n]
+    : k === 'heal' && o.by && o.by !== o.pid ? [o.by, MERIT.rescue * o.n]
+      : k === 'die' && o.from && o.from !== o.pid ? [o.from, MERIT.kill] : null
+  if (!to) return
+  st.merit ||= {}
+  st.merit[to[0]] = (st.merit[to[0]] || 0) + to[1]
+  return { who: to[0], n: to[1] }
+}
+const log = (st, k, o = {}) => {
+  const gain = deed(st, k, o)
+  st.events.push({ seq: ++st.seq, k, ...o, ...(gain && { gain }) }); if (st.events.length > 24) st.events.shift()
+}
 const arm = (st, ms, ctx) => { st.deadline = ms ? Date.now() + ms : null; ctx?.timer('t', ms || null) }
 export const alive = (st) => st.order.filter((p) => !st.dead[p])
 // seats from `from` onwards round the table, everyone still standing
@@ -229,6 +243,8 @@ function die(st, pid, from) {
 }
 function finish(st, side) {
   st.winner = side; st.phase = 'over'; st.queue = []; st.ask = null
+  st.merit ||= {}
+  for (const p of winners(st)) st.merit[p] = (st.merit[p] || 0) + MERIT.win
   log(st, 'win', { side })
 }
 export const winners = (st) => (st.winner ? st.order.filter((p) => (st.winner === 'lord' ? st.role[p] === 'lord' || st.role[p] === 'guard' : st.role[p] === st.winner)) : [])
@@ -479,7 +495,7 @@ export function pub(st) {
     phase: st.phase, step: st.phase === 'discard' ? 'discard' : st.queue[0]?.t === 'judge' ? 'judge' : st.turn && st.phase !== 'over' ? 'play' : null,
     table: st.table, flipped: st.flipped, picking: Object.keys(st.offers || {}), order: st.order, turn: st.turn, ask: st.ask, deck: st.deck.length, events: st.events, winner: st.winner, winners: winners(st), deadline: st.deadline,
     players: Object.fromEntries(st.order.map((p) => [p, {
-      hero: st.hero[p], second: st.extra?.[p] || null, hp: st.hp[p], max: st.max[p], cards: st.hand[p].length, dead: !!st.dead[p],
+      merit: st.merit?.[p] || 0, hero: st.hero[p], second: st.extra?.[p] || null, hp: st.hp[p], max: st.max[p], cards: st.hand[p].length, dead: !!st.dead[p],
       role: over || st.dead[p] || st.role[p] === 'lord' ? st.role[p] : null,
       equip: GEAR.filter((g) => st.equip[p][g]).map((g) => ({ slot: g, k: st.equip[p][g].k })),
       judge: st.judge[p].map((c) => c.k),
