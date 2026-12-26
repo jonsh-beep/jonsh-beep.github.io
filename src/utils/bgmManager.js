@@ -5,7 +5,7 @@ const BY_MOOD = {
   strategy: ['poker', 'territory', 'monopoly', 'codenames', 'take5', 'wits', 'stock', 'mahjong', 'battleship', 'gems', 'tiles', 'island', 'sky', 'dimsum', 'mine', 'land', 'market', 'rummy', 'gate', 'wonders', 'everdell', 'istanbul', 'architects', 'smallworld', 'bazaar', 'lanterntown', 'glasswindow'],
   party: ['telephone', 'fakeartist', 'wavelength', 'trivia', 'likely', 'justone', 'auction', 'idiom', 'quiplash', 'guessnum', 'doudizhu', 'kitten', 'ludo', 'letter', 'cabo'],
   mystery: ['undercover', 'werewolf', 'coup', 'avalon', 'thief', 'mirror', 'liars', 'incan', 'ninja', 'dixit', 'watch', 'beacon'],
-  action: ['quicktap', 'chaos', 'bomb', 'cashguns', 'camel', 'stack', 'ducks', 'worksite'],
+  action: ['quicktap', 'chaos', 'bomb', 'cashguns', 'camel', 'stack', 'ducks', 'worksite', 'siege'],
 }
 export const MOODS = Object.keys(BY_MOOD)
 export const GAME_BGM_MAP = Object.fromEntries(MOODS.flatMap((m) => BY_MOOD[m].map((g) => [g, m])))

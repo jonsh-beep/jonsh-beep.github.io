@@ -12,6 +12,7 @@ import { botMove as ninja } from './ninja/engine'
 import { botMove as cabo } from './cabo/engine'
 import { botMove as wonders } from './wonders/engine'
 import { botMove as everdell } from './everdell/engine'
+import { botMove as siege } from './siege/engine'
 import { botMove as istanbul } from './istanbul/engine'
 import { botMove as island } from './island/engine'
 import { botMove as land } from './land/engine'
@@ -153,7 +154,7 @@ const mahjong = (st, pid) => {
 export const BOTS = {
   worksite,
   island, land, market, architects, smallworld, dimsum, letter, gems, mine, sky, gate, tiles, rummy, ludo, watch, bazaar, lanterntown, glasswindow, beacon,
-  ninja, cabo, wonders, everdell, istanbul, // dixit needs real imagination: humans only
+  ninja, cabo, wonders, everdell, istanbul, siege, // dixit needs real imagination: humans only
   guessnum,
   stack,
   kitten,

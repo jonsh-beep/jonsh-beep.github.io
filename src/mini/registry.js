@@ -62,6 +62,7 @@ import * as dixit from './dixit/index.jsx'
 import * as cabo from './cabo/index.jsx'
 import * as wonders from './wonders/index.jsx'
 import * as everdell from './everdell/index.jsx'
+import * as siege from './siege/index.jsx'
 import * as istanbul from './istanbul/index.jsx'
 import * as island from './island/index.jsx'
 import * as land from './land/index.jsx'
@@ -84,7 +85,7 @@ import * as lanterntown from './lanterntown/index.jsx'
 import * as glasswindow from './glasswindow/index.jsx'
 import * as beacon from './beacon/index.jsx'
 
-export const MINI = { monopoly, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief, mirror, mahjong, doudizhu, guessnum, stack, battleship, ducks, kitten, ninja, dixit, cabo, wonders, everdell, istanbul, island, land, market, architects, smallworld, dimsum, letter, gems, mine, sky, gate, tiles, rummy, ludo, worksite, watch, bazaar, lanterntown, glasswindow, beacon }
+export const MINI = { monopoly, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief, mirror, mahjong, doudizhu, guessnum, stack, battleship, ducks, kitten, ninja, dixit, cabo, wonders, everdell, istanbul, island, land, market, architects, smallworld, dimsum, letter, gems, mine, sky, gate, tiles, rummy, ludo, worksite, watch, bazaar, lanterntown, glasswindow, beacon, siege }
 
 export const CORE = [
   { id: 'poker', icon: '🃏', zh: '德州扑克', en: "Hold'em" },
