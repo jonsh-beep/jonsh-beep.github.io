@@ -3,6 +3,7 @@ import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, Spectator, Who, R, TVPanel } from '../ui'
 import { say } from '../../utils/voiceModerator'
 import * as E from './engine'
+import { MoneyLines, MyMoney } from '../MoneyUI'
 import { ART as asset, Sprite } from '../../components/art/Art'
 import { GOODS, KINDS, LEGAL, kindOf, BAG } from './engine'
 
@@ -147,6 +148,7 @@ export function Phone({ pub, me, send, t }) {
           {m.stash.map((k, i) => <span key={i} title={GOODS[k].en}><Art k={k} size={22} /></span>)}
         </div>
       </div>
+      <MyMoney book={m.book} t={t} />
     </div>
   )
 }
@@ -251,6 +253,7 @@ export function TV({ v, t, name }) {
           </div>
         ))}
         <div className="text-sm mt-1 flex flex-wrap gap-x-2">{LEGAL.map((k) => <span key={k}><Art k={k} size={20} />{t('奖', 'bonus ')}{GOODS[k].bonus.join('/')}</span>)}</div>
+        <MoneyLines book={[...(u.book || [])].reverse()} by={by} t={t} lines={6} />
       </TVPanel>
     </>
   )

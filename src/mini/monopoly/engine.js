@@ -1,4 +1,5 @@
 // Spirit Town Monopoly (妖灵大富翁) – pure game logic. 32-tile clockwise loop.
+import { watch } from '../money.js'
 export const N = 32
 // Tile centres, laid along the stone ring of public/assets/monopoly-map.png (rounded-rectangle loop, 1280x720 space).
 const XL = 210, XR = 1098, YT = 141, YB = 627, RR = 215
@@ -232,7 +233,19 @@ function settle(st, ctx) {
   if (st.cash[d.pid] >= d.amt) { st.cash[d.pid] -= d.amt; if (d.to) st.cash[d.to] += d.amt; else st.pot += d.amt; st.debt = null; after(st, ctx) } else bankrupt(st, d.pid, d.to, ctx), after(st, ctx)
 }
 
-export function handle(st, pid, m, ctx) {
+// what to call the money that moved: the banner the step raised, or the step itself
+const DOING = { buy: ['买地', 'Bought land'], upgrade: ['盖楼', 'Built'], bail: ['保释', 'Bail'], settle: ['还债', 'Paid a debt'], bid: ['拍卖成交', 'Auction'], mortgage: ['抵押', 'Mortgaged'], redeem: ['赎回', 'Redeemed'], roll: ['过路费或路费事件', 'Move and rent'] }
+function tracked(st, a, fn) {
+  const before = st.banner?.n
+  return watch(st, (x) => x.cash, (x) => x.round, (p, d) => {
+    const said = st.banner && st.banner.n !== before ? st.banner.text : ''
+    if (said.includes('房租')) return d > 0 ? ['收到房租', 'Rent received'] : ['付房租', 'Rent paid']
+    if (a !== 'roll' && DOING[a]) return DOING[a] // short names fit the narrow TV box
+    return said ? [said, said] : DOING[a] || ['结算', 'Settled']
+  }, fn)
+}
+export function handle(st, pid, m, ctx) { return tracked(st, m.a, () => step(st, pid, m, ctx)) }
+function step(st, pid, m, ctx) {
   const p = cur(st), isCur = pid === p
   const ph = st.phase
   if (m.a === 'emote') { if (st.order.includes(pid)) { st.emote = { pid, k: String(m.k).slice(0, 2), n: ++st.en } } return null }
@@ -271,7 +284,8 @@ export function handle(st, pid, m, ctx) {
   }
   return null
 }
-export function onTimer(st, n, ctx) {
+export function onTimer(st, n, ctx) { return tracked(st, st.phase === 'buy' ? 'buy' : st.phase === 'auction' ? 'bid' : 'roll', () => tick(st, n, ctx)) }
+function tick(st, n, ctx) {
   switch (st.phase) {
     case 'roll': if (st.jailed[cur(st)]) break; roll(st, ctx); break
     case 'jail': { const p = cur(st); st.jailed[p] = false; after(st, ctx); st.doubles = 0; break }

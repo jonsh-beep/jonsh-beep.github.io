@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
 import { secs, byIdOf, Scores, TVPanel, Spectator, RulesBox, R } from '../ui'
+import { note, forTV, forMe } from '../money'
+import { MoneyTable, MyMoney } from '../MoneyUI'
 
 export const id = 'auction', icon = '🔨', zh = '拍卖会', en = 'Auction', min = 3, max = 10
 export const defaults = { rounds: 8, cash: 1000 }
@@ -27,7 +29,7 @@ function reveal(st, ctx) {
   let winner = null
   if (list.length && (list.length === 1 || list[0][1] > list[1][1])) winner = list[0][0]
   const tie = list.length > 1 && list[0][1] === list[1][1]
-  if (winner) { const price = st.bids[winner]; st.cash[winner] += st.cur.value - price; st.won[winner].push({ item: st.items[st.round], value: st.cur.value, price }) }
+  if (winner) { const price = st.bids[winner]; st.cash[winner] += st.cur.value - price; note(st, st.round + 1, winner, st.cur.value - price, [`拍得：值 ${st.cur.value}，出价 ${price}`, `Won: worth ${st.cur.value}, paid ${price}`]); st.won[winner].push({ item: st.items[st.round], value: st.cur.value, price }) }
   st.last = { winner, tie, value: st.cur.value, price: winner ? st.bids[winner] : null, bids: { ...st.bids } }
   st.phase = 'reveal'; st.deadline = Date.now() + REVEAL_MS; ctx?.timer('t', REVEAL_MS)
 }
@@ -46,12 +48,12 @@ export function onTimer(st, n, ctx) { if (st.phase === 'bid') reveal(st, ctx); e
 export function pub(st) {
   const show = st.phase === 'reveal' || st.phase === 'over'
   return {
-    phase: st.phase, round: st.round, rounds: st.rounds, order: st.order, scores: st.cash, deadline: st.deadline, bidded: Object.keys(st.bids),
+    book: forTV(st), phase: st.phase, round: st.round, rounds: st.rounds, order: st.order, scores: st.cash, deadline: st.deadline, bidded: Object.keys(st.bids),
     item: st.phase === 'over' ? null : st.items[st.round], hint: st.phase === 'over' ? null : { lo: st.cur.lo, hi: st.cur.hi }, last: show ? st.last : null,
     won: st.phase === 'over' ? st.won : null,
   }
 }
-export const priv = (st, pid) => (st.order.includes(pid) ? { cash: st.cash[pid], bid: st.bids[pid] ?? null } : null)
+export const priv = (st, pid) => (st.order.includes(pid) ? { cash: st.cash[pid], bid: st.bids[pid] ?? null, book: forMe(st, pid) } : null)
 
 export function Settings({ settings, set }) {
   return <div className="flex flex-col gap-1"><div className="font-bold">回合 / Items</div><div className="flex gap-2">{[5, 8, 12].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div>
@@ -88,6 +90,7 @@ export function Phone({ pub, me, send, t }) {
         {last.winner ? <div>{last.winner === me.pid ? `🎉 ${t('你拍到了！盈亏', 'You won! P/L')} ${last.value - last.price >= 0 ? '+' : ''}${last.value - last.price}` : `${pub.players.find((p) => p.id === last.winner)?.name} ${t('拍得，出价', 'won at')} ${last.price}`}</div> : <div>{last.tie ? t('平手，流拍', 'Tie – no sale') : t('无人出价', 'No bids')}</div>}
       </div>}
       <Scores order={u.order} scores={u.scores} players={pub.players} />
+      <MyMoney book={m.book} t={t} />
     </div>
   )
 }
@@ -104,6 +107,6 @@ export function TV({ v, t, name }) {
       <div className="text-lg opacity-80 mt-1">{Object.entries(last.bids).sort((a, b) => b[1] - a[1]).map(([p, b]) => <span key={p} className="mr-3 inline-flex items-center"><Avatar a={by[p]?.avatar} size="1.3em" />{b}</span>)}</div>
     </div>}
     {u.phase === 'over' && <div className="absolute cute text-5xl text-amber-300 text-center pop" style={{ left: 340, width: 580, top: 80 }}>🎉 {t('拍卖结束', 'Auction over')}</div>}
-    <TVPanel><Scores tv order={u.order} scores={u.scores} players={v.players} unit="" /></TVPanel>
+    <TVPanel><div className="cute text-2xl mb-2">💰 {t('资产排名', 'Money ranking')}</div><MoneyTable order={u.order} total={u.scores} book={u.book} by={by} t={t} /></TVPanel>
   </>
 }

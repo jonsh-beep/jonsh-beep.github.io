@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { Sprite } from '../../components/art/Art'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
+import { note, forTV, forMe } from '../money'
+import { MoneyTable, MyMoney } from '../MoneyUI'
 
 export const id = 'cashguns', icon = '🔫', zh = '黑手党分赃', en = "Cash 'n Guns", min = 3, max = 8
 export const defaults = { rounds: 8 }
@@ -27,7 +29,7 @@ function resolve(st, ctx) {
   const out = st.alive.filter((p) => st.wounds[p] >= MAX_WOUNDS)
   st.alive = st.alive.filter((p) => !out.includes(p))
   const winners = stood.filter((p) => st.alive.includes(p)), share = winners.length ? Math.floor(st.loot / winners.length) : 0
-  winners.forEach((p) => { st.cash[p] += share })
+  winners.forEach((p) => { st.cash[p] += share; note(st, st.round + 1, p, share, [`抢到赃款 ${st.loot} 平分`, `Share of the ${st.loot} loot`]) })
   st.res = { aims: st.aims, choice: Object.fromEntries(st.order.map((p) => [p, st.choice[p] || (st.alive.includes(p) || out.includes(p) ? 'stand' : null)])), hits, out, winners, share, loot: st.loot }
   st.phase = 'result'; st.deadline = Date.now() + RES_MS; ctx?.timer('t', RES_MS)
 }
@@ -55,10 +57,10 @@ export function handle(st, pid, m, ctx) {
 }
 export function onTimer(st, n, ctx) { if (st.phase === 'load') toDecide(st, ctx); else if (st.phase === 'decide') resolve(st, ctx); else if (st.phase === 'result') next(st, ctx) }
 export const pub = (st) => ({
-  phase: st.phase, round: st.round, rounds: st.rounds, order: st.order, alive: st.alive, cash: st.cash, wounds: st.wounds, loot: st.loot, deadline: st.deadline, winner: st.winner,
+  book: forTV(st), phase: st.phase, round: st.round, rounds: st.rounds, order: st.order, alive: st.alive, cash: st.cash, wounds: st.wounds, loot: st.loot, deadline: st.deadline, winner: st.winner,
   locked: Object.keys(st.aims), targets: st.phase === 'load' ? null : Object.fromEntries(Object.entries(st.aims).map(([p, a]) => [p, a.to])), chosen: Object.keys(st.choice), res: st.res,
 })
-export const priv = (st, pid) => (st.order.includes(pid) ? { reals: st.reals[pid], aim: st.aims[pid] || null, choice: st.choice[pid] || null, alive: st.alive.includes(pid) } : null)
+export const priv = (st, pid) => (st.order.includes(pid) ? { reals: st.reals[pid], aim: st.aims[pid] || null, choice: st.choice[pid] || null, alive: st.alive.includes(pid), book: forMe(st, pid) } : null)
 
 export function Settings({ settings, set }) {
   return <div><div className="font-bold">回合 / Rounds</div><div className="flex gap-2">{[5, 8, 10].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div></div>
@@ -95,6 +97,7 @@ export function Phone({ pub, me, send, t }) {
         {m.choice ? <div className="text-center cute text-2xl mt-3">{m.choice === 'duck' ? '🏳️' : '💪'}</div> : <div className="flex flex-col gap-3 mt-2"><button onClick={() => send({ a: 'choose', c: 'stand' })} className="btn rounded-2xl py-5 bg-rose-500 cute text-2xl">💪 {t('硬刚', 'Stand Ground')}</button><button onClick={() => send({ a: 'choose', c: 'duck' })} className="btn rounded-2xl py-5 bg-sky-500 cute text-2xl">🏳️ {t('认怂', 'Duck Out')}</button></div>}
       </>}
       {u.phase === 'result' && u.res && <div className="text-center mt-4"><div className="text-5xl flex justify-center">{u.res.out.includes(me.pid) ? '💀' : u.res.winners.includes(me.pid) ? <Sprite name="cg-sack" size={120} /> : u.res.hits[me.pid] ? <Sprite name="cg-bandage" size={120} /> : '🏳️'}</div><div className="cute text-2xl">{u.res.winners.includes(me.pid) ? `+${u.res.share}` : u.res.hits[me.pid] ? t('中弹了！', 'Hit!') : t('没拿到钱', 'No loot')}</div></div>}
+      <MyMoney book={m.book} t={t} />
     </div>
   )
 }
@@ -115,6 +118,6 @@ export function TV({ v, t, name }) {
           <div className="text-4xl">{dead ? '💀' : <Avatar a={by[p]?.avatar} size={48} />}</div><div className="font-black truncate text-sm">{name(p)}</div><div className="text-xs">{'❤️'.repeat(Math.max(0, 3 - u.wounds[p]))}<Wounds n={Math.min(3, u.wounds[p])} s={20} /></div><div className="text-sm font-black text-amber-300"><Pic n="cg-sack" s={22} />{u.cash[p]}{ch === 'duck' && ' 🏳️'}{u.phase === 'result' && u.res.hits[p] ? ' 💥' : ''}</div>
         </div>) })}
     </div>
-    <TVPanel><div className="cute text-2xl mb-2"><Pic n="cg-popgun" s={34} /> {t('战况', 'Standings')}</div>{[...u.order].sort((a, b) => u.cash[b] - u.cash[a]).map((p) => <div key={p} className={`text-lg ${u.alive.includes(p) ? '' : 'opacity-40 line-through'}`}><Avatar a={by[p]?.avatar} size="1.3em" />{name(p)} <b className="float-right"><Pic n="cg-sack" s={24} />{u.cash[p]}</b></div>)}{u.phase === 'over' && <div className="cute text-3xl mt-3 text-amber-300">🏆 <Avatar a={by[u.winner]?.avatar} size="1.3em" />{name(u.winner)}</div>}</TVPanel>
+    <TVPanel><div className="cute text-2xl mb-2"><Pic n="cg-popgun" s={34} /> {t('资产排名', 'Money ranking')}</div><MoneyTable order={u.order} total={u.cash} book={u.book} by={by} t={t} extra={(p) => (u.alive.includes(p) ? '' : ' 💀')} />{u.phase === 'over' && <div className="cute text-3xl mt-3 text-amber-300">🏆 <Avatar a={by[u.winner]?.avatar} size="1.3em" />{name(u.winner)}</div>}</TVPanel>
   </>
 }

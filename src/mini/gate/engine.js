@@ -1,6 +1,7 @@
 // 城门查税 City Gate Inspection: merchants seal 1–5 cards and name one legal good; the gate guard passes or opens.
 import { shuffle } from '../../poker/engine'
 
+import { note, forTV, forMe } from '../money.js'
 export const GOODS = {
   rice: { zh: '米', en: 'Rice', value: 2, penalty: 2, copies: 60, legal: true, bonus: [12, 6] },
   tea: { zh: '茶叶', en: 'Tea', value: 3, penalty: 2, copies: 48, legal: true, bonus: [11, 5] },
@@ -77,21 +78,21 @@ function pack(st, pid, cards, good, bribe, ctx) {
 
 function decide(st, who, open, ctx) {
   const { cards, good, bribe } = st.bags[who], guard = st.guard
-  const pay = (from, to, amt) => { const n = Math.min(amt, st.gold[from]); st.gold[from] -= n; st.gold[to] += n; return n }
+  const pay = (from, to, amt, out, got) => { const n = Math.min(amt, st.gold[from]); st.gold[from] -= n; st.gold[to] += n; note(st, st.round + 1, from, -n, out); note(st, st.round + 1, to, n, got); return n }
   const bad = cards.filter((c) => kindOf(c) !== good)
   const res = { who, guard, open, good, n: cards.length, bribe }
   if (!open) {
-    res.paid = pay(who, guard, bribe)
+    res.paid = pay(who, guard, bribe, ['给守卫买路钱', 'Bribe to the guard'], ['收下买路钱', 'Bribe received'])
     st.stalls[who].push(...cards)
   } else {
     res.cards = cards.slice()
     res.truthful = !bad.length
     if (bad.length) {
-      res.paid = pay(who, guard, bad.reduce((a, c) => a + GOODS[kindOf(c)].penalty, 0))
+      res.paid = pay(who, guard, bad.reduce((a, c) => a + GOODS[kindOf(c)].penalty, 0), ['开包被抓，交罚款', 'Caught: fine paid'], ['查到暗货，收罚款', 'Fine collected'])
       st.stalls[who].push(...cards.filter((c) => kindOf(c) === good))
       st.discard.push(...bad)
     } else {
-      res.paid = pay(guard, who, cards.reduce((a, c) => a + GOODS[kindOf(c)].penalty, 0))
+      res.paid = pay(guard, who, cards.reduce((a, c) => a + GOODS[kindOf(c)].penalty, 0), ['错开好人，赔钱', 'Wrong search: paid'], ['货是真的，得赔偿', 'Honest: compensated'])
       st.stalls[who].push(...cards)
     }
   }
@@ -193,7 +194,7 @@ export function pub(st) {
   const shown = st.phase !== 'pack'
   return {
     phase: st.phase, order: st.order, round: st.round + 1, rounds: st.rounds, guard: st.guard, turn: st.phase === 'inspect' ? st.guard : null, deadline: st.deadline,
-    gold: st.gold, deck: st.deck.length,
+    gold: st.gold, book: forTV(st), deck: st.deck.length,
     // the gold and face-up (legal) goods only; hidden cargo counts at the end
     scores: st.final ? Object.fromEntries(st.order.map((p) => [p, st.final.rows[p].total])) : Object.fromEntries(st.order.map((p) => [p, st.gold[p] + goodsValue(st, p, true)])),
     stalls: Object.fromEntries(st.order.map((p) => [p, { legal: Object.fromEntries(LEGAL.map((k) => [k, countOf(st, p, k)])), hidden: st.stalls[p].filter((c) => !GOODS[kindOf(c)].legal).length }])),
@@ -209,7 +210,7 @@ export function priv(st, pid) {
   if (!st.order.includes(pid)) return null
   return {
     hand: st.hands[pid], isGuard: pid === st.guard, bag: st.bags[pid] || null, swapped: !!st.swapped[pid],
-    stash: st.stalls[pid].map(kindOf).filter((k) => !GOODS[k].legal),
+    stash: st.stalls[pid].map(kindOf).filter((k) => !GOODS[k].legal), book: forMe(st, pid),
   }
 }
 

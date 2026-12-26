@@ -3,6 +3,8 @@ import { Avatar } from '../../components/art/Avatars'
 import { Sprite } from '../../components/art/Art'
 import { shuffle } from '../../poker/engine'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
+import { note, forTV, forMe } from '../money'
+import { MoneyTable, MyMoney } from '../MoneyUI'
 
 export const id = 'stock', icon = '📈', zh = '内幕股神', en = 'Insider Stock Market', min = 3, max = 10
 export const defaults = { rounds: 5, secs: 60 }
@@ -32,8 +34,16 @@ function startRound(st, ctx) {
 }
 const net = (st, p) => st.cash[p] + STOCKS.reduce((a, x) => a + st.hold[p][x.id] * st.prices[x.id], 0)
 function close(st, ctx) {
-  STOCKS.forEach((x) => { st.prices[x.id] = Math.max(10, Math.round(st.prices[x.id] * (1 + st.truth[x.id] / 100))); st.history[x.id].push(st.prices[x.id]) })
-  st.res = { pct: { ...st.truth }, fakers: st.fakers.slice(), net: Object.fromEntries(st.order.map((p) => [p, Math.round(net(st, p))])) }
+  STOCKS.forEach((x) => {
+    const was = st.prices[x.id], pct = st.truth[x.id]
+    st.prices[x.id] = Math.max(10, Math.round(was * (1 + pct / 100))); st.history[x.id].push(st.prices[x.id])
+    st.order.forEach((p) => { const n = st.hold[p][x.id]; if (n) note(st, st.round + 1, p, n * (st.prices[x.id] - was), [`${x.zh} ${pc(pct)}（${n < 0 ? '空' : '持'} ${Math.abs(n)} 股）`, `${x.en} ${pc(pct)} (${n < 0 ? 'short' : 'own'} ${Math.abs(n)})`], { mine: true }) })
+  })
+  const now = Object.fromEntries(st.order.map((p) => [p, Math.round(net(st, p))]))
+  // the TV gets each player's result for the day, never which shares made it
+  st.order.forEach((p) => note(st, st.round + 1, p, now[p] - (st.board?.[p] ?? START_CASH), ['当天盈亏', 'Day result'], { day: true }))
+  st.board = now
+  st.res = { pct: { ...st.truth }, fakers: st.fakers.slice(), net: now }
   st.phase = 'result'; st.deadline = Date.now() + RES_MS; ctx?.timer('t', RES_MS)
 }
 function next(st, ctx) {
@@ -47,14 +57,18 @@ export function handle(st, pid, m, ctx) {
   const s = m.s, d = Number(m.d); if (!(s in st.prices) || ![1, -1, 5, -5].includes(d)) return 'bad trade'
   const pos = st.hold[pid][s] + d; if (pos > 30 || pos < -LIMIT) return 'position limit'
   const cost = st.prices[s] * d; if (d > 0 && cost > st.cash[pid]) return 'not enough cash'
-  st.cash[pid] -= cost; st.hold[pid][s] = pos; return null
+  st.cash[pid] -= cost; st.hold[pid][s] = pos
+  const x = STOCKS.find((k) => k.id === s)
+  note(st, st.round + 1, pid, -cost, [`${d > 0 ? '买入' : '卖出'} ${x.zh} ${Math.abs(d)} 股`, `${d > 0 ? 'Bought' : 'Sold'} ${Math.abs(d)} ${x.en}`], { mine: true, flow: true })
+  return null
 }
 export function onTimer(st, n, ctx) { if (st.phase === 'trade') close(st, ctx); else if (st.phase === 'result') next(st, ctx) }
 export const pub = (st) => ({
   phase: st.phase, round: st.round, rounds: st.rounds, order: st.order, prices: st.prices, history: st.history, deadline: st.deadline, winner: st.winner,
+  board: st.board || Object.fromEntries(st.order.map((p) => [p, START_CASH])), book: forTV(st).filter((e) => e.day),
   res: st.phase === 'trade' ? null : st.res, net: st.phase === 'trade' ? null : Object.fromEntries(st.order.map((p) => [p, Math.round(net(st, p))])),
 })
-export const priv = (st, pid) => (st.order.includes(pid) ? { cash: st.cash[pid], hold: st.hold[pid], tip: st.tips ? { s: st.tips[pid].s, pct: st.tips[pid].pct } : null, net: Math.round(net(st, pid)) } : null)
+export const priv = (st, pid) => (st.order.includes(pid) ? { cash: st.cash[pid], hold: st.hold[pid], tip: st.tips ? { s: st.tips[pid].s, pct: st.tips[pid].pct } : null, net: Math.round(net(st, pid)), book: forMe(st, pid).filter((e) => !e.day) } : null)
 
 export function Settings({ settings, set }) {
   return <div className="flex flex-col gap-1"><div className="font-bold">交易日 / Days</div><div className="flex gap-2">{[3, 5, 7].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div>
@@ -87,6 +101,7 @@ export function Phone({ pub, me, send, t }) {
         <Sprite name={'sx-' + x.id} size={48} /><div className="flex-1 min-w-0"><div className="font-black truncate">{t(x.zh, x.en)}</div><div className="text-sm">{u.prices[x.id]} · {t('持仓', 'Own')} <b className={m.hold[x.id] < 0 ? 'text-rose-300' : ''}>{m.hold[x.id]}</b></div></div>
         {u.phase === 'trade' && <div className="grid grid-cols-4 gap-1 text-sm font-black">{[-5, -1, 1, 5].map((d) => <button key={d} onClick={() => send({ a: 'trade', s: x.id, d })} className={`rounded-lg px-2 py-2 ${d > 0 ? 'bg-emerald-500' : 'bg-rose-500'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>}</div>)}
       <div className="text-xs opacity-70 text-center">{t('负数 = 做空（价格下跌时赚钱）', 'Negative = short (profit when price falls)')}</div>
+      <MyMoney book={m.book} t={t} label={(r) => t(`第${r}天`, `Day ${r}`)} />
     </div>
   )
 }
@@ -99,6 +114,8 @@ export function TV({ v, t, name }) {
         <Sprite name={'sx-' + x.id} size={104} /><div className="flex-1 min-w-0"><div className="cute text-2xl truncate">{t(x.zh, x.en)}</div><div className="cute text-4xl" style={{ color: x.color }}>{u.prices[x.id]}</div>{p !== null && <div className={`cute text-2xl ${p > 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{p > 0 ? '▲' : '▼'} {pc(p)}</div>}</div><Spark h={u.history[x.id]} color={x.color} /></div> })}
       <div className="rounded-3xl bg-white/10 p-3 text-center flex items-center justify-center cute text-2xl">{u.phase === 'trade' ? t('🔒 每个人都有一条内幕…但有人拿到的是假消息！', '🔒 Everyone has a tip… some are FAKE!') : res ? <>😈 {t('假消息', 'Fake news')}: {res.fakers.map((p) => <span key={p} className="ml-2"><Avatar a={by[p]?.avatar} size="1.3em" />{name(p)}</span>)}</> : ''}</div>
     </div>
-    <TVPanel><div className="cute text-2xl mb-2">💼 {t('总资产', 'Net worth')}</div>{u.net ? [...u.order].sort((a, b) => u.net[b] - u.net[a]).map((p, i) => <div key={p} className="text-lg">{i + 1}. <Avatar a={by[p]?.avatar} size="1.3em" />{name(p)}<b className="float-right">{u.net[p]}</b></div>) : <div className="opacity-70 text-sm">{t('收盘后公布排名', 'Revealed at the bell')}</div>}{u.phase === 'over' && <div className="cute text-3xl mt-3 text-amber-300">🏆 {u.winner.map((p) => name(p)).join('、')}</div>}</TVPanel>
+    <TVPanel><div className="cute text-2xl mb-2">💼 {t('资产排名', 'Money ranking')}</div>
+      <MoneyTable order={u.order} total={u.board} book={u.book} by={by} t={t} why={false} label={(r) => t(`第${r}天`, `D${r}`)} />
+      <div className="opacity-60 text-sm mt-1">{t('收盘时更新', 'Updated at each bell')}</div>{u.phase === 'over' && <div className="cute text-3xl mt-3 text-amber-300">🏆 {u.winner.map((p) => name(p)).join('、')}</div>}</TVPanel>
   </>
 }

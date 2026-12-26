@@ -6,6 +6,7 @@ import { haptic } from '../../utils/soundEngine'
 import MapStage from '../MapStage'
 import { RulesBox, R, Spectator, byIdOf, secs } from '../ui'
 import * as E from './engine'
+import { MoneyTable, MyMoney, MoneyLines } from '../MoneyUI'
 export { create, handle, onTimer, pub, priv } from './engine'
 
 export const id = 'monopoly', icon = '🏮', zh = '妖灵大富翁', en = 'Spirit Town Monopoly', min = 2, max = 8
@@ -92,7 +93,7 @@ export function TV({ v, t, name }) {
     const i = u.order.indexOf(p), on = p === curId && u.phase !== 'over'
     return <div className="flex items-center gap-2 rounded-2xl px-2 py-1" style={{ width: 144, height: 60, background: 'rgba(250,246,236,.96)', border: `3px solid ${on ? '#f4a261' : '#24292e'}`, boxShadow: on ? '0 0 0 3px rgba(244,162,97,.5)' : '0 3px 0 rgba(36,41,46,.3)', opacity: u.alive[p] ? 1 : .4, color: '#24292e' }}>
       <div style={{ position: 'relative' }}><Avatar a={by[p]?.avatar} size={38} /><span style={{ position: 'absolute', left: -2, bottom: 0, width: 14, height: 14, borderRadius: '50%', background: COL[i % 8], border: '2px solid #24292e' }} /></div>
-      <div className="min-w-0 flex-1 leading-tight"><div className="font-black truncate text-sm">{by[p]?.name}{u.jailed[p] ? ' 🏮' : ''}</div><div className="text-sm font-black" style={{ color: '#a8620f' }}>🪙 {u.cash[p]}</div><div className="text-[10px] opacity-70">身家 {u.nw[p]}</div></div>
+      <div className="min-w-0 flex-1 leading-tight"><div className="font-black truncate text-sm">{['🥇', '🥈', '🥉'][[...u.order].sort((x, y) => u.nw[y] - u.nw[x]).indexOf(p)] || ''}{by[p]?.name}{u.jailed[p] ? ' 🏮' : ''}</div><div className="text-sm font-black" style={{ color: '#a8620f' }}>🪙 {u.cash[p]}</div><div className="text-[10px] opacity-70">身家 {u.nw[p]}</div></div>
     </div>
   }
   return (
@@ -109,6 +110,10 @@ export function TV({ v, t, name }) {
       {Object.entries(atTile).flatMap(([ti, arr]) => arr.map((p, k) => { const [x, y] = E.pctOf(+ti); const on = p === curId; return <div key={p} className="absolute" style={{ left: `${x}%`, top: `${y}%`, transform: `translate(${-28 + (k - (arr.length - 1) / 2) * 26}px, ${-58}px)`, transition: 'left .22s, top .22s', zIndex: 5 + (on ? 2 : 0) }}><div key={on ? hopKey : 0} className={on ? 'hop' : ''} style={{ filter: on ? 'drop-shadow(0 0 8px #f4a261)' : undefined }}><Avatar a={by[p]?.avatar} size={56} /></div></div> }))}
       {/* HUD */}
       <div className="absolute flex flex-col gap-1.5" style={{ left: 8, top: 58, zIndex: 9 }}>{u.order.slice(0, half).map((p) => <Card key={p} p={p} />)}</div>
+      {(u.book || []).length > 0 && <div className="absolute rounded-2xl px-2 py-1" style={{ left: 8, top: 326, width: 172, zIndex: 9, background: 'rgba(250,246,236,.96)', border: '3px solid #24292e', color: '#24292e' }}>
+        <div className="font-black text-sm">📒 {t('最近收支', 'Latest money')}</div>
+        <MoneyLines book={[...u.book].reverse().map((e) => ({ ...e, why: e.why.map((w) => fillName(w, name)) }))} by={by} t={t} lines={9} short />
+      </div>}
       <div className="absolute flex flex-col gap-1.5" style={{ right: 8, top: 58, zIndex: 9 }}>{u.order.slice(half).map((p) => <Card key={p} p={p} />)}</div>
       <div className="absolute px-4 py-1 rounded-full font-black" style={{ left: '50%', top: 188, transform: 'translateX(-50%)', background: 'rgba(250,246,236,.96)', border: '3px solid #24292e', color: '#24292e', zIndex: 9 }}>{u.rounds ? `第 ${u.round}/${u.rounds} 回合` : `第 ${u.round} 回合`} · ⛲ {u.pot}{u.deadline && u.phase !== 'after' && u.phase !== 'moving' ? ` · ⏱ ${secs(u.deadline)}s` : ''}</div>
       {/* centre island */}
@@ -162,9 +167,9 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 min-h-0">
       <div className="flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2"><Avatar a={by[pid]?.avatar} size={36} /><div className="font-black flex-1">{name(pid)}</div><div className="cute text-2xl" style={{ color: '#a8620f' }}>🪙 {cash}</div></div>
-      <div className="flex gap-2"><button onClick={() => setTab('game')} className={`flex-1 rounded-xl py-1 font-black ${tab === 'game' ? 'bg-amber-400 text-[#24292e]' : 'bg-white/15'}`}>🎲 游戏</button><button onClick={() => setTab('props')} className={`flex-1 rounded-xl py-1 font-black ${tab === 'props' ? 'bg-amber-400 text-[#24292e]' : 'bg-white/15'}`}>🏠 我的地产 ({m.mine.length})</button></div>
+      <div className="flex gap-2"><button onClick={() => setTab('game')} className={`flex-1 rounded-xl py-1 font-black ${tab === 'game' ? 'bg-amber-400 text-[#24292e]' : 'bg-white/15'}`}>🎲 游戏</button><button onClick={() => setTab('props')} className={`flex-1 rounded-xl py-1 font-black ${tab === 'props' ? 'bg-amber-400 text-[#24292e]' : 'bg-white/15'}`}>🏠 我的地产 ({m.mine.length})</button><button onClick={() => setTab('money')} className={`flex-1 rounded-xl py-1 font-black ${tab === 'money' ? 'bg-amber-400 text-[#24292e]' : 'bg-white/15'}`}>📒 {t('排名收支', 'Money')}</button></div>
       <div className="flex-1 min-h-0 overflow-auto flex flex-col gap-2">
-        {tab === 'game' ? body : <div className="flex flex-col gap-2">{m.mine.length === 0 && <div className="text-center opacity-70 py-6">还没有地产</div>}{m.mine.map((ti) => { const pr = u.props[ti], tt = E.TILES[ti]; return <div key={ti} className="rounded-2xl bg-white/10 p-2 flex items-center gap-2"><span style={{ width: 14, height: 14, borderRadius: 4, background: E.GROUPS[tt.g].c, border: '2px solid #24292e' }} /><div className="flex-1 font-black">{tt.zh}<div className="text-xs opacity-70 font-normal">{pr.mort ? '已抵押' : E.LV_NAME[pr.lv]} · 租金 {E.rentOf(u, ti)}</div></div><span className="text-sm">{tt.price}</span></div> })}<div className="text-sm opacity-70 text-center">身家 {u.nw[pid]}</div></div>}
+        {tab === 'game' ? body : tab === 'money' ? <><div className="rounded-2xl p-2" style={{ background: '#faf6ec', color: '#24292e', border: '2px solid #24292e' }}><MoneyTable order={u.order} total={u.nw} book={u.book} by={by} t={t} why={false} /></div><MyMoney book={(u.book || []).filter((e) => e.p === pid)} t={t} /></> : <div className="flex flex-col gap-2">{m.mine.length === 0 && <div className="text-center opacity-70 py-6">还没有地产</div>}{m.mine.map((ti) => { const pr = u.props[ti], tt = E.TILES[ti]; return <div key={ti} className="rounded-2xl bg-white/10 p-2 flex items-center gap-2"><span style={{ width: 14, height: 14, borderRadius: 4, background: E.GROUPS[tt.g].c, border: '2px solid #24292e' }} /><div className="flex-1 font-black">{tt.zh}<div className="text-xs opacity-70 font-normal">{pr.mort ? '已抵押' : E.LV_NAME[pr.lv]} · 租金 {E.rentOf(u, ti)}</div></div><span className="text-sm">{tt.price}</span></div> })}<div className="text-sm opacity-70 text-center">身家 {u.nw[pid]}</div></div>}
       </div>
       <div className="flex gap-2">{EM.map((k, i) => <button key={k} onClick={() => go('emote', { k: ['😭 房租太贵', '💰 发财了', '😈 哈哈'][i] })} className="flex-1 rounded-xl bg-white/15 py-1 text-sm font-black">{['😭 房租太贵', '💰 发财了', '😈 哈哈'][i]}</button>)}</div>
     </div>
