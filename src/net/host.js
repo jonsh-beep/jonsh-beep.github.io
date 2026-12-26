@@ -105,6 +105,7 @@ export class Host {
     this.watchers.forEach((c) => { if (c.open) c.send({ type: 'state', pub: this.publicView() }) })
   }
   save() {
+    if (this.dead) return // a host that has been taken down must not overwrite what comes after it
     try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
   }
   // a tick of a realtime game: the screens get every frame, each phone only when something on it changed
@@ -453,5 +454,5 @@ export class Host {
       })(),
     }
   }
-  destroy() { clearTimeout(this.cutTimer); clearInterval(this.mapTimer); try { this.peer.destroy() } catch {} }
+  destroy() { this.dead = true; clearTimeout(this.cutTimer); clearInterval(this.mapTimer); try { this.peer.destroy() } catch {} }
 }

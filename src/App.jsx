@@ -1,4 +1,5 @@
 import WatchTV from './views/WatchTV'
+import Recover from './Recover'
 import { useEffect, useState } from 'react'
 import TV from './views/TV'
 import Play from './views/Play'
@@ -20,7 +21,8 @@ export default function App() {
   useEffect(() => { const f = () => setR(parse()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   const { t } = useT()
   useEffect(() => { installAutoUnlock() }, [])
-  return <><View r={r} t={t} /><ParticleOverlay /></>
+  const mainTV = (r.path === '/tv' || r.path === '/t') && r.main && !r.room
+  return <><Recover key={r.path} mainTV={mainTV}><View r={r} t={t} /></Recover><ParticleOverlay /></>
 }
 function View({ r, t }) {
   // the bare TV link asks first; choosing "main TV" adds ?main=1, so a reload goes straight back to the room
