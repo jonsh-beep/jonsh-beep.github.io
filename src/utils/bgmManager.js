@@ -4,7 +4,7 @@ const BY_MOOD = {
   lobby: ['lobby'],
   strategy: ['poker', 'territory', 'monopoly', 'codenames', 'take5', 'wits', 'stock', 'mahjong', 'battleship', 'gems', 'tiles', 'island', 'sky', 'dimsum', 'mine', 'land', 'market', 'rummy', 'gate', 'wonders', 'everdell', 'istanbul', 'architects', 'smallworld', 'bazaar', 'lanterntown', 'glasswindow'],
   party: ['telephone', 'fakeartist', 'wavelength', 'trivia', 'likely', 'justone', 'auction', 'idiom', 'quiplash', 'guessnum', 'doudizhu', 'kitten', 'ludo', 'letter', 'cabo'],
-  mystery: ['undercover', 'werewolf', 'coup', 'avalon', 'thief', 'mirror', 'liars', 'incan', 'ninja', 'dixit', 'watch'],
+  mystery: ['undercover', 'werewolf', 'coup', 'avalon', 'thief', 'mirror', 'liars', 'incan', 'ninja', 'dixit', 'watch', 'beacon'],
   action: ['quicktap', 'chaos', 'bomb', 'cashguns', 'camel', 'stack', 'ducks', 'worksite'],
 }
 export const MOODS = Object.keys(BY_MOOD)

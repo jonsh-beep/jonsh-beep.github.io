@@ -56,7 +56,7 @@ export const ZONES = [
   zone('temple', '竹林灵殿', 'Bamboo Temple', '竹林', 'Bamboo', 0.56, 0.20, 't9', 0.12, '🎋', '#7bc86c', ['mirror', 'codenames', 'trivia', 'justone', 'idiom', 'wavelength', 'guessnum', 'wonders', 'everdell', 'tiles', 'sky', 'lanterntown', 'glasswindow']),
   zone('shrine', '月影古祠', 'Moonlit Shrine', '古祠', 'Shrine', 0.85, 0.31, 's4', 0.205, '🌙', '#b27cf0', ['werewolf', 'avalon', 'coup', 'undercover', 'thief', 'ninja', 'letter', 'mine', 'land', 'watch']),
   zone('stage', '樱花戏台', 'Blossom Stage', '戏台', 'Stage', 0.23, 0.75, 'w6', 0.63, '🌸', '#f497b6', ['telephone', 'fakeartist', 'quiplash', 'likely', 'take5', 'camel', 'dixit', 'cabo', 'dimsum', 'ludo', 'kitten', 'architects']),
-  zone('arena', '演武码头', 'Arena & Dock', '码头', 'Dock', 0.69, 0.70, 'a3', 0.60, '⚔️', '#6f8cff', ['chaos', 'bomb', 'quicktap', 'incan', 'cashguns', 'territory', 'stack', 'battleship', 'ducks', 'island', 'worksite']),
+  zone('arena', '演武码头', 'Arena & Dock', '码头', 'Dock', 0.69, 0.70, 'a3', 0.60, '⚔️', '#6f8cff', ['chaos', 'bomb', 'quicktap', 'incan', 'cashguns', 'territory', 'stack', 'battleship', 'ducks', 'island', 'worksite', 'beacon']),
 ]
 export const zoneById = (id) => ZONES.find((z) => z.id === id)
 export const zoneAt = (x, y) => ZONES.find((z) => Math.hypot(x - z.x, y - z.y) < (z.id === 'plaza' ? ZONE_R * 1.4 : ZONE_R))
