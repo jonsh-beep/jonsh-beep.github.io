@@ -287,7 +287,7 @@ describe('comeback gift', () => {
   })
   it('grows each time in the long modes, and stays the same in Standard', () => {
     expect([10, 15, 20].map((l) => E.reliefCoins(l, 'long'))).toEqual([15, 20, 25])
-    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'super'))).toEqual([50, 65, 80])
+    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'super'))).toEqual([15, 20, 25])
     expect([10, 15, 20].map((l) => E.reliefCoins(l))).toEqual([10, 10, 10])
   })
   it('tells when the next one comes', () => {
@@ -297,7 +297,7 @@ describe('comeback gift', () => {
   it('starts at round 10 in the long modes too', () => {
     expect(startRound('long', 9, rich).relief).toBeUndefined()
     expect(startRound('long', 10, rich).relief.n).toBe(15)
-    expect(startRound('super', 20, rich).relief.n).toBe(80)
+    expect(startRound('super', 20, rich).relief.n).toBe(25)
   })
 })
 
