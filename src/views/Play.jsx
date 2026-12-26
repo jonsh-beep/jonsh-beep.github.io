@@ -99,17 +99,17 @@ function Join({ onDone, initial = null, onCancel, onLogout }) {
   const [name, setName] = useState(initial?.name || '')
   const [av, setAv] = useState(initial?.avatar && AVATARS.includes(initial.avatar) ? initial.avatar : AVATARS[0])
   return (
-    <div className="h-full p-5 flex flex-col gap-4 relative overflow-y-auto">
+    <div className="h-full p-5 flex flex-col gap-3 relative overflow-y-auto">
       <NeonBackdrop count={7} />
       <div className="relative z-[1] flex justify-between items-center"><h1 className="text-4xl neon-text text-amber-300">🎉 小银</h1><LangToggle /></div>
-      <div className="relative z-[1] flex justify-center"><div key={av} className="join-pop"><Avatar a={av} size={130} /></div></div>
+      <div className="relative z-[1] flex justify-center"><div key={av} className="join-pop"><Avatar a={av} size={94} /></div></div>
       <input value={name} onChange={(e) => setName(e.target.value)} maxLength={10} placeholder={t('你的名字', 'Your name')} className="relative z-[1] rounded-2xl bg-white/10 px-4 py-3 text-2xl text-center" />
       <div className="relative z-[1] text-center cute text-lg" style={{ color: '#fdeec4' }}>{CHARS.find((c) => c[3] === av)?.[lang === 'zh' ? 1 : 2]}</div>
-      <div className="relative z-[1] grid grid-cols-3 min-[360px]:grid-cols-4 gap-2">
-        {CHARS.map(([k, zh, en, a]) => <button key={k} onClick={() => { setAv(a); sfx.chime(CHARS.findIndex((c) => c[3] === a)) }} className="rounded-2xl py-1.5 flex flex-col items-center transition" style={{ background: a === av ? '#faf6ec' : 'rgba(250,246,236,.16)', border: `3px solid ${a === av ? '#24292e' : 'transparent'}`, transform: a === av ? 'scale(1.08)' : 'none', boxShadow: a === av ? '0 4px 0 rgba(0,0,0,.35)' : 'none' }}><Avatar a={a} size={58} /><span className="text-[11px] font-black" style={{ color: a === av ? '#24292e' : '#fff' }}>{lang === 'zh' ? zh : en.split(' ').slice(-2).join(' ')}</span></button>)}
+      <div className="relative z-[1] grid grid-cols-4 min-[360px]:grid-cols-5 gap-1.5">
+        {CHARS.map(([k, zh, en, a]) => <button key={k} onClick={() => { setAv(a); sfx.chime(CHARS.findIndex((c) => c[3] === a)) }} className="rounded-2xl py-1.5 flex flex-col items-center transition" style={{ background: a === av ? '#faf6ec' : 'rgba(250,246,236,.16)', border: `3px solid ${a === av ? '#24292e' : 'transparent'}`, transform: a === av ? 'scale(1.08)' : 'none', boxShadow: a === av ? '0 4px 0 rgba(0,0,0,.35)' : 'none' }}><Avatar a={a} size={50} /><span className="text-[11px] font-black whitespace-nowrap" style={{ color: a === av ? '#24292e' : '#fff' }}>{lang === 'zh' ? zh : en.split(' ').slice(-2).join(' ')}</span></button>)}
       </div>
       {!initial && <div className="relative z-[1]"><GameBrowser /></div>}
-      <Btn3D tone="emerald" disabled={!name.trim()} onClick={() => onDone(name.trim(), av)} className="relative z-[1] mt-auto text-xl">{initial ? t('保存', 'Save') : t('加入游戏', 'Join')} {initial ? '✅' : '🚀'}</Btn3D>
+      <div className="sticky bottom-0 z-[2] mt-auto shrink-0 flex flex-col rounded-2xl" style={{ background: '#2a5955' }}><Btn3D tone="emerald" disabled={!name.trim()} onClick={() => onDone(name.trim(), av)} className="text-xl">{initial ? t('保存', 'Save') : t('加入游戏', 'Join')} {initial ? '✅' : '🚀'}</Btn3D></div>
       {initial && <div className="relative z-[1] flex gap-2">
         <button onClick={onCancel} className="btn bg-white/20 flex-1 !py-2">{t('取消', 'Cancel')}</button>
         <button onClick={() => confirm(t('退出后会离开房间，确定吗？', 'Log out and leave the room?')) && onLogout()} className="btn bg-rose-600 flex-1 !py-2">🚪 {t('退出登录', 'Log out')}</button>
