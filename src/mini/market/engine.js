@@ -6,7 +6,7 @@ const T = { roll: 30000, reroll: 15000, steal: 30000, buy: 45000 }
 export const CAP = 70 // rounds after which the richest builder wins
 export const STOCK = 6
 // the God of Wealth helps whoever is worth the least, so a slow start is not the end of the game
-export const RELIEF = { from: { standard: 10, long: 20, super: 20 }, every: 10, coins: { standard: 10, long: 30, super: 50 } }
+export const RELIEF = { from: { standard: 10, long: 20, super: 20 }, every: 5, coins: { standard: 10, long: 30, super: 50 } }
 export const reliefLap = (lap, mode = 'standard') => RELIEF.from[mode] + Math.max(0, Math.ceil((lap - RELIEF.from[mode]) / RELIEF.every)) * RELIEF.every // this round or the next one that pays
 
 // 深夜场: late on the shops sell out, so from this round the market gets wilder. A third die brings 13 and 14 into play,
@@ -53,7 +53,7 @@ export const TAX_CAP = 5
 const nightMark = (zh, en, long, sup, zhd, end) => ({ zh, en, cost: { long, super: sup }, zhd, end })
 export const NIGHT_MARKS = {
   station: nightMark('石桥', 'Bridge', 22, 30, '可掷 2 颗：自己回合两颗骰子和总数都算', 'Roll 2: on your turn each die and the total count'),
-  arch: nightMark('灵门', 'Spirit Gate', 50, 90, '包子铺、茶摊、酒楼每张多收 1', 'Bakery, Cafe and Restaurant each earn +1'),
+  arch: nightMark('灵门', 'Spirit Gate', 50, 90, '包子铺、茶摊、酒楼每张多收 1；夜巡夜轮流当巡夜人收钱', 'Bakery, Cafe and Restaurant +1; on watch nights take turns collecting as the watchman'),
   harbor: nightMark('码头', 'Harbour', 60, 115, '掷出 10 以上可选择加 2；渔船收入翻倍', 'On 10+ you may add 2; boats pay double'),
   bank: nightMark('钱庄', 'Bank', 70, 135, '每轮挡掉最大的一笔付款，不怕夜巡，回合开始 +1', 'Blocks your biggest charge once a round, safe from the watch, +1 a turn'),
   stage: nightMark('茶楼', 'Tea House', 95, 175, '掷出对子再走一回合', 'Doubles give another turn'),
@@ -69,6 +69,9 @@ export const EVENTS = {
   price: { zh: '涨价', en: 'Price rise', zhd: '店铺贵 1，还没人买过的店便宜 1', end: 'Shops +1; shops nobody has bought -1', icon: '📈' },
 }
 export const WATCH_LIMIT = { long: 40, super: 90 } // coins you may hold on a watch night
+// on a night-watch night the owners of this landmark take turns as the watchman, and everyone else pays them
+export const WATCH_MARK = 'arch'
+export const WATCH_MIN = { long: 5, super: 10 } // the least each rival pays the watchman
 export const isNight = (st) => !!st.mode && st.mode !== 'standard'
 export const shopKeys = (st) => (isNight(st) ? Object.keys(ALL_SHOPS) : SHOP_KEYS)
 export const markKeys = (st) => (isNight(st) ? Object.keys(NIGHT_MARKS) : MARK_KEYS)
@@ -266,19 +269,34 @@ function finish(st, winner, ctx) {
 }
 export const won = (st, pid) => (isNight(st) ? has(st, pid, 'lantern') : st.marks[pid].length >= MARK_KEYS.length)
 
+// the post passes round the table: the first gate owner after whoever held it last
+function nextGuard(st) {
+  const from = st.order.indexOf(st.lastGuard) + 1
+  const turn = [...st.order.slice(from), ...st.order.slice(0, from)]
+  const guard = turn.find((p) => has(st, p, WATCH_MARK)) || null
+  if (guard) st.lastGuard = guard
+  return guard
+}
+
 // a new round brings the night that was announced, and announces the one after
 function newRound(st) {
   st.round++
   st.night = st.nextNight
   st.nextNight = drawNight(st.night)
   st.shield = {}
+  st.guard = st.night === 'watch' ? nextGuard(st) : null
   const fined = {}
   if (st.night === 'watch') for (const p of st.order) {
-    if (has(st, p, 'bank') || st.coins[p] <= WATCH_LIMIT[st.mode]) continue
-    fined[p] = Math.ceil((st.coins[p] - WATCH_LIMIT[st.mode]) / 2)
-    st.coins[p] -= fined[p]
+    if (p === st.guard || has(st, p, 'bank')) continue
+    // the fine on a full purse; with a watchman on duty nobody gets away with less than the minimum
+    const over = Math.max(0, Math.ceil((st.coins[p] - WATCH_LIMIT[st.mode]) / 2))
+    const due = Math.min(st.coins[p], st.guard ? Math.max(over, WATCH_MIN[st.mode]) : over)
+    if (!due) continue
+    fined[p] = due
+    st.coins[p] -= due
+    if (st.guard) st.coins[st.guard] += due
   }
-  log(st, 'night', undefined, { night: st.night, fined })
+  log(st, 'night', undefined, { night: st.night, fined, guard: st.guard })
   return fined
 }
 
@@ -298,7 +316,7 @@ function endTurn(st, ctx) {
     }
   } else log(st, 'again', pid)
   nextEntry(st)
-  for (const p in fined) note(st, { from: p, to: null, n: fined[p], k: 'watch' })
+  for (const p in fined) note(st, { from: p, to: st.guard || null, n: fined[p], k: 'watch' })
   for (const p of gifted) note(st, { from: null, to: p, n: st.relief.n, k: 'relief' })
   if (isNight(st) && has(st, st.turn, 'bank')) { st.coins[st.turn]++; note(st, { from: null, to: st.turn, n: 1, k: 'interest' }) }
   st.turnNo++; st.phase = 'roll'; st.rerolled = false
@@ -372,7 +390,7 @@ export function pub(st) {
     mode: st.mode || 'standard', phase: st.phase, order: st.order, turn: st.turn, turnNo: st.turnNo, deadline: st.deadline, coins: st.coins, shops: st.shops, marks: st.marks, supply: st.supply,
     lap: st.lap || 1, relief: st.relief || null,
     dice: st.dice, rollNo: st.rollNo, flows: st.flows, winner: st.winner, events: st.events, ledger: st.ledger || [],
-    ...(isNight(st) ? { round: st.round, night: st.night, nextNight: st.nextNight, fired: st.fired, boost: st.boost, beacons: st.beacons } : {}),
+    ...(isNight(st) ? { round: st.round, night: st.night, nextNight: st.nextNight, fired: st.fired, boost: st.boost, beacons: st.beacons, guard: st.guard || null } : {}),
     scores: Object.fromEntries(st.order.map((p) => [p, st.marks[p].length * 10 + (st.winner === p ? 5 : 0)])),
   }
 }

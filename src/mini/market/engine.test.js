@@ -263,8 +263,8 @@ describe('comeback gift', () => {
   }
   const rich = (st) => { st.coins = { p0: 40, p1: 2, p2: 30 } }
 
-  it('pays whoever is worth the least at round 10 in Standard and every 10 rounds after', () => {
-    for (const [lap, pays] of [[9, false], [10, true], [11, false], [20, true], [30, true]]) {
+  it('pays whoever is worth the least at round 10 in Standard and every 5 rounds after', () => {
+    for (const [lap, pays] of [[9, false], [10, true], [11, false], [15, true], [20, true]]) {
       const st = startRound('standard', lap, rich)
       expect(st.lap).toBe(lap)
       expect(st.coins.p1, `round ${lap}`).toBe(pays ? 12 : 2)
@@ -286,8 +286,8 @@ describe('comeback gift', () => {
     expect(startRound('standard', 20, (s) => { s.coins = { p0: 7, p1: 7, p2: 7 } }).relief).toBeUndefined()
   })
   it('tells when the next one comes', () => {
-    expect([1, 10, 11, 20, 21].map((l) => E.reliefLap(l))).toEqual([10, 10, 20, 20, 30])
-    expect([1, 11, 20, 21].map((l) => E.reliefLap(l, 'long'))).toEqual([20, 20, 20, 30])
+    expect([1, 10, 11, 15, 16].map((l) => E.reliefLap(l))).toEqual([10, 10, 15, 15, 20])
+    expect([1, 11, 20, 21].map((l) => E.reliefLap(l, 'long'))).toEqual([20, 20, 20, 25])
   })
   it('waits until round 20 in the long modes', () => {
     expect(startRound('long', 10, rich).relief).toBeUndefined()
@@ -374,5 +374,44 @@ describe('the Bank', () => {
     expect(st.coins).toEqual({ p0: 18, p1: 0, p2: 2 })
     E.settle(st, 'p0', 9)
     expect(st.coins).toEqual({ p0: 10, p1: 6, p2: 4 })
+  })
+})
+
+describe('the watchman', () => {
+  // start a night-watch round with these purses
+  const watch = (st) => {
+    st.nextNight = 'watch'
+    st.lap = 4; st.turn = 'p2'
+    toBuy(st)
+    E.handle(st, 'p2', { a: 'pass' }, ctx())
+  }
+  const make = (gates, coins) => {
+    const st = E.create(ids(3), { ...E.defaults, mode: 'long' }, ctx())
+    for (const p of gates) st.marks[p] = ['arch']
+    st.coins = { ...coins }
+    return st
+  }
+  it('is a gate owner, collects from the others, and takes no less than the minimum', () => {
+    const st = make(['p1'], { p0: 50, p1: 10, p2: 3 })
+    watch(st)
+    expect(st.guard).toBe('p1')
+    expect(st.coins).toEqual({ p0: 45, p1: 18, p2: 0 }) // p0 is 10 over the limit (5), p2 has only 3
+    expect(st.ledger.at(-1).rows).toContainEqual({ from: 'p0', to: 'p1', n: 5, k: 'watch' })
+  })
+  it('takes turns between gate owners', () => {
+    const st = make(['p0', 'p2'], { p0: 20, p1: 40, p2: 20 })
+    const seen = []
+    for (let i = 0; i < 3; i++) { watch(st); seen.push(st.guard) }
+    expect(seen).toEqual(['p0', 'p2', 'p0'])
+  })
+  it('leaves Bank owners alone, and fines as before when nobody has the gate', () => {
+    const held = make(['p1'], { p0: 20, p1: 0, p2: 20 })
+    held.marks.p0 = ['bank']
+    watch(held)
+    expect(held.coins.p0).toBeGreaterThanOrEqual(20)
+    const none = make([], { p0: 50, p1: 10, p2: 3 })
+    watch(none)
+    expect(none.guard).toBeNull()
+    expect(none.coins).toEqual({ p0: 45, p1: 10, p2: 3 })
   })
 })
