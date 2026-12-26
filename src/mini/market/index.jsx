@@ -6,7 +6,7 @@ import { say } from '../../utils/voiceModerator'
 import { useT } from '../../i18n'
 import { Sprite } from '../../components/art/Art'
 import * as E from './engine'
-import { MARKS, ALL_SHOPS as SHOPS, NIGHT_MARKS, MODES, EVENTS, BEACONS, WATCH_LIMIT, isNight, shopKeys, markKeys, markInfo, costOf, total } from './engine'
+import { RELIEF, reliefLap, MARKS, ALL_SHOPS as SHOPS, NIGHT_MARKS, MODES, EVENTS, BEACONS, WATCH_LIMIT, isNight, shopKeys, markKeys, markInfo, costOf, total } from './engine'
 
 export const id = 'market', icon = '🏮', zh = '妖灵夜市', en = 'Spirit Night Market', min = 2, max = 5
 export { defaults } from './engine'
@@ -95,6 +95,7 @@ export function Rules({ big }) {
       <R k="红铺 Red">别人掷到时，掷骰的人付钱给你（先结算）。 / Whoever rolls the number pays you, before anything else.</R>
       <R k="紫铺 Purple">自己掷到时，每位对手付你钱，每人限一座。 / On your roll every rival pays you; one per player.</R>
       <R k="保底 Broke">结算后身无分文，送 1 枚铜钱。 / End a roll with no coins and you get 1.</R>
+      <R k="财神接济 Comeback">{`第 ${RELIEF.from} 轮开始时，身家最少的人得到财神接济：标准 ${RELIEF.coins.standard} 铜钱、长夜版 ${RELIEF.coins.long}、超级 ${RELIEF.coins.super}。之后每 ${RELIEF.every} 轮再来一次（第 30、40 轮……）。身家 = 手上铜钱 + 店铺原价 + 地标价，所以花光铜钱不算穷。并列最少的人各得一份；大家一样多就不发。 / At the start of round ${RELIEF.from}, whoever is worth the least gets a gift: ${RELIEF.coins.standard} coins (Standard), ${RELIEF.coins.long} (Long), ${RELIEF.coins.super} (Super). It repeats every ${RELIEF.every} rounds. Worth = coins + shops at list price + landmarks, so spending everything does not make you poor. Players tied for least each get it; nobody does if all are level.`}</R>
       <R k="长夜版 Long Night">地标更贵，多 4 家店和码头、钱庄、天灯台。先建任意 5 座，再点亮天灯台获胜（超级版要点 3 盏）。 / Dearer landmarks, four more shops. Build any 5 of 6, then light the Sky Lantern (3 lights in Super).</R>
       <R k="石桥 Bridge">长夜版里掷 2 颗时，你的店对两颗骰子和总数都生效，每家店每次只收一次。 / Long nights: rolling two, your shops answer to each die and the total, once per roll.</R>
       <R k="夜象 Nights">每一轮有一个夜象，下一个会提前显示。 / Each round has a night event, and the next one is shown ahead.</R>
@@ -146,6 +147,7 @@ function reason(f, t) {
   if (f.k === 'buy') { const c = SHOPS[f.key] || NIGHT_MARKS[f.key] || MARKS[f.key]; return `${t('买', 'bought ')}${t(c.zh, c.en)}` }
   if (f.k === 'alms') return t('保底', 'alms')
   if (f.k === 'interest') return t('钱庄利息', 'bank interest')
+  if (f.k === 'relief') return t('财神接济', 'comeback gift')
   if (f.k === 'watch') return t('夜巡罚款', 'watch fine')
   if (f.k === 'shield') return t('钱庄挡下', 'bank blocked')
   return `${t(SHOPS[f.k].zh, SHOPS[f.k].en)}${f.via ? t('·石桥', ' ·Bridge') : ''}${f.ev ? EVENTS[f.ev].icon : ''}`
@@ -186,6 +188,18 @@ function MyHistory({ u, me, by, t }) {
         })}
         {!rows.length && <div className="opacity-60">{t('还没有收支', 'No coins moved yet')}</div>}
       </div>
+    </div>
+  )
+}
+
+// who the God of Wealth has just helped, or when the next gift comes
+function ReliefLine({ u, by, t }) {
+  if (u.phase === 'over') return null
+  const just = u.relief?.lap === u.lap
+  return (
+    <div className="rounded-xl px-2 py-1 text-sm font-black text-center leading-tight" style={{ background: just ? '#ffd166' : '#ffefc4', color: '#24292e', border: '2px solid #24292e', textShadow: 'none', animation: just ? 'pop .4s ease-out' : 'none' }}>
+      💰 {just ? t(`财神接济 ${u.relief.who.map((p) => by[p]?.name).join('、')}：+${u.relief.n}`, `Comeback gift for ${u.relief.who.map((p) => by[p]?.name).join(', ')}: +${u.relief.n}`)
+        : t(`第 ${reliefLap(u.lap + 1)} 轮：身家最少的人 +${RELIEF.coins[u.mode]}（现在第 ${u.lap} 轮）`, `Round ${reliefLap(u.lap + 1)}: the poorest gets +${RELIEF.coins[u.mode]} (now ${u.lap})`)}
     </div>
   )
 }
@@ -237,8 +251,9 @@ export function Phone({ pub, me, send, t }) {
           <button onClick={() => send({ a: 'pass' })} className="btn bg-white/20 !py-3">{t('不买', 'Skip')}</button>
         </div>}
       </div>
-      {u.phase !== 'over' && (mine ? <div className="cute text-xl text-center text-amber-300 pop">{t('轮到你了！', 'Your turn!')}</div> : <div className="text-center opacity-80">{t('等待', 'Waiting for')} <Who p={by[u.turn]} />…</div>)}
+      {u.phase !== 'over' && (mine ? <div className="cute text-xl text-center pop rounded-full mx-auto px-4 py-0.5" style={{ background: '#ffe39a', color: '#24292e', textShadow: 'none' }}>{t('轮到你了！', 'Your turn!')}</div> : <div className="text-center opacity-80">{t('等待', 'Waiting for')} <Who p={by[u.turn]} />…</div>)}
       {night && u.phase !== 'over' && <Nights u={u} t={t} />}
+      <ReliefLine u={u} by={by} t={t} />
       {u.phase === 'over' && <div className="rounded-2xl bg-amber-400/20 p-3 text-center cute text-2xl pop">🏆 <Who p={by[u.winner]} /> {t('赢了！', 'wins!')}</div>}
 
       {u.dice && <div key={u.rollNo} className="flex justify-center items-center gap-3 die-toss">{u.dice.map((d, i) => <Die key={i} n={d} size={48} />)}<b className="text-2xl">= {total(u)}{u.boost && ' ⚓'}</b></div>}
@@ -304,6 +319,7 @@ function useCalls(u, name) {
       else if (e.k === 'beacon') say(`${who}点亮了第${e.n}盏天灯！`, `${who} lit lantern ${e.n}!`, { priority: 2 })
       else if (e.k === 'night') say(`新的一夜，${EVENTS[e.night].zh}。${EVENTS[e.night].zhd}`, `A new night: ${EVENTS[e.night].en}. ${EVENTS[e.night].end}`, { priority: 2 })
       else if (e.k === 'buy') say(`${who}买下${SHOPS[e.key].zh}`, `${who} buys a ${SHOPS[e.key].en}`)
+      else if (e.k === 'relief') say(`财神接济${e.who.map(name).join('、')}，得 ${e.n} 铜钱`, `A comeback gift of ${e.n} coins for ${e.who.map(name).join(' and ')}`, { priority: 2 })
       else if (e.k === 'again') say(`对子！${who}再来一回合`, `Doubles! ${who} goes again`, { priority: 1 })
       else if (e.k === 'win') say(`${who}赢下了夜市！`, `${who} wins the night market!`, { priority: 2 })
     }
@@ -393,6 +409,7 @@ export function TV({ v, t, name }) {
       <TVPanel tall>
         <div className="cute text-2xl">🏮 {t('妖灵夜市', 'Spirit Night Market')}</div>
         <div className="text-base mb-2">{night ? t(`${MODES[u.mode].zh}：先点亮天灯台者胜`, `${MODES[u.mode].en}: light the Sky Lantern to win`) : t('先建成 4 座地标者胜', 'First to 4 landmarks wins')}</div>
+        <div className="mb-2"><ReliefLine u={u} by={by} t={t} /></div>
         {[...u.order].sort((a, b) => u.marks[b].length - u.marks[a].length || u.coins[b] - u.coins[a]).map((p) => <div key={p} className="flex items-center gap-2 text-xl mb-1"><Avatar a={by[p]?.avatar} size={34} /><b className="flex-1 truncate">{by[p]?.name}</b><b className="whitespace-nowrap">🏯{u.marks[p].length} 🪙{u.coins[p]}</b></div>)}
         <div className="mt-2 mb-1 font-black text-base">{t('收支记录（最近 3 轮）', 'Coins, last 3 rounds')}</div>
         <History u={u} by={by} t={t} />

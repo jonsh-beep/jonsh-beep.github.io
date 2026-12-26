@@ -250,3 +250,42 @@ describe('money history', () => {
     expect(Math.max(...laps) - Math.min(...laps)).toBe(E.HISTORY_ROUNDS)
   })
 })
+
+describe('comeback gift', () => {
+  // end the last player's turn of round `lap`, so the next round starts
+  const startRound = (mode, lap, set) => {
+    const st = E.create(ids(3), { ...E.defaults, mode }, ctx())
+    st.lap = lap - 1; st.turn = 'p2'
+    set(st)
+    toBuy(st)
+    E.handle(st, 'p2', { a: 'pass' }, ctx())
+    return st
+  }
+  const rich = (st) => { st.coins = { p0: 40, p1: 2, p2: 30 } }
+
+  it('pays whoever is worth the least at round 20 and every 10 rounds after', () => {
+    for (const [lap, pays] of [[19, false], [20, true], [21, false], [30, true], [40, true]]) {
+      const st = startRound('standard', lap, rich)
+      expect(st.lap).toBe(lap)
+      expect(st.coins.p1, `round ${lap}`).toBe(pays ? 12 : 2)
+      expect(st.coins.p0).toBe(40)
+    }
+  })
+  it('gives more in the long modes and writes it in the history', () => {
+    const st = startRound('long', 20, rich)
+    expect(st.coins.p1).toBeGreaterThanOrEqual(32)
+    expect(st.ledger.at(-1).rows).toContainEqual({ from: null, to: 'p1', n: 30, k: 'relief' })
+    expect(E.pub(st).relief).toEqual({ lap: 20, who: ['p1'], n: 30 })
+  })
+  it('counts shops and landmarks, so an empty purse alone is not poor', () => {
+    const st = startRound('standard', 20, (s) => { s.coins = { p0: 0, p1: 5, p2: 9 }; s.marks.p0 = ['tower'] })
+    expect(st.relief.who).toEqual(['p1'])
+  })
+  it('shares between those tied for least, and skips it when all are level', () => {
+    expect(startRound('standard', 20, (s) => { s.coins = { p0: 2, p1: 2, p2: 30 } }).relief.who).toEqual(['p0', 'p1'])
+    expect(startRound('standard', 20, (s) => { s.coins = { p0: 7, p1: 7, p2: 7 } }).relief).toBeUndefined()
+  })
+  it('tells when the next one comes', () => {
+    expect([1, 20, 21, 30, 31].map(E.reliefLap)).toEqual([20, 20, 30, 30, 40])
+  })
+})

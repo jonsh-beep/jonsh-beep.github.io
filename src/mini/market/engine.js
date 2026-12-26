@@ -5,6 +5,9 @@ export const defaults = { coins: 3, mode: 'standard' }
 const T = { roll: 30000, reroll: 15000, buy: 45000 }
 export const CAP = 70 // rounds after which the richest builder wins
 export const STOCK = 6
+// the God of Wealth helps whoever is worth the least, so a slow start is not the end of the game
+export const RELIEF = { from: 20, every: 10, coins: { standard: 10, long: 30, super: 50 } }
+export const reliefLap = (lap) => RELIEF.from + Math.max(0, Math.ceil((lap - RELIEF.from) / RELIEF.every)) * RELIEF.every // this round or the next one that pays
 
 // type: all = pays on anyone's roll, own = only your roll, take = the roller pays you, grab = your roll, everyone pays you
 export const SHOPS = {
@@ -194,6 +197,19 @@ export function canBuy(st, pid, key) {
 }
 
 const worth = (st, p) => st.marks[p].reduce((s, k) => s + markInfo(st, k).cost, 0) + (st.beacons?.[p] && !has(st, p, 'lantern') ? st.beacons[p] * markInfo(st, 'lantern').cost : 0)
+// everything a player has, at list price: spending your coins does not make you poor
+export const wealth = (st, p) => st.coins[p] + worth(st, p) + Object.entries(st.shops[p]).reduce((s, [k, n]) => s + n * ALL_SHOPS[k].cost, 0)
+function relieve(st) {
+  if (reliefLap(st.lap) !== st.lap) return []
+  const all = st.order.map((p) => wealth(st, p)), low = Math.min(...all)
+  const who = st.order.filter((p, i) => all[i] === low)
+  if (who.length === st.order.length) return [] // everyone level: nobody is behind
+  const n = RELIEF.coins[st.mode || 'standard']
+  for (const p of who) st.coins[p] += n
+  st.relief = { lap: st.lap, who, n }
+  log(st, 'relief', undefined, { who, n })
+  return who
+}
 const rank = (st, a, b) => Number(has(st, b, 'lantern')) - Number(has(st, a, 'lantern')) || st.marks[b].length - st.marks[a].length || worth(st, b) - worth(st, a) || st.coins[b] - st.coins[a]
 function finish(st, winner, ctx) {
   st.winner = winner; st.phase = 'over'
@@ -223,16 +239,18 @@ function endTurn(st, ctx) {
   if (won(st, pid)) return finish(st, pid, ctx)
   if (st.turnNo >= MODES[st.mode || 'standard'].cap * st.order.length) return finish(st, st.order.slice().sort((a, b) => rank(st, a, b))[0], ctx)
   const again = has(st, pid, 'stage') && st.dice?.length === 2 && st.dice[0] === st.dice[1]
-  let fined = {}
+  let fined = {}, gifted = []
   if (!again) {
     st.turn = st.order[(st.order.indexOf(pid) + 1) % st.order.length]
     if (st.turn === st.order[0]) {
       st.lap = (st.lap || 1) + 1
       if (isNight(st)) fined = newRound(st)
+      gifted = relieve(st)
     }
   } else log(st, 'again', pid)
   nextEntry(st)
   for (const p in fined) note(st, { from: p, to: null, n: fined[p], k: 'watch' })
+  for (const p of gifted) note(st, { from: null, to: p, n: st.relief.n, k: 'relief' })
   if (isNight(st) && has(st, st.turn, 'bank')) { st.coins[st.turn]++; note(st, { from: null, to: st.turn, n: 1, k: 'interest' }) }
   st.turnNo++; st.phase = 'roll'; st.rerolled = false
   arm(st, ctx, T.roll)
@@ -297,6 +315,7 @@ export function handle(st, pid, msg, ctx) {
 export function pub(st) {
   return {
     mode: st.mode || 'standard', phase: st.phase, order: st.order, turn: st.turn, turnNo: st.turnNo, deadline: st.deadline, coins: st.coins, shops: st.shops, marks: st.marks, supply: st.supply,
+    lap: st.lap || 1, relief: st.relief || null,
     dice: st.dice, rollNo: st.rollNo, flows: st.flows, winner: st.winner, events: st.events, ledger: st.ledger || [],
     ...(isNight(st) ? { round: st.round, night: st.night, nextNight: st.nextNight, fired: st.fired, boost: st.boost, beacons: st.beacons } : {}),
     scores: Object.fromEntries(st.order.map((p) => [p, st.marks[p].length * 10 + (st.winner === p ? 5 : 0)])),
