@@ -29,7 +29,7 @@ export function Rules({ big }) {
       <R k="首出 Opening">第一次出牌只能用自己的牌，合计至少 30 点。 / Your first play uses only your own tiles and totals at least 30.</R>
       <R k="重组 Rearrange">开局后可随意拆拼桌上的组合，提交时每组都要成立，且至少打出一张手牌。 / After opening, rearrange the table freely: every set must be valid on submit, with at least one tile from your rack.</R>
       <R k="摸牌 Draw">不出牌就摸一张，超时也算摸牌。 / If you play nothing, draw a tile; so does running out of time.</R>
-      <R k="计分 Score">输家扣手牌点数（星灵石 30），赢家全收。牌堆摸空且无人能出时，手牌最轻者胜。 / Losers lose their leftover points (joker 30), the winner takes them. If the pool is gone and all pass, the lightest rack wins.</R>
+      <R k="计分 Score">输家扣手牌点数（星灵石 30），赢家全收。牌堆摸空且无人能出时，手牌最轻者胜，其他人只扣比他多出的点数。 / Losers lose their leftover points (joker 30), the winner takes them. If the pool is gone and all pass, the lightest rack wins and the others lose only the difference.</R>
     </div>
   )
 }

@@ -35,7 +35,7 @@ export function Settings({ settings, set }) {
 
 export function Rules({ big }) {
   return <RulesBox big={big}>
-    <R k="移动 Move">商人每回合直走 1-2 格。 / Move your merchant 1-2 stalls, up/down/sideways.</R>
+    <R k="移动 Move">商人每回合走 1-2 格（上下左右，可以拐弯）。 / Move your merchant 1-2 stalls, up, down or sideways; you may turn a corner.</R>
     <R k="助手 Assistants">到达时放下 1 名助手才能用摊位；那里已有你的助手则收回。去灵泉召回全部。 / Drop an assistant to use a stall, or pick up the one already there. The Fountain recalls all.</R>
     <R k="交易 Trade">装货、集市卖货换铜钱，再到宝石商、王宫、大灵庙换灵玉。 / Load goods, sell them for coins, then trade for rubies at the Gem Dealer, Palace or Great Shrine.</R>
     <R k="胜利 Win">最先集齐目标灵玉（默认 5 颗）。 / First to the target number of rubies (5).</R>

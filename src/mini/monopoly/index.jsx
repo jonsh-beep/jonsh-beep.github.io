@@ -50,8 +50,8 @@ export function Rules({ big }) {
     <R k="目标 Goal">在 32 格的妖灵小镇里买地、盖楼、收租。回合制结束时身家（现金+地产+建筑）最高者获胜，或成为最后的大亨。 / Buy, build and collect rent; richest net worth wins after the round limit, or be the last tycoon.</R>
     <R k="行动 Turn">轮到你时掷两颗骰子前进。掷出双数再来一回合，连续三次双数进结界。 / Roll two dice; doubles give another turn, three in a row jails you.</R>
     <R k="买地 Buy">落在无主地可购买；放弃则 10 秒即时竞拍，所有人都能出价。 / Buy free land, or skip to a 10 s instant auction.</R>
-    <R k="升级 Build">落在自己的地：小屋→阁楼→灵殿，租金翻倍增长；集齐同色区租金×2。 / Upgrade to 小屋 → 阁楼 → 灵殿; a full colour set doubles rent.</R>
-    <R k="特殊 Special">经过起点+200；机会/命运卡；传送门；税收进灵泉奖池，停在奖池格全部归你；客栈歇脚可付100保释或歇一回合。 / GO +200, cards, warp, tax feeds the pool, inn = pay 100 or rest.</R>
+    <R k="升级 Build">落在自己的地：小屋→阁楼→灵殿，租金是原价的 1、3、6、10 倍；集齐同色区租金再×2。 / Upgrade to 小屋 → 阁楼 → 灵殿; rent is ×1, ×3, ×6, ×10 and a full colour set doubles it.</R>
+    <R k="特殊 Special">经过起点+200；机会/命运卡；传送门；税收进灵泉奖池，停在奖池格全部归你；路过客栈格没事；被「送进客栈」后可付 100 保释或歇一回合。 / GO +200, cards, warp, tax feeds the pool, the inn does nothing unless you are sent there, then pay 100 or rest.</R>
     <R k="破产 Debt">付不起时可抵押地产；仍不够就出局。 / Mortgage to pay; if still short you are out.</R>
   </RulesBox>
 }

@@ -73,7 +73,7 @@ export function Settings({ settings, set }) {
 export function Rules({ big }) {
   return <RulesBox big={big}>
     <R k="玩法 How">大家一起探险神殿。电视每次翻一张牌：宝石牌会平分给洞里的所有人，剩下的零头留在路上。 / The TV flips cards one at a time. Gems are split among everyone still inside; leftovers stay on the path.</R>
-    <R k="抉择 Decide">每翻一张牌之前，所有人秘密选择「继续探险」或「见好就收」。 / Before each flip, secretly choose Stay or Leave.</R>
+    <R k="抉择 Decide">每次探险先翻开第一张牌，之后每翻一张之前，大家秘密选择「继续探险」或「见好就收」；12 秒没选算收手。 / The first card of an expedition flips by itself; before every later flip, secretly choose Stay or Leave (no choice in 12s means Leave).</R>
     <R k="离开 Leave">离开的人把口袋里的宝石存入帐篷，并平分路上剩下的宝石。 / Leavers bank their pocket and split the gems left on the path.</R>
     <R k="危险 Hazard">如果出现第 2 张<b>相同的危险牌</b>（🐍🕷️🔥🪨🧟），留在洞里的人全部失去这一趟的宝石！ / A 2nd matching hazard wipes out everyone still inside!</R>
   </RulesBox>

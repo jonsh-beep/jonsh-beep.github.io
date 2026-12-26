@@ -5,7 +5,7 @@ import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
 import { note, forTV, forMe } from '../money'
 import { MoneyTable, MyMoney } from '../MoneyUI'
 
-export const id = 'cashguns', icon = '🔫', zh = '黑手党分赃', en = "Cash 'n Guns", min = 3, max = 8
+export const id = 'cashguns', icon = '🔫', zh = '黑手党分赃', en = "Gang's Cut", min = 3, max = 8
 export const defaults = { rounds: 8 }
 const LOAD_MS = 35000, DECIDE_MS = 6000, RES_MS = 8000, MAX_WOUNDS = 3, REALS = 3
 const pick = (a) => a[Math.floor(Math.random() * a.length)]
@@ -69,7 +69,7 @@ export function Rules({ big }) {
   return <RulesBox big={big}>
     <R k="目标 Goal">桌上有一堆赃款，每轮抢最多的钱，最后存活者里现金最多的人获胜！ / Grab the loot each round; richest survivor wins.</R>
     <R k="装弹 Load">每轮秘密选一个目标，并装入「实弹」或「空包弹」。整局你只有 3 颗实弹！ / Secretly pick a target and load a real bullet or a blank. Only 3 real bullets per game!</R>
-    <R k="对峙 Standoff">电视公开谁在瞄准谁（但不说装了什么）。大家用 5 秒讨论 / 威胁，然后选「硬刚」或「认怂」。 / The TV shows who aims at whom. Shout, bluff, then tap Stand Ground or Duck Out.</R>
+    <R k="对峙 Standoff">电视公开谁在瞄准谁（但不说装了什么）。大家用 6 秒讨论 / 威胁，然后选「硬刚」或「认怂」。 / The TV shows who aims at whom. Shout, bluff, then tap Stand Ground or Duck Out.</R>
     <R k="结算 Result">认怂的人不会中弹但也分不到钱，而且他的枪不会开火。硬刚的人被实弹打中 +1 伤，3 伤出局。没出局的硬刚者平分赃款。 / Ducking = safe but no loot and your gun stays down. Standing + hit by a real bullet = 1 wound; 3 wounds = out. Survivors who stood split the loot.</R>
   </RulesBox>
 }

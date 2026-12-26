@@ -93,7 +93,7 @@ export function Rules({ big }) {
     <R k="轮流行动 Turn">轮到你时只能做一件事：🎲 摇下一个骰子（+1 币）、📈 押本轮冠军、🏁 秘密押总冠军/总垫底、或 🏗 放加速(+1)/陷阱(-1)板。 / On your turn do ONE: roll a die (+1 coin), bet the leg winner, secretly bet race winner/loser, or place a +1 / -1 tile.</R>
     <R k="分段 Leg">5 种颜色的骰子各摇一次为一段。本轮押中冠军拿 5/3/2 币（越早押越多），第二名 +1，其他 -1。 / A leg ends when all 5 dice are rolled. Leg-winner tickets pay 5/3/2 (earlier = more), 2nd place +1, otherwise -1.</R>
     <R k="板子 Tiles">别人的骆驼踩上你的板子，你 +1 币。每段结束板子收回。 / When a camel lands on your tile you earn 1 coin.</R>
-    <R k="终局 End">终点后结算总冠军/总垫底押注（8/5/3/2/1 币，押错 -1），钱最多的人获胜。 / Final bets pay 8/5/3/2/1 (wrong −1). Most coins wins.</R>
+    <R k="终局 End">终点后结算总冠军/总垫底押注（8/5/3/2/1 币，押错 -1），钱最多的人获胜。板子被任何骆驼踩到都给主人付钱，自己掷的也算。 / Final bets pay 8/5/3/2/1 (wrong −1). Most coins wins. A tile pays its owner whenever a camel lands on it, even on the owner’s own roll.</R>
   </RulesBox>
 }
 const Cam = ({ c, size = 44 }) => <div className="rounded-full flex items-center justify-center border-2 border-white/80 overflow-hidden" style={{ width: size, height: size, background: COL[c] }}><CamSprite c={c} w={size * 0.92} /></div>

@@ -18,7 +18,7 @@ export function Rules({ big }) {
   return (
     <RulesBox big={big}>
       <R k="目标 Goal">收集法宝，有人达到 15 分后打完这一轮，分最高者胜（同分比法宝少）。 / Collect artifacts; once someone has 15 points the round is finished. Highest wins (ties: fewer cards).</R>
-      <R k="行动 Turn">三选一：拿 3 颗不同色灵石（或同色 2 颗，该堆需≥4）；预留 1 张法宝并得金髓；购买 1 张法宝。 / One of: take 3 different gems (or 2 alike if 4+ remain); reserve a card and get a gold; buy a card.</R>
+      <R k="行动 Turn">三选一：拿 3 颗不同色灵石（或同色 2 颗，该堆需≥4）；预留 1 张法宝（还有金髓时得 1 个）；购买 1 张法宝。 / One of: take 3 different gems (or 2 alike if 4+ remain); reserve a card (with a gold if any is left); buy a card.</R>
       <R k="折扣 Discount">每张法宝永久减免 1 颗同色费用；金髓可代替任何颜色。 / Each card you own cuts that colour's cost by 1; gold is wild.</R>
       <R k="上限 Limit">手中灵石最多 10 颗，预留最多 3 张。 / Hold at most 10 gems and 3 reserved cards.</R>
       <R k="长老 Elders">折扣达到长老要求即自动来访，+3 分。 / Meet an elder's discounts and they join you for +3.</R>

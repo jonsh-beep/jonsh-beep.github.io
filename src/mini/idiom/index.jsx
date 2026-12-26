@@ -54,7 +54,7 @@ export function Rules({ big }) {
   return <RulesBox big={big}>
     <R k="玩法 How">轮流接成语：下一个成语必须以上一个成语的<b>最后一个字</b>开头（同字，不需同音）。 / Take turns: your idiom must start with the LAST character of the previous one.</R>
     <R k="规则 Rules">必须是四个汉字，不能重复。超时或接不上就扣一条命，命用完就淘汰。 / 4 characters, no repeats. Timeout or fail = lose a life; 0 lives = out.</R>
-    <R k="积分 Score">词库里的成语 +2；词库没有的四字词也接受但只 +1（大家可以抗议！）。最后留下的人获胜。 / Dictionary idioms +2, unknown 4-char phrases +1. Last one standing wins.</R>
+    <R k="积分 Score">词库里的成语 +2；词库没有的四字词也接受但只 +1（游戏不会判对错，请大家自觉）。最后留下的人获胜。 / Dictionary idioms +2, unknown 4-char phrases +1 (the game cannot judge them, so play fair). Last one standing wins.</R>
   </RulesBox>
 }
 export function Phone({ pub, me, send, t, err }) {

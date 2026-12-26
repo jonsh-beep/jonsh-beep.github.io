@@ -43,7 +43,7 @@ export function Rules({ big }) {
     <R k="建造 Build">每条路你方有 3 个格子，可以建在任何一路：防御塔、兵营、光环或聚宝箱。可升到 3 级；自己建的可拆，退 70%。 / Your team has 3 spots on every lane: towers, camps, auras or a treasury. Up to level 3; sell your own for 70%.</R>
     <R k="出兵 Send">任何一路都能派兵去打对方。每队每路每回合最多 10 队。两队的兵在路上相遇会打起来。 / Send troops down any lane, 10 squads per team per lane. Troops that meet fight each other.</R>
     <R k="兵营 Camps">每回合自动免费出兵，几级出几队。 / Camps send free troops every round, one squad per level.</R>
-    <R k="光环 Auras">战鼓旗：这一路我军伤害 +25%/级、更快。护灵阵：这一路我方塔伤害 +25%/级、更耐打。聚宝箱：每回合 +30/级。 / War banner: your troops on the lane +25% damage a level, and faster. Ward: your towers there hit harder and last longer. Treasury: +30 coins a round a level.</R>
+    <R k="光环 Auras">战鼓旗：这一路我军伤害 +25%/级、更快。护灵阵：这一路我方塔伤害 +25%/级，其他建筑受到的伤害也减少（最多一半）。聚宝箱：每回合 +30/级。 / War banner: your troops on the lane +25% damage a level, and faster. Ward: your towers there hit harder, and your other buildings there take less damage (at most half). Treasury: +30 coins a round a level.</R>
     <R k="升级兵 Troops">每人自己升级兵种（整局有效）：2 级 +35%，3 级 +75% 血量和伤害。 / Upgrade your own troop types for the match: level 2 +35%, level 3 +75% health and damage.</R>
     <R k="灯币 Coins">每回合有收入；击杀敌兵有赏金；拆掉敌方建筑拿它花费的 40%；打到敌灯每点 2 币；落后有补贴。 / Round income; bounties for takedowns; 40% of the price of any building your troops raze; 2 coins per core damage; a catch-up bonus.</R>
     <R k="号令 Command">开战时每人 1 次号令：急行军（加速）或护盾。 / One command each per clash: Rally (speed) or Shield.</R>

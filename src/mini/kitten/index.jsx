@@ -73,7 +73,7 @@ export function Settings({ settings, set }) {
 export function Rules({ big }) {
   return <RulesBox big={big}>
     <R k="目标 Goal">最后一个没有出局的人获胜。 / Be the last player standing.</R>
-    <R k="回合 Turn">想出几张行动牌都行，最后抽 1 张结束回合。 / Play any number of action cards, then draw one to end your turn.</R>
+    <R k="回合 Turn">想出几张行动牌都行，最后抽 1 张结束回合（「开溜」「挠一爪」不用抽就结束）。 / Play any number of action cards, then draw one to end your turn (Slip Away and Scratch end it without drawing).</R>
     <R k="炸毛 Boom">抽到炸毛猫就出局；有猫薄荷则自动安抚，再把它偷偷塞回牌堆任意位置。 / Draw a frazzled cat and you are out, unless catnip saves you; then you secretly hide the cat back in the deck.</R>
     <R k="行动 Cards">开溜、挠一爪（下家走两回合）、偷看顶 3 张、打乱、讨要（对方挑一张给你）。 / Slip Away, Scratch (next player takes two turns), Peek at 3, Shuffle, Favour (they choose a card for you).</R>
     <R k="对子 Pair">两张一样的牌，随机偷别人一张。 / Two matching cards steal a random card.</R>

@@ -26,9 +26,9 @@ export function Rules({ big }) {
       <R k="目标 Goal">先拿到目标分数的人获胜：村落 1 分，灵阁 2 分，功德卷 1 分。 / First to the target wins: village 1, pavilion 2, merit scroll 1.</R>
       <R k="开局 Setup">按蛇形顺序各放 2 个村落和 2 条路，第二个村落立刻收一次资源。 / In snake order place 2 villages and 2 roads; the second village pays out at once.</R>
       <R k="回合 Turn">掷两颗骰子，点数相同的地块给旁边的村落 1 张、灵阁 2 张；然后建造、交易、用卷轴。 / Roll two dice; matching tiles pay villages 1 and pavilions 2. Then build, trade and use scrolls.</R>
-      <R k="建造 Costs">路：木+砖。村落：木+砖+毛+麦。灵阁：2 麦+3 矿。卷轴：毛+麦+矿。村落之间至少隔一个路口。 / Road: wood+brick. Village: wood+brick+wool+wheat. Pavilion: 2 wheat+3 ore. Scroll: lotus+wheat+stone. Villages need a gap of one corner.</R>
+      <R k="建造 Costs">路：木+砖。村落：木+砖+毛+麦。灵阁：2 麦+3 矿。卷轴：毛+麦+矿。村落之间至少隔一个路口。 / Road: wood+brick. Village: wood+brick+wool+wheat. Pavilion: 2 wheat+3 ore. Scroll: wool+wheat+ore. Villages need a gap of one corner.</R>
       <R k="灵狐 Fox">掷出 7：手牌超过 7 张的人弃一半，当前玩家移动灵狐并偷一张牌，灵狐所在地块不产出。 / On a 7, hands over 7 discard half; move the spirit fox, steal a card, and that tile stops producing.</R>
-      <R k="奖励 Bonus">最长道路（至少 5 段）+2 分；护卫卷最多（至少 3 张）+2 分。 / Longest road (5+) +2; most guard scrolls (3+) +2.</R>
+      <R k="奖励 Bonus">最长道路（至少 5 段）+2 分；打出护卫卷最多（至少 3 张）+2 分。 / Longest road (5+) +2; most guard scrolls played (3+) +2.</R>
       <R k="交易 Trade">仓库 4 换 1；也可以在手机上向大家发起交易，先接受的人成交。 / Bank 4:1, or post an offer on your phone; the first to accept trades.</R>
     </div>
   )

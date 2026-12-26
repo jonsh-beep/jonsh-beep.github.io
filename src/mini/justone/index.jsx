@@ -79,7 +79,7 @@ export function Rules({ big }) {
   return <RulesBox big={big}>
     <R k="合作游戏 Co-op">大家是一队！每回合一位玩家当「猜词人」，看不到答案，其他人都能看到那个神秘词。 / Everyone is on one team. One guesser per round can't see the secret word.</R>
     <R k="写线索 Clue">其他人各写<b>一个词</b>作为线索（不能含有答案）。 / Everyone else writes ONE-word clue.</R>
-    <R k="重复作废 Cancel">相同或相似的线索会被<b>自动划掉</b>！所以要想得和别人不一样。 / Identical or overlapping clues are cancelled – be original!</R>
+    <R k="重复作废 Cancel">相同、或一个包含另一个的线索会被<b>自动划掉</b>！所以要想得和别人不一样。 / Identical or overlapping clues are cancelled – be original!</R>
     <R k="猜 Guess">猜词人看着剩下的线索猜答案。猜对全队 +1 分。 / The guesser sees the surviving clues and guesses. +1 for the team if right.</R>
   </RulesBox>
 }

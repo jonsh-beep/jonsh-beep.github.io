@@ -7,6 +7,7 @@ import { useT } from '../../i18n'
 import { Sprite } from '../../components/art/Art'
 import * as E from './engine'
 import { NIGHT_PAY, WATCH_MIN, LATE, RESTOCK, RELIEF, reliefCoins, reliefLap, MARKS, ALL_SHOPS as SHOPS, NIGHT_MARKS, MODES, EVENTS, BEACONS, WATCH_LIMIT, isNight, shopKeys, markKeys, markInfo, costOf, total } from './engine'
+import FullRules from '../../rules/FullRules'
 
 export const id = 'market', icon = '🏮', zh = '妖灵夜市', en = 'Spirit Night Market', min = 2, max = 5
 export { defaults } from './engine'
@@ -70,7 +71,7 @@ function Details() {
           ))}
         </div>
       ))}
-      <div className="rounded-2xl p-2" style={card}>{t(`每种店有限量（一般 6 张，紫铺 5 张）。第 ${RESTOCK.from} 轮起每 ${RESTOCK.every} 轮补货一次，补到每人 1 张。税吏亭可以一人买多座，每座让每位对手最多多付 5（不超过差额一半）。`, `Each shop is limited (usually 6 copies, purple 5). From round ${RESTOCK.from} they are restocked every ${RESTOCK.every} rounds, up to one per player. You may own several Tax Booths; each raises the most a rival pays by 5 (never over half the gap).`)}</div>
+      <div className="rounded-2xl p-2" style={card}>{t(`每种店有限量（一般 6 张，紫铺 5 张）。第 ${RESTOCK.from} 轮起每 ${RESTOCK.every} 轮补货一次，每次往货架添货，最多添到每人 1 张（不一定补满）。税吏亭可以一人买多座，每座让每位对手最多多付 5（不超过差额一半）。`, `Each shop is limited (usually 6 copies, purple 5). From round ${RESTOCK.from} they are restocked every ${RESTOCK.every} rounds, adding stock up to one per player (never a guaranteed full refill). You may own several Tax Booths; each raises the most a rival pays by 5 (never over half the gap).`)}</div>
 
       {head('夜象（长夜版和深夜场）', 'Night events (long modes)')}
       {[
@@ -122,7 +123,7 @@ const TINT = { all: '#cfe6f8', own: '#d7f0cd', take: '#fbd3cb', grab: '#e4d9f8' 
 export function effect(k, t, x = 1) {
   const s = SHOPS[k], pay = s.pay * x
   if (k === 'boat') return t(`任何人掷出：得 ${pay}（有码头得 ${pay * 2}）`, `Any roll: +${pay} (${pay * 2} with Harbour)`)
-  if (k === 'pawn') return t(`自己掷出：每座地标得 ${x}`, `Your roll: ${x} per landmark`)
+  if (k === 'pawn') return t(`自己掷出：每座地标得 ${x}（没有地标按 1 座算）`, `Your roll: ${x} per landmark (at least one counted)`)
   if (k === 'taxman') return t('自己掷出：收差额一半（每座≤5）', 'Your roll: half the gap (max 5 each)')
   if (s.per) return t(`自己掷出：${s.per.map((x) => SHOPS[x].zh).join('、')}，每张得 ${pay}`, `Your roll: ${pay} for each ${s.per.map((x) => SHOPS[x].en).join(', ')}`)
   if (s.type === 'all') return t(`任何人掷出：得 ${pay}`, `Any roll: +${pay}`)
@@ -249,7 +250,7 @@ export function Phone({ pub, me, send, t }) {
     <div className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }} onClick={() => setHelp(false)}>
       <div className="neon-card w-full max-w-md max-h-full flex flex-col text-[#fdf6e3]" style={{ background: '#1d3f3b' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 p-4 pb-2"><div className="flex-1 cute text-2xl">🏮 {t('妖灵夜市 · 完整规则', 'Night Market: full rules')}</div><button onClick={() => setHelp(false)} aria-label="close" className="w-9 h-9 rounded-full bg-white/15 font-black">✕</button></div>
-        <div className="flex-1 min-h-0 overflow-auto px-4 pb-4"><Rules /></div>
+        <div className="flex-1 min-h-0 overflow-auto px-4 pb-4"><FullRules game="market"><Rules /></FullRules></div>
       </div>
     </div>, document.body)
   return (

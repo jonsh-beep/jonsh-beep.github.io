@@ -97,9 +97,9 @@ export function Rules({ big }) {
   return <RulesBox big={big}>
     <R k="组合 Combo">没有现役种族时，从明牌中挑一个「能力＋种族」。往后挑要在跳过的每张上放 1 金，归以后拿走它的人。 / With no active race, take a Power + Race combo. Skipping one costs 1 coin, left on it for whoever takes it.</R>
     <R k="征服 Conquer">首次从地图边缘进入，之后攻相邻地区。费用＝2＋守军数（高山再 +1）。 / Enter from the map edge, then attack neighbours. Cost = 2 + defenders (+1 on mountains).</R>
-    <R k="骰子 Die">最后一攻若差 1-3 兵，可掷骰（0,0,0,1,2,3）补足。 / On your last attack, if 1-3 short, roll a die (0,0,0,1,2,3) to make it up.</R>
+    <R k="骰子 Die">最后一攻若差 1-3 兵，可掷骰（0,0,0,1,2,3）补足（「狂战」种族除外）。 / On your last attack, if 1-3 short, roll a die (0,0,0,1,2,3) to make it up (not for the Berserk power).</R>
     <R k="部署 Deploy">被攻下的一方损失 1 兵，其余撤回重整。回合末把余兵放到自己地上。 / A beaten defender loses 1 token and regroups the rest. Place your spare tokens before ending.</R>
-    <R k="衰落 Decline">兵力不足时可改为衰落：每地留 1 兵继续收金，下回合换新组合。最多保留 1 个衰落种族。 / Instead of attacking, decline: 1 token per territory keeps earning and you pick anew next turn. Only one declined race stays.</R>
+    <R k="衰落 Decline">本回合还没进攻、且这个种族收过一次金，就可以改为衰落：每地留 1 兵继续收金，下回合换新组合。最多保留 1 个衰落种族。 / Instead of attacking, once your race has collected income at least once, you may decline: 1 token per territory keeps earning and you pick anew next turn. Only one declined race stays.</R>
     <R k="胜利 Win">回合末每块领地 1 金，外加异能奖励；打满轮数后金币最多者胜。 / Each turn earns 1 coin per territory plus bonuses. Most coins after the last round wins.</R>
   </RulesBox>
 }

@@ -25,7 +25,7 @@ export function Rules({ big }) {
   return (
     <div className={`flex flex-col ${big ? 'text-2xl gap-4' : 'text-base gap-3'}`}>
       <R k="布阵 Place">在手机上摆好舰队（点船选中，再点格子移动，可旋转，或随机布阵）。 / Arrange your fleet: tap a ship, tap a square to move it, rotate, or randomize.</R>
-      <R k="开火 Fire">轮流选一个对手和一个格子，再按“开炮！”。打中可再打一次。 / Pick a rival and a square, then press FIRE. A hit earns another shot.</R>
+      <R k="开火 Fire">轮流选一个对手和一个格子，再按“开炮！”。打中可再打一次（房主可关掉）。 / Pick a rival and a square, then press FIRE. A hit earns another shot (the host can turn this off).</R>
       <R k="胜利 Win">舰队全沉就出局，最后剩下的人获胜。 / Lose every ship and you're out; the last fleet afloat wins.</R>
       <R k="海域 Sea">2–3 人用 10×10（5 艘），4–8 人用 8×8（4 艘）。 / 10×10 with 5 ships for 2–3, 8×8 with 4 ships for more.</R>
     </div>

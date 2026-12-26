@@ -6,6 +6,7 @@ import { say } from '../../utils/voiceModerator'
 import { useT } from '../../i18n'
 import * as E from './engine'
 import { GOODS, GOOD, BUILDS, BUILD_KEYS, TARGET, ROUND_CAP, STORE, OFFERS, ROAD, ROAD_BONUS, STALL, total, count, shareGood, overflow } from './engine'
+import FullRules from '../../rules/FullRules'
 
 export const id = 'lanterntown', icon = '🏘️', zh = '灯镇', en = 'Lantern Town', min = 2, max = 5
 export { defaults } from './engine'
@@ -54,7 +55,7 @@ export function Rules({ big }) {
         <R k="三同 Three alike">最后的骰子里，同一种货掷出 3 颗或以上时，其他每位玩家各得 1 个这种货。金不算在内（变成什么都不算）。 / If 3 or more final dice show the same good, every other player also gets 1 of it. Gold dice never count towards this.</R>
         <R k="仓库 Store">{`每人最多存 ${STORE} 个货。超出时马上从最多的那一堆丢掉（一样多时按木、砖、米、布、石的顺序）。 / You keep at most ${STORE} goods. Anything over is thrown away at once from your biggest pile (ties go Wood, Brick, Rice, Cloth, Stone).`}</R>
         <R k="喊价换货 Trade">{`收货后，当前玩家可以发请求“我给 1–3 个某货，换 1–3 个另一种货”。大家可以当面讨价还价，想成交的人在手机上点“成交”，先点的人得。不换的点“不换”或不理。请求可以撤回，每回合最多发 ${OFFERS} 次。 / After collecting, the active player may post “I give 1–3 of one good for 1–3 of another”. Haggle out loud; anyone else may tap Deal (first tap wins), tap No, or ignore it. An offer can be withdrawn. ${OFFERS} offers a turn at most.`}</R>
-        <R k="村口杂货摊 Village Stall">{`当前玩家随时可以拿 ${STALL} 个同样的货，换任意 1 个另一种货，不限次数。 / On your turn, swap ${STALL} of one good for any 1 other good, as often as you like.`}</R>
+        <R k="村口杂货摊 Village Stall">{`当前玩家收完骰子后可以拿 ${STALL} 个同样的货，换任意 1 个另一种货，不限次数。 / On your turn, once the dice are collected, swap ${STALL} of one good for any 1 other good, as often as you like.`}</R>
       </div>
       <div className="flex flex-col gap-2">
         <div className="cute text-xl" style={{ color: '#fdeec4' }}>{t('五种建筑（自己回合想建几个都行）', 'The five builds (as many as you can pay for on your turn)')}</div>
@@ -262,7 +263,7 @@ export function Phone({ pub, me, send, t }) {
     <div className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }} onClick={() => setHelp(false)}>
       <div className="neon-card w-full max-w-md max-h-full flex flex-col text-[#fdf6e3]" style={{ background: '#1d3f3b' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 p-4 pb-2"><div className="flex-1 cute text-2xl">🏘️ {t('灯镇 · 完整规则', 'Lantern Town: full rules')}</div><button onClick={() => setHelp(false)} aria-label="close" className="w-9 h-9 rounded-full bg-white/15 font-black">✕</button></div>
-        <div className="flex-1 min-h-0 overflow-auto px-4 pb-4"><Rules /></div>
+        <div className="flex-1 min-h-0 overflow-auto px-4 pb-4"><FullRules game="lanterntown"><Rules /></FullRules></div>
       </div>
     </div>, document.body)
   return (

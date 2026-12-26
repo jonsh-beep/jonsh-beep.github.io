@@ -25,7 +25,7 @@ export function Rules({ big }) {
     <R k="分工 Roles">每回合轮流一位「拆弹员」：只有他的手机能看到炸弹。其他人是「专家」，每人手里有<b>不同</b>的说明书页面（每回合随机重新生成）。 / Each round one Defuser sees the bomb; everyone else is an Expert holding a DIFFERENT page of a freshly generated manual.</R>
     <R k="沟通 Talk">拆弹员大声描述看到的东西（别给人看手机！），专家翻自己的页面找对应规则，互相喊出来。 / The Defuser describes the bomb out loud (no screen peeking!), experts look up the matching rule and shout it back.</R>
     <R k="三个模块 3 Modules">✂️ 剪线、🔴 按钮（点按或按住到某个秒数松手）、🔣 密码键（按正确顺序）。模块顺序每回合都不同。 / Wires, a Button (tap or hold-and-release on a certain second), and Symbols (press in order).</R>
-    <R k="时间 Clock">剪错/按错：<b>倒计时加速</b>并扣 5 秒！拆对一步：时间暂停 4 秒。拆完 3 个模块炸弹就停了；时间到就 💥！偶尔会有烟雾弹遮住拆弹员的屏幕 💨。 / Mistakes speed up the clock and cost 5s. Each solved module freezes it for 4s. Beware smoke bombs!</R>
+    <R k="时间 Clock">剪错/按错：<b>倒计时加速</b>并扣 5 秒！拆完一个模块：时间暂停 4 秒。拆完 3 个模块炸弹就停了；时间到就 💥！拖到后半程会来一次烟雾弹，遮住拆弹员的屏幕 💨。 / Mistakes speed up the clock and cost 5s. Each solved module freezes it for 4s. Late in a round a smoke bomb blinds the defuser.</R>
   </RulesBox>
 }
 

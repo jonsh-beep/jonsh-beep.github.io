@@ -27,7 +27,7 @@ export function Rules({ big }) {
   return (
     <div className={`flex flex-col ${big ? 'text-2xl gap-4' : 'text-base gap-3'}`}>
       <R k="目标 Goal">时间内捞到最多分的人赢。 / Most points when time runs out wins.</R>
-      <R k="操作 Controls">看电视！在手机的触摸板上移动你的网，按“抓！”下网。 / Watch the TV. Slide on your phone to move your net, then hit Catch.</R>
+      <R k="操作 Controls">看电视！在手机的触摸板上移动你的网，按“捞！”下网。 / Watch the TV. Slide on your phone to move your net, then hit SCOOP.</R>
       <R k="鸭子 Ducks">野鸭 +10，小黄鸭 +15（游得快），金鸭 +30，小鳄鱼 −20。 / Mallard +10, duckling +15 (quick), golden duck +30, baby crocodile −20.</R>
     </div>
   )

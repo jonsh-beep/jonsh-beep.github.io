@@ -4,6 +4,7 @@ import { fitScale } from './fit'
 import { useT, setLang } from './i18n'
 import { HAND_NAMES, HAND_NAMES_EN } from './poker/engine'
 import { MINI } from './mini/registry'
+import FullRules from './rules/FullRules'
 
 const SUIT = { s: '♠', h: '♥', d: '♦', c: '♣' }
 export function Card({ c, back, small, className = '' }) {
@@ -47,9 +48,9 @@ export function UndercoverRules({ big }) {
       <div><b className="text-amber-300">{t('目标', 'Goal')}</b>：{t('大多数人（平民）拿到同一个词，卧底拿到相近但不同的词。平民要找出所有卧底，卧底要隐藏身份活到最后。', 'Most players (civilians) get the same word; undercover players get a similar but different word. Civilians must find every undercover; undercovers must blend in.')}</div>
       <div><b className="text-amber-300">{t('看词', 'Your word')}</b>：{t('在手机上「按住看词」，别让别人看到！你不知道自己是不是卧底。', 'Hold the Peek button on your phone – keep it secret! You do not know if you are the undercover.')}</div>
       <div><b className="text-amber-300">{t('发言', 'Speaking')}</b>：{t('按电视上的顺序，每人用一句话描述自己的词，不能直接说出词，也不能说得太明显。', 'In the order shown on the TV, each player describes their word in one sentence – no saying the word itself, and do not be too obvious.')}</div>
-      <div><b className="text-amber-300">{t('投票', 'Voting')}</b>：{t('所有人发言后，在手机上秘密投票。票数最多的人出局并公布身份；平票的人再投一次，再平则无人出局。', 'After everyone speaks, vote secretly on your phone. The player with most votes is out and their identity is revealed. Ties re-vote; a second tie means nobody is out.')}</div>
+      <div><b className="text-amber-300">{t('投票', 'Voting')}</b>：{t('所有人发言后，在手机上秘密投票。票数最多的人出局并公布身份；平票时所有人只在平票者之间再投一次，再平则无人出局。', 'After everyone speaks, vote secretly on your phone. The player with most votes is out and their identity is revealed. On a tie everyone votes again, choosing only among the tied players; a second tie means nobody is out.')}</div>
       <div><b className="text-amber-300">{t('白板', 'Mr. White')}</b>：{t('白板没有词。如果白板被投出，可以猜平民的词，猜对就直接获胜！', 'Mr. White has no word. If voted out, they can guess the civilians’ word – a correct guess wins instantly!')}</div>
-      <div><b className="text-amber-300">{t('胜负', 'Win')}</b>：{t('卧底和白板全部出局 → 平民胜；卧底方人数 ≥ 平民 → 卧底方胜。', 'All undercover & Mr. White out → civilians win. Bad side count ≥ civilians → undercover side wins.')}</div>
+      <div><b className="text-amber-300">{t('胜负', 'Win')}</b>：{t('卧底和白板全部出局 → 平民胜；卧底方人数 ≥ 平民 → 卧底方胜（若只剩白板，则白板胜）。', 'All undercover & Mr. White out → civilians win. Bad side count ≥ civilians → undercover side wins (Mr. White alone if no undercover is left).')}</div>
     </div>
   )
 }
@@ -62,7 +63,7 @@ export function TerritoryRules({ big }) {
       <div><b className="text-amber-300">{t('能量', 'Energy')}</b>：{t('每人开局 8 能量，每轮获得 4 + 领地数÷2 能量，⚡能量地每块再 +2。没花完的能量会留到下一轮。', 'Start with 8 energy; each round gain 4 + zones÷2, plus 2 per ⚡ zone. Unspent energy carries over.')}</div>
       <div><b className="text-amber-300">{t('出价', 'Bidding')}</b>：{t('每轮在手机上秘密给「自己领地旁边」的区域出价，也可以给自己的地加固防守。所有人锁定后，电视同时揭晓。', 'Secretly bid energy on zones next to your territory, or reinforce your own. When everyone locks in, the TV reveals all bids at once.')}</div>
       <div><b className="text-amber-300">{t('结算', 'Resolution')}</b>：{t('出价最高者占领，且只有赢的出价才会扣能量，输了不扣。守方平手算守住；进攻者平手，领地少的人赢，再平则抛硬币。🛡️护盾地守方额外 +2。', 'Highest bid takes the zone and only winning bids cost energy. Defender wins ties; tied attackers → fewer zones wins, then coin flip. 🛡️ zones give defenders +2.')}</div>
-      <div><b className="text-amber-300">{t('陷阱', 'Trap')}</b>：{t('花 2 能量在自己的地上埋一个隐藏陷阱🪤。这轮任何向它出价的人，每人损失 3 能量，陷阱随即消失。', 'Pay 2 energy to hide a 🪤 trap on your zone. Everyone who bids on it that round loses 3 energy, then the trap is used up.')}</div>
+      <div><b className="text-amber-300">{t('陷阱', 'Trap')}</b>：{t('花 2 能量在自己的地上埋一个隐藏陷阱🪤。陷阱一直留着，直到有人向这块地出价：出价的人各损失 3 能量，然后陷阱消失。', 'Pay 2 energy to hide a 🪤 trap on your zone. It stays until someone bids on that zone; each bidder loses 3 energy and the trap is used up.')}</div>
     </div>
   )
 }
@@ -86,8 +87,8 @@ export function FitBox({ children, className = '' }) {
 }
 export function GameRules({ game, big }) {
   const M = MINI[game]
-  if (M) return <M.Rules big={big} />
-  return game === 'undercover' ? <UndercoverRules big={big} /> : game === 'territory' ? <TerritoryRules big={big} /> : <PokerRules big={big} />
+  const short = M ? <M.Rules big={big} /> : game === 'undercover' ? <UndercoverRules big={big} /> : game === 'territory' ? <TerritoryRules big={big} /> : <PokerRules big={big} />
+  return big ? short : <FullRules game={game}>{short}</FullRules> // the TV keeps the short version so it stays readable
 }
 
 // The player's own name in pre-game headers; tapping it opens the profile sheet.

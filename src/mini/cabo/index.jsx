@@ -41,8 +41,8 @@ export function Settings({ settings, set }) {
 export function Rules({ big }) {
   return <RulesBox big={big}>
     <R k="目标 Goal">全队点数总和越低越好。 / Keep your team's total as low as possible.</R>
-    <R k="开局 Start">每人 4 张暗牌（0-13），只能先看下面两张 4 秒。 / 4 face-down cards each; you see your bottom two for 4 seconds.</R>
-    <R k="回合 Turn">抽牌堆或弃牌堆的牌：换掉自己或队友一张，或弃掉发动技能。 / Draw: swap it into yours or a partner's slot, or discard it to use its power.</R>
+    <R k="开局 Start">每人 4 张暗牌（0-13），只能先看下面两张 5 秒。 / 4 face-down cards each; you see your bottom two for 5 seconds.</R>
+    <R k="回合 Turn">从牌堆摸的牌：换掉自己或队友一张，或弃掉发动技能。从弃牌堆拿的牌必须换进去。 / A card from the deck: swap it into yours or a partner's slot, or discard it to use its power. A card from the discard pile must be swapped in.</R>
     <R k="技能 Powers">7-8 看自己一张；9-10 看对手一张；11-12 盲换两张。 / 7-8 peek own, 9-10 peek opponent, 11-12 blind swap.</R>
     <R k="开溜 Escape">回合开始时喊「开溜」，其他人各走一回合后翻牌；不是最低分的话罚 10 分。 / Call Escape at the start of your turn; others get one turn, then flip. Not the lowest? +10 penalty.</R>
   </RulesBox>

@@ -36,7 +36,7 @@ export function Settings({ settings, set }) {
 export function Rules({ big }) {
   return (
     <div className={`flex flex-col ${big ? 'text-2xl gap-4' : 'text-base gap-3'}`}>
-      <R k="目标 Goal">凑成 4 组（顺子 3 连张或刻子 3 同张）+ 1 对将，就能胡牌。 / Make 4 sets (a run or three of a kind) plus 1 pair to win.</R>
+      <R k="目标 Goal">凑成 4 组（顺子 3 连张或刻子 3 同张）+ 1 对将，就能胡牌（十三幺、七对等特殊牌型也能胡）。 / Make 4 sets (a run or three of a kind) plus 1 pair to win (a few special hands such as seven pairs also win).</R>
       <R k="回合 Turn">摸一张、打一张。别人打出的牌可以碰、杠、胡；只有下家可以吃。 / Draw one, throw one. Claim a discard to pung, kong or win; only the next player may chow.</R>
       <R k="港式 Hong Kong">按番算分，房主定起胡番数；不设七对。 / Scored in faan; the host sets the minimum. No seven pairs.</R>
       <R k="国标 International">至少 8 分才能胡（花牌不算起胡分）。 / At least 8 points to win; flowers don't count towards it.</R>

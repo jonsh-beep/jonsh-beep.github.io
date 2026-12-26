@@ -51,7 +51,7 @@ export function Settings({ settings, set }) {
 export function Rules({ big }) {
   return <RulesBox big={big}>
     <R k="目标 Goal">赢下回合拿信物，先集齐目标数量者胜。 / Win rounds for tokens; first to the target wins.</R>
-    <R k="回合 Turn">手里 1 张，抽 1 张，打出其中 1 张并发动效果。 / Hold one, draw one, play one and use its power.</R>
+    <R k="回合 Turn">手里 1 张，抽 1 张，打出其中 1 张并发动效果。到目标分数且单独领先才算赢，并列第一就继续打。 / Hold one, draw one, play one and use its power. To win you must reach the target and be alone in front; a tie for first plays on.</R>
     <R k="结束 Round">只剩一人，或牌堆抽完时点数最大者胜。 / Last one in wins, or the highest card when the deck runs out.</R>
     <R k="角色 Roles">1 铃铛精猜身份 · 2 萤火偷看 · 3 石敢当比大小 · 4 荷叶仙保护 · 5 风狸弃牌重抽 · 6 镜妖换牌 · 7 月姬（遇 5、6 必须打出）· 8 灵主（弃掉即出局）。 / 1 Bell Sprite guesses, 2 Firefly peeks, 3 Stone Guard compares, 4 Lotus Fairy protects, 5 Gale Fox forces a redraw, 6 Mirror Imp swaps, 7 Moon Maiden (must play with 5 or 6), 8 Spirit Heart (discard it and you are out).</R>
   </RulesBox>
