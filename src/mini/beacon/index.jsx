@@ -11,6 +11,8 @@ export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.
 
 const TINT = { basic: '#fdf3da', trick: '#dcebfb', weapon: '#f6dccd', armor: '#dcf0d8', minus: '#ece2f8', plus: '#ece2f8' }
 const INK = '#24292e'
+const ART = (f) => `${import.meta.env?.BASE_URL || './'}assets/beacon/${f}.webp`
+const Pic = ({ f, size, round = 8 }) => <img src={ART(f)} alt="" draggable={false} style={{ width: size, height: size, maxWidth: 'none', borderRadius: round }} />
 const card3d = { border: `3px solid ${INK}`, color: INK, textShadow: 'none', boxShadow: '0 3px 0 rgba(0,0,0,.3)' }
 
 export function Rules({ big }) {
@@ -32,13 +34,13 @@ function HandCard({ c, t, sel, dim, onClick }) {
   const info = CARDS[c.k]
   return (
     <button onClick={onClick} aria-pressed={sel} className="rounded-xl flex flex-col items-center justify-center py-2 px-1 leading-tight" style={{ ...card3d, background: TINT[info.type], opacity: dim ? 0.5 : 1, transform: sel ? 'translateY(-6px)' : 'none', borderColor: sel ? '#e8833a' : INK }}>
-      <span className="text-3xl" aria-hidden>{info.icon}</span>
+      <Pic f={c.k} size={56} />
       <span className="font-black text-sm">{t(info.zh, info.en)}</span>
     </button>
   )
 }
 
-const heroName = (h, t) => `${HEROES[h].icon} ${t(HEROES[h].zh, HEROES[h].en)}`
+const heroName = (h, t) => t(HEROES[h].zh, HEROES[h].en)
 const VIA = { strike: ['突刺', 'Strike'], volley: ['箭雨', 'Arrow Volley'], drums: ['战鼓', 'War Drums'], duel: ['单挑', 'Duel'], dying: ['倒下', 'falling'] }
 
 export function Phone({ pub, me, send, t }) {
@@ -82,7 +84,7 @@ export function Phone({ pub, me, send, t }) {
           <span className="ml-auto"><Hearts hp={mine.hp} max={mine.max} /></span>
         </div>
         {!hide && <div className="text-xs font-bold">{t(...role.goal)}</div>}
-        <div className="text-sm"><b>{heroName(mine.hero, t)}</b> · {t(...hero.skill)}：{t(...hero.text)}</div>
+        <div className="flex gap-2 items-center"><Pic f={'hero-' + mine.hero} size={64} /><div className="text-sm"><b>{heroName(mine.hero, t)}</b> · {t(...hero.skill)}：{t(...hero.text)}</div></div>
       </div>
 
       <div className="flex justify-between items-center text-sm font-black">
@@ -109,7 +111,7 @@ export function Phone({ pub, me, send, t }) {
       {!m.hand.length && !mine.dead && <div className="text-center opacity-60 text-sm">{t('没有手牌', 'No cards in hand')}</div>}
 
       {chosen && !skill && !discarding && !asked && <div className="rounded-2xl p-2 flex flex-col gap-2" style={{ background: 'rgba(255,255,255,.14)' }}>
-        <div className="text-sm"><b>{CARDS[chosen.k].icon} {t(CARDS[chosen.k].zh, CARDS[chosen.k].en)}</b>：{t(...CARDS[chosen.k].text)}</div>
+        <div className="flex gap-2 items-center"><Pic f={chosen.k} size={48} /><div className="text-sm"><b>{t(CARDS[chosen.k].zh, CARDS[chosen.k].en)}</b>：{t(...CARDS[chosen.k].text)}</div></div>
         {myTurn && can && !can.ok && <div className="text-sm font-bold text-amber-300">{chosen.k === 'strike' ? t('范围内没有人，或这回合已经出过「突刺」。', 'Nobody in range, or you have struck already.') : chosen.k === 'block' ? t('「格挡」只在被攻击时用。', 'Block is for when you are attacked.') : t('现在用不上。', 'No use right now.')}</div>}
         {myTurn && can?.ok && !can.targets && <button onClick={() => use()} className="btn bg-emerald-500 !py-2">{t('使用', 'Use it')}</button>}
         {myTurn && can?.ok && can.targets && !target && <><div className="text-center text-sm font-black">{t('选择目标', 'Pick a target')}</div><Targets ids={can.targets} /></>}
@@ -164,42 +166,55 @@ function useCalls(u, name) {
   }, [u.events, name])
 }
 
+// one player on the TV: everything the table is allowed to know, spelled out
+const SHORT = { spear: 'Spear', longbow: 'Bow', repeater: 'Crossbow', armor: 'Armour', steed: 'Horse', wagon: 'Chariot' } // four English names must fit one row
+function Seat({ p, who, t, turn, hot, won, rows }) {
+  const r = p.role && ROLES[p.role], hero = HEROES[p.hero]
+  const face = rows === 2 ? 118 : rows === 3 ? 94 : 66
+  return (
+    <div className="no-outline rounded-2xl flex flex-col p-1.5 leading-tight overflow-hidden" style={{ ...card3d, background: won ? '#ffe9a8' : '#faf6ec', border: `4px solid ${hot ? '#d9483b' : turn ? '#f0a500' : INK}`, opacity: p.dead ? 0.55 : 1, height: rows === 2 ? 204 : rows === 3 ? 160 : 132, boxShadow: turn ? '0 0 18px 4px rgba(240,165,0,.7)' : card3d.boxShadow }}>
+      <div className="flex gap-2 flex-1 min-h-0">
+        <div className="flex flex-col items-center gap-0.5 shrink-0" style={{ width: Math.max(face, 84) }}>
+          <Pic f={'hero-' + p.hero} size={face} />
+          <span className="rounded-full px-2 text-xs font-black text-white whitespace-nowrap" style={{ background: r ? (p.role === 'lord' ? '#b8741a' : p.role === 'rebel' ? '#b23a2e' : p.role === 'spy' ? '#6b4aa8' : '#2f7d5b') : '#6b7280' }}>{r ? `${r.icon} ${t(r.zh, r.en)}` : t('身份未知', 'Role hidden')}</span>
+        </div>
+        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <div className="flex items-center gap-1">
+            <Avatar a={who?.avatar} size={26} />
+            <b className="truncate text-lg">{p.dead && '💀 '}{who?.name}</b>
+            <span className="ml-auto whitespace-nowrap font-black text-sm rounded-md px-1.5 text-white" style={{ background: INK }}>{t('手牌', 'Hand')} {p.cards}</span>
+          </div>
+          <div className="flex items-center gap-2 whitespace-nowrap"><b>{heroName(p.hero, t)}</b><Hearts hp={p.hp} max={p.max} size="text-sm" /><span className="text-xs font-black opacity-70">{p.hp}/{p.max}</span></div>
+          <div style={{ fontSize: 13 }}><b style={{ color: '#a4521b' }}>{t(...hero.skill)}</b>：{t(...hero.text)}</div>
+        </div>
+      </div>
+      <div className="flex gap-1 whitespace-nowrap shrink-0">
+        {p.equip.map((g) => <span key={g.slot} className="flex items-center gap-0.5 rounded-md pr-1.5 font-black min-w-0" style={{ fontSize: 12, background: TINT[CARDS[g.k].type], border: `2px solid ${INK}` }}><Pic f={g.k} size={20} round={4} /><span className="truncate">{t(CARDS[g.k].zh, SHORT[g.k])}</span></span>)}
+        {!p.equip.length && <span className="opacity-50 font-bold" style={{ fontSize: 12 }}>{t('没有装备', 'No items')}</span>}
+      </div>
+    </div>
+  )
+}
+
 export function TV({ v, t, name }) {
-  const u = v.mg, by = byIdOf(v.players), n = u.order.length
+  const u = v.mg, by = byIdOf(v.players), rows = Math.max(2, Math.ceil(u.order.length / 2))
   useCalls(u, name)
-  const small = n > 6
   const ask = u.phase === 'respond' && u.ask
   const notes = [...u.events].reverse().filter((e) => e.k !== 'turn')
   return <>
-    <div className="absolute grid gap-3" style={{ left: 28, top: 66, width: 884, gridTemplateColumns: `repeat(${n > 4 ? Math.ceil(n / 2) : 4}, 1fr)` }}>
-      {u.order.map((pid) => {
-        const p = u.players[pid], r = p.role && ROLES[p.role], hero = HEROES[p.hero], turn = u.turn === pid && u.phase !== 'over', hot = ask && ask.who === pid
-        return (
-          <div key={pid} className="no-outline rounded-2xl p-2 flex flex-col items-center gap-0.5 text-center leading-tight" style={{ ...card3d, background: u.winners.includes(pid) ? '#ffe9a8' : '#faf6ec', border: `4px solid ${hot ? '#d9483b' : turn ? '#f0a500' : INK}`, opacity: p.dead ? 0.55 : 1, height: n > 4 ? 232 : 330, boxShadow: turn ? '0 0 20px 4px rgba(240,165,0,.7)' : card3d.boxShadow }}>
-            <div className="flex items-center justify-between w-full text-sm font-black">
-              <span className="rounded-full px-2 text-white" style={{ background: r ? (p.role === 'lord' ? '#b8741a' : p.role === 'rebel' ? '#b23a2e' : p.role === 'spy' ? '#6b4aa8' : '#2f7d5b') : '#6b7280' }}>{r ? `${r.icon} ${t(r.zh, r.en)}` : '❓'}</span>
-              <span>🂠 {p.cards}</span>
-            </div>
-            <Avatar a={by[pid]?.avatar} size={small ? 50 : n > 4 ? 64 : 110} />
-            <div className="font-black truncate w-full text-lg">{p.dead && '💀 '}{by[pid]?.name}</div>
-            <div className="font-black text-sm truncate w-full">{heroName(p.hero, t)}</div>
-            <Hearts hp={p.hp} max={p.max} size={small ? 'text-sm' : 'text-lg'} />
-            <div className="font-bold truncate w-full" style={{ fontSize: 11 }}>{t(...hero.skill)}{n <= 4 && `：${t(...hero.text)}`}</div>
-            <div className="flex gap-1 flex-wrap justify-center">{p.equip.map((g) => <span key={g.slot} className="rounded-md px-1 text-xs font-black" style={{ background: TINT[CARDS[g.k].type], border: `2px solid ${INK}` }}>{CARDS[g.k].icon}{!small && t(CARDS[g.k].zh, CARDS[g.k].en)}</span>)}</div>
-          </div>
-        )
-      })}
+    <div className="absolute grid grid-cols-2 gap-2" style={{ left: 20, top: 60, width: 898 }}>
+      {u.order.map((pid) => <Seat key={pid} p={u.players[pid]} who={by[pid]} t={t} rows={rows} turn={u.turn === pid && u.phase !== 'over'} hot={ask && ask.who === pid} won={u.winners.includes(pid)} />)}
     </div>
 
-    <div className="absolute rounded-2xl flex flex-col items-center justify-center text-center px-4" style={{ left: 28, width: 884, top: n > 4 ? 556 : 410, height: n > 4 ? 140 : 180, background: '#24365a', color: '#fff', border: '3px solid #f4c95d', textShadow: 'none' }}>
-      {u.phase === 'over' ? <div className="cute text-4xl text-amber-300">🏆 {t(ROLES[u.winner].zh, ROLES[u.winner].en)}{t('获胜！', ' wins!')} {u.winners.map((p) => <span key={p} className="mx-1"><Who p={by[p]} /></span>)}</div>
+    <div className="absolute rounded-2xl flex flex-col items-center justify-center text-center px-4" style={{ left: 20, width: 898, top: rows === 2 ? 492 : rows === 3 ? 566 : 618, height: rows === 2 ? 180 : rows === 3 ? 140 : 96, background: '#24365a', color: '#fff', border: '3px solid #f4c95d', textShadow: 'none' }}>
+      {u.phase === 'over' ? <div className="cute text-3xl text-amber-300">🏆 {t(ROLES[u.winner].zh, ROLES[u.winner].en)}{t('获胜！', ' wins!')} {u.winners.map((p) => <span key={p} className="mx-1"><Who p={by[p]} /></span>)}</div>
         : <>
-          <div className="cute text-3xl">{ask
+          <div className="cute text-2xl">{ask
             ? (ask.need === 'elixir' ? <><Who p={by[ask.from]} /> {t('倒下了！', 'is falling! ')}<Who p={by[ask.who]} /> {t('要救吗？', ', save them?')}</> : <><Who p={by[ask.who]} /> {t(`要出「${CARDS[ask.need].zh}」应对${VIA[ask.via][0]}`, `must answer the ${VIA[ask.via][1]} with a ${CARDS[ask.need].en}`)}</>)
             : <>{t('轮到', 'Turn:')} <Who p={by[u.turn]} /> {u.phase === 'discard' ? t('· 正在弃牌', '· discarding') : t('· 出牌', '· playing')}</>}
             <span className="text-amber-300 ml-3">{u.deadline ? `⏱ ${secs(u.deadline)}` : ''}</span></div>
-          <div className="text-lg opacity-85">{notes[0] ? t(...line(notes[0], name)) : t('三国烽烟令，开局！', 'Beacon Orders begins!')}</div>
-          <div className="text-sm opacity-60">{t(`牌堆 ${u.deck}`, `${u.deck} cards left`)}</div>
+          <div className="text-base opacity-85">{notes[0] ? t(...line(notes[0], name)) : t('三国烽烟令，开局！', 'Beacon Orders begins!')}</div>
+          {rows < 4 && <div className="text-sm opacity-60">{t(`牌堆 ${u.deck}`, `${u.deck} cards left`)}</div>}
         </>}
     </div>
 

@@ -19,9 +19,9 @@ export function Settings({ settings, set }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="font-bold">玩法 / Mode</div>
-      <div className="flex gap-2"><Btn on={s.mode === 'standard'} onClick={() => set({ mode: 'standard' })}>标准<br />Standard<br /><span className="text-xs">~20 分钟</span></Btn><Btn on={s.mode === 'long'} onClick={() => set({ mode: 'long' })}>长夜版<br />Long Night<br /><span className="text-xs">~45 分钟</span></Btn><Btn on={s.mode === 'super'} onClick={() => set({ mode: 'super' })}>超级长夜版<br />Super<br /><span className="text-xs">60+ 分钟</span></Btn></div>
+      <div className="flex gap-2"><Btn on={s.mode === 'standard'} onClick={() => set({ mode: 'standard' })}>标准<br />Normal<br /><span className="text-xs">~20 分钟</span></Btn><Btn on={s.mode === 'long'} onClick={() => set({ mode: 'long' })}>长夜版<br />Long Night<br /><span className="text-xs">~45 分钟</span></Btn><Btn on={s.mode === 'super'} onClick={() => set({ mode: 'super' })}>深夜场<br />Late Night<br /><span className="text-xs">60+ 分钟</span></Btn></div>
       <div className="font-bold mt-1">起始铜钱 / Starting coins</div>
-      <div className="flex gap-2"><Btn on={s.coins === 3} onClick={() => set({ coins: 3 })}>3 · 标准 Normal</Btn><Btn on={s.coins === 8} onClick={() => set({ coins: 8 })}>8 · 快速 Quick</Btn></div>
+      <div className="flex gap-2"><Btn on={s.coins === 3} onClick={() => set({ coins: 3 })}>3 · 普通 Normal</Btn><Btn on={s.coins === 8} onClick={() => set({ coins: 8 })}>8 · 快速 Quick</Btn></div>
     </div>
   )
 }
@@ -48,14 +48,14 @@ function Details() {
         <div key={k} className="rounded-2xl p-2 flex gap-2 items-center" style={card}>
           <Art k={k} size={30} />
           <div className="flex-1 leading-tight">
-            <div className="font-black">{t(m.zh, m.en)} <span className="font-bold opacity-70">{MARKS[k] ? t(`标准 ${MARKS[k].cost} · `, `standard ${MARKS[k].cost} · `) : ''}{t(`长夜 ${m.cost.long} · 超级 ${m.cost.super}`, `long ${m.cost.long} · super ${m.cost.super}`)}</span></div>
-            <div>{t(m.zhd, m.end)}{k === 'bank' && t('（每轮一次：第一次要付钱的那一掷，挡掉其中最大的一笔，其他照付）', ' (once a round: on the first roll that charges you, the biggest charge is stopped; the rest are paid)')}{k === 'lantern' && t('（超级版分 3 次付款点 3 盏）', ' (Super: paid in 3 lights)')}</div>
+            <div className="font-black">{t(m.zh, m.en)} <span className="font-bold opacity-70">{MARKS[k] ? t(`普通 ${MARKS[k].cost} · `, `normal ${MARKS[k].cost} · `) : ''}{t(`长夜 ${m.cost.long} · 深夜场 ${m.cost.super}`, `long ${m.cost.long} · super ${m.cost.super}`)}</span></div>
+            <div>{t(m.zhd, m.end)}{k === 'bank' && t('（每轮一次：第一次要付钱的那一掷，挡掉其中最大的一笔，其他照付）', ' (once a round: on the first roll that charges you, the biggest charge is stopped; the rest are paid)')}{k === 'lantern' && t('（深夜场分 3 次付款点 3 盏）', ' (Late Night: paid in 3 lights)')}</div>
           </div>
         </div>
       ))}
 
       {head('店铺', 'Shops')}
-      <div className="rounded-2xl p-2 font-black" style={card}>{t(`长夜版和超级长夜版：蓝铺和绿铺的收入 ×${NIGHT_PAY}（下面写的是标准版）。`, `Long modes: blue and green shops pay ×${NIGHT_PAY} (the figures below are Standard).`)}</div>
+      <div className="rounded-2xl p-2 font-black" style={card}>{t(`长夜版和深夜场：蓝铺和绿铺的收入 ×${NIGHT_PAY}（下面写的是普通版）。`, `Long modes: blue and green shops pay ×${NIGHT_PAY} (the figures below are Normal).`)}</div>
       {GROUPS.map(([type, zhg, eng]) => (
         <div key={type} className="rounded-2xl p-2 flex flex-col gap-1" style={{ ...card, background: TINT[type] }}>
           <div className="font-black">{t(zhg, eng)}</div>
@@ -72,12 +72,12 @@ function Details() {
       ))}
       <div className="rounded-2xl p-2" style={card}>{t(`每种店有限量（一般 6 张，紫铺 5 张）。第 ${LATE.from} 轮起每 ${LATE.restockEvery} 轮补货一次，补到每人 1 张。税吏亭可以一人买多座，每座让每位对手最多多付 5（不超过差额一半）。`, `Each shop is limited (usually 6 copies, purple 5). From round ${LATE.from} they are restocked every ${LATE.restockEvery} rounds, up to one per player. You may own several Tax Booths; each raises the most a rival pays by 5 (never over half the gap).`)}</div>
 
-      {head('夜象（长夜版和超级长夜版）', 'Night events (long modes)')}
+      {head('夜象（长夜版和深夜场）', 'Night events (long modes)')}
       {[
         ['calm', '一切照常。', 'Nothing changes.'],
         ['rain', '包子铺、茶摊、酒楼这一轮一分不收；乳酪坊和当铺（室内）每张多收 1。', 'Bakery, Cafe and Restaurant earn nothing this round; Cheese Works and Pawn Shop (indoor) earn +1 each.'],
         ['fair', '所有蓝铺（麦田、灵木林、灵矿、花圃、渔船）收入翻倍。', 'Every blue shop (Wheat, Forest, Mine, Flower, Boat) pays double.'],
-        ['watch', `这一轮开始时巡夜人清点钱袋：超过限额（长夜版 ${WATCH_LIMIT.long}、超级 ${WATCH_LIMIT.super}）的部分没收一半（进位）。例：长夜版手上 60，超出 20，罚 10，剩 50。有钱庄的人不罚。下一夜会提前显示，可以先花掉。有人建了灵门时：灵门主人按座位轮流当巡夜人，罚款归巡夜人（不再消失），而且其他每个人至少交 ${WATCH_MIN.long}（超级 ${WATCH_MIN.super}），手上不够就交全部。没有人建灵门时，和以前一样。`, `As the round starts the watch counts your purse: half of anything above the limit (Long ${WATCH_LIMIT.long}, Super ${WATCH_LIMIT.super}) is taken, rounded up. Example: holding 60 in Long, 20 over, you lose 10. The Bank protects you. The next night is shown ahead, so spend first. Once anyone owns the Spirit Gate, its owners take turns as watchman: fines go to them, and every other player pays at least ${WATCH_MIN.long} (Super ${WATCH_MIN.super}), or all they have.`],
+        ['watch', `这一轮开始时巡夜人清点钱袋：超过限额（长夜版 ${WATCH_LIMIT.long}、深夜场 ${WATCH_LIMIT.super}）的部分没收一半（进位）。例：长夜版手上 60，超出 20，罚 10，剩 50。有钱庄的人不罚。下一夜会提前显示，可以先花掉。有人建了灵门时：灵门主人按座位轮流当巡夜人，罚款归巡夜人（不再消失），而且其他每个人至少交 ${WATCH_MIN.long}（深夜场 ${WATCH_MIN.super}），手上不够就交全部。没有人建灵门时，和以前一样。`, `As the round starts the watch counts your purse: half of anything above the limit (Long ${WATCH_LIMIT.long}, Late Night ${WATCH_LIMIT.super}) is taken, rounded up. Example: holding 60 in Long, 20 over, you lose 10. The Bank protects you. The next night is shown ahead, so spend first. Once anyone owns the Spirit Gate, its owners take turns as watchman: fines go to them, and every other player pays at least ${WATCH_MIN.long} (Late Night ${WATCH_MIN.super}), or all they have.`],
         ['price', '这一轮每家店贵 1；还一张都没卖出的店反而便宜 1（最少 1）。地标价格不变。', 'Shops cost 1 more this round; shops nobody has bought cost 1 less (at least 1). Landmarks are unchanged.'],
       ].map(([k, zhd, end]) => (
         <div key={k} className="rounded-2xl p-2" style={card}><div className="font-black">{EVENTS[k].icon} {t(EVENTS[k].zh, EVENTS[k].en)}</div><div>{t(zhd, end)}</div></div>
@@ -89,19 +89,19 @@ function Details() {
 export function Rules({ big }) {
   return (
     <div className={`flex flex-col ${big ? 'text-xl gap-3' : 'text-base gap-3'}`}>
-      <R k="目标 Goal">标准：最先建成 4 座地标（石桥、灵门、茶楼、钟楼）的人获胜。 / Standard: be first to build all 4 landmarks.</R>
+      <R k="目标 Goal">普通：最先建成 4 座地标（石桥、灵门、茶楼、钟楼）的人获胜。 / Normal: be first to build all 4 landmarks.</R>
       <R k="回合 Turn">掷骰子，店铺按点数收钱，然后最多买 1 家店或 1 座地标。建了石桥可掷 2 颗。 / Roll, shops pay on their numbers, then buy one shop or landmark. The Bridge lets you roll two dice.</R>
-      <R k="收入 Income">{`长夜版和超级长夜版：蓝铺、绿铺从银行收到的钱是 ${NIGHT_PAY} 倍。 / Long modes: blue and green shops earn ${NIGHT_PAY} times as much from the bank.`}</R>
+      <R k="收入 Income">{`长夜版和深夜场：蓝铺、绿铺从银行收到的钱是 ${NIGHT_PAY} 倍。 / Long modes: blue and green shops earn ${NIGHT_PAY} times as much from the bank.`}</R>
       <R k="蓝铺 Blue">任何人掷到都向银行收钱。 / Pays you from the bank on anyone's roll.</R>
       <R k="绿铺 Green">只有自己掷到才收钱。 / Pays only on your own roll.</R>
       <R k="红铺 Red">别人掷到时，掷骰的人付钱给你（先结算）。 / Whoever rolls the number pays you, before anything else.</R>
       <R k="紫铺 Purple">自己掷到时，每位对手付你钱。每人限一座，只有税吏亭可以买多座。 / On your roll every rival pays you. One per player, except the Tax Booth.</R>
       <R k="保底 Broke">结算后身无分文，送 1 枚铜钱。 / End a roll with no coins and you get 1.</R>
-      <R k="财神接济 Comeback">{`身家最少的人会得到财神接济：所有模式都从第 ${RELIEF.from.standard} 轮开始时发，之后每 ${RELIEF.every} 轮再发一次。标准版每次 ${RELIEF.coins.standard} 铜钱。长夜版第一次 ${RELIEF.coins.long}，以后每次多 ${RELIEF.rise.long}；超级长夜版第一次 ${RELIEF.coins.super}，以后每次多 ${RELIEF.rise.super}。身家 = 手上铜钱 + 店铺原价 + 地标价，所以花光铜钱不算穷。并列最少的人各得一份；大家一样多就不发。 / Whoever is worth the least gets a gift at the start of round ${RELIEF.from.standard} in every mode, then every ${RELIEF.every} rounds. Standard: ${RELIEF.coins.standard} coins each time. Long: ${RELIEF.coins.long}, then ${RELIEF.rise.long} more each time. Super: ${RELIEF.coins.super}, then ${RELIEF.rise.super} more each time. Worth = coins + shops at list price + landmarks, so spending everything does not make you poor. Players tied for least each get it; nobody does if all are level.`}</R>
-      <R k="深夜场 Late market">{`第 ${LATE.from} 轮起人人可以掷 3 颗。掷出 13：劫走最有钱对手一半铜钱。掷出 14 以上：挑一家对手的店拿走。卖完的店开始补货。 / From round ${LATE.from} anyone may roll 3 dice. A 13 takes half the coins of the richest rival; 14 or more lets you take one shop from a rival. Sold-out shops are restocked.`}</R>
-      <R k="长夜版 Long Night">地标更贵，多 4 家店和码头、钱庄、天灯台。先建任意 5 座，再点亮天灯台获胜（超级版要点 3 盏）。 / Dearer landmarks, four more shops. Build any 5 of 6, then light the Sky Lantern (3 lights in Super).</R>
+      <R k="财神接济 Comeback">{`身家最少的人会得到财神接济：所有模式都从第 ${RELIEF.from.standard} 轮开始时发，之后每 ${RELIEF.every} 轮再发一次。普通版每次 ${RELIEF.coins.standard} 铜钱。长夜版第一次 ${RELIEF.coins.long}，以后每次多 ${RELIEF.rise.long}；深夜场第一次 ${RELIEF.coins.super}，以后每次多 ${RELIEF.rise.super}。身家 = 手上铜钱 + 店铺原价 + 地标价，所以花光铜钱不算穷。并列最少的人各得一份；大家一样多就不发。 / Whoever is worth the least gets a gift at the start of round ${RELIEF.from.standard} in every mode, then every ${RELIEF.every} rounds. Normal: ${RELIEF.coins.standard} coins each time. Long: ${RELIEF.coins.long}, then ${RELIEF.rise.long} more each time. Late Night: ${RELIEF.coins.super}, then ${RELIEF.rise.super} more each time. Worth = coins + shops at list price + landmarks, so spending everything does not make you poor. Players tied for least each get it; nobody does if all are level.`}</R>
+      <R k="抢铺时间 Raid hours">{`第 ${LATE.from} 轮起人人可以掷 3 颗。掷出 13：劫走最有钱对手一半铜钱。掷出 14 以上：挑一家对手的店拿走。卖完的店开始补货。 / From round ${LATE.from} anyone may roll 3 dice. A 13 takes half the coins of the richest rival; 14 or more lets you take one shop from a rival. Sold-out shops are restocked.`}</R>
+      <R k="长夜版 Long Night">地标更贵，多 4 家店和码头、钱庄、天灯台。先建任意 5 座，再点亮天灯台获胜（深夜场要点 3 盏）。 / Dearer landmarks, four more shops. Build any 5 of 6, then light the Sky Lantern (3 lights in Late Night).</R>
       <R k="石桥 Bridge">长夜版里掷 2 颗时，你的店对两颗骰子和总数都生效，每家店每次只收一次。 / Long nights: rolling two, your shops answer to each die and the total, once per roll.</R>
-      <R k="巡夜人 Watchman">{`长夜版和超级版的夜巡夜：有灵门的人轮流当巡夜人，其他人交钱给他（超过限额的罚一半，至少 ${WATCH_MIN.long}，超级 ${WATCH_MIN.super}）。有钱庄的人不用交。 / On watch nights Spirit Gate owners take turns as watchman and the others pay them (half of anything over the limit, at least ${WATCH_MIN.long}, Super ${WATCH_MIN.super}). The Bank is exempt.`}</R>
+      <R k="巡夜人 Watchman">{`长夜版和深夜场的夜巡夜：有灵门的人轮流当巡夜人，其他人交钱给他（超过限额的罚一半，至少 ${WATCH_MIN.long}，深夜场 ${WATCH_MIN.super}）。有钱庄的人不用交。 / On watch nights Spirit Gate owners take turns as watchman and the others pay them (half of anything over the limit, at least ${WATCH_MIN.long}, Late Night ${WATCH_MIN.super}). The Bank is exempt.`}</R>
       <R k="夜象 Nights">每一轮有一个夜象，下一个会提前显示。 / Each round has a night event, and the next one is shown ahead.</R>
       {big ? <R k="完整说明 Full list">每家店、地标和夜象的细节，在手机上点 📖 规则。 / Every shop, landmark and night is listed under 📖 Rules on the phone.</R> : <Details />}
     </div>
@@ -211,10 +211,10 @@ function ReliefLine({ u, by, t }) {
   )
 }
 
-// the late market is open: said on the TV and every phone, so nobody is surprised by a 13
+// the raid hours is open: said on the TV and every phone, so nobody is surprised by a 13
 function LateLine({ u, t }) {
   if (u.phase === 'over' || u.lap < LATE.from) return null
-  return <div className="rounded-xl px-2 py-1 text-sm font-black text-center leading-tight" style={{ background: '#24365a', color: '#fff', border: '2px solid #f4c95d', textShadow: 'none' }}>🌃 {t('深夜场：可掷 3 颗 · 13 劫富 · 14+ 抢铺', 'Late market: 3 dice · 13 raids · 14+ takes a shop')}</div>
+  return <div className="rounded-xl px-2 py-1 text-sm font-black text-center leading-tight" style={{ background: '#24365a', color: '#fff', border: '2px solid #f4c95d', textShadow: 'none' }}>🌃 {t('抢铺时间：可掷 3 颗 · 13 劫富 · 14+ 抢铺', 'Raid hours: 3 dice · 13 raids · 14+ takes a shop')}</div>
 }
 
 // tonight's event and the one announced for the next round
@@ -353,7 +353,7 @@ function useCalls(u, name) {
       else if (e.k === 'relief') say(`财神接济${e.who.map(name).join('、')}，得 ${e.n} 铜钱`, `A comeback gift of ${e.n} coins for ${e.who.map(name).join(' and ')}`, { priority: 2 })
       else if (e.k === 'raid') say(`十三！${who}劫走${name(e.from)}${e.n}铜钱`, `Thirteen! ${who} takes ${e.n} coins from ${name(e.from)}`, { priority: 2 })
       else if (e.k === 'steal') say(`${who}抢走了${name(e.from)}的${SHOPS[e.key].zh}`, `${who} takes ${name(e.from)}'s ${SHOPS[e.key].en}`, { priority: 2 })
-      else if (e.k === 'restock') { if (e.first) say('深夜场开张！可以掷三颗骰子，十三劫富，十四抢铺', 'The late market opens! Roll three dice: a thirteen raids, a fourteen takes a shop', { priority: 2 }); else say('店铺补货啦', 'The shops are restocked') }
+      else if (e.k === 'restock') { if (e.first) say('抢铺时间到！可以掷三颗骰子，十三劫富，十四抢铺', 'Raid hours begin! Roll three dice: a thirteen raids, a fourteen takes a shop', { priority: 2 }); else say('店铺补货啦', 'The shops are restocked') }
       else if (e.k === 'again') say(`对子！${who}再来一回合`, `Doubles! ${who} goes again`, { priority: 1 })
       else if (e.k === 'win') say(`${who}赢下了夜市！`, `${who} wins the night market!`, { priority: 2 })
     }

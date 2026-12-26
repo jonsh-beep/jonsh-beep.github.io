@@ -1,17 +1,17 @@
 // 妖灵夜市 Spirit Night Market: roll dice, shops pay out, buy one shop or landmark a turn.
-// 标准: four landmarks wins. 长夜版 / 超级长夜版: dearer landmarks, four more shops, a night event every round, and the
+// 普通: four landmarks wins. 长夜版 / 深夜场: dearer landmarks, four more shops, a night event every round, and the
 // 天灯台 (lit after any five of the other six) wins.
 export const defaults = { coins: 3, mode: 'standard' }
 const T = { roll: 15000, reroll: 10000, steal: 20000, buy: 30000 }
 export const CAP = 70 // rounds after which the richest builder wins
 export const STOCK = 6
 // the God of Wealth helps whoever is worth the least, so a slow start is not the end of the game
-export const RELIEF = { from: { standard: 10, long: 10, super: 10 }, every: 5, coins: { standard: 10, long: 30, super: 50 }, rise: { standard: 0, long: 10, super: 20 } }
+export const RELIEF = { from: { standard: 10, long: 10, super: 10 }, every: 5, coins: { standard: 10, long: 15, super: 50 }, rise: { standard: 0, long: 5, super: 15 } }
 export const reliefLap = (lap, mode = 'standard') => RELIEF.from[mode] + Math.max(0, Math.ceil((lap - RELIEF.from[mode]) / RELIEF.every)) * RELIEF.every // this round or the next one that pays
 // what the gift at that round is worth: in the long modes each one is bigger than the last
 export const reliefCoins = (lap, mode = 'standard') => RELIEF.coins[mode] + RELIEF.rise[mode] * ((reliefLap(lap, mode) - RELIEF.from[mode]) / RELIEF.every)
 
-// 深夜场: late on the shops sell out, so from this round the market gets wilder. A third die brings 13 and 14 into play,
+// 抢铺时间: late on the shops sell out, so from this round the market gets wilder. A third die brings 13 and 14 into play,
 // and the shelves are filled again every few rounds.
 export const LATE = { from: 15, restockEvery: 5 }
 export const isLate = (st) => (st.lap || 1) >= LATE.from
@@ -40,9 +40,9 @@ export const MARK_KEYS = Object.keys(MARKS)
 
 // ---- the long nights ----
 export const MODES = {
-  standard: { zh: '标准', en: 'Standard', cap: 70 },
+  standard: { zh: '普通', en: 'Normal', cap: 70 },
   long: { zh: '长夜版', en: 'Long Night', cap: 80, target: 21 },
-  super: { zh: '超级长夜版', en: 'Super Long Night', cap: 120, target: 30 },
+  super: { zh: '深夜场', en: 'Late Night', cap: 120, target: 30 },
 }
 export const NIGHT_SHOPS = {
   flower: { zh: '花圃', en: 'Flower Garden', cost: 2, on: [4], type: 'all', pay: 1, produce: true },
@@ -62,7 +62,7 @@ export const NIGHT_MARKS = {
   tower: nightMark('钟楼', 'Bell Tower', 110, 210, '每回合可重掷一次', 'Re-roll once per turn'),
   lantern: nightMark('天灯台', 'Sky Lantern', 170, 110, '先建另外六座中的任意五座；点亮即获胜', 'Needs any 5 of the other 6; lighting it wins'),
 }
-export const BEACONS = 3 // 超级长夜版: the lantern is lit in three payments
+export const BEACONS = 3 // 深夜场: the lantern is lit in three payments
 export const EVENTS = {
   calm: { zh: '晴夜', en: 'Clear night', zhd: '一切照常', end: 'Nothing changes', icon: '🌙' },
   rain: { zh: '雨夜', en: 'Rainy night', zhd: '包子铺、茶摊、酒楼不收钱；乳酪坊、当铺多收 1', end: 'Bakery, Cafe, Restaurant earn 0; Cheese and Pawn +1', icon: '🌧️' },

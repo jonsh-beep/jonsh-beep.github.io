@@ -273,9 +273,9 @@ describe('comeback gift', () => {
   })
   it('gives more in the long modes and writes it in the history', () => {
     const st = startRound('long', 20, rich)
-    expect(st.coins.p1).toBeGreaterThanOrEqual(52)
-    expect(st.ledger.at(-1).rows).toContainEqual({ from: null, to: 'p1', n: 50, k: 'relief' })
-    expect(E.pub(st).relief).toEqual({ lap: 20, who: ['p1'], n: 50 })
+    expect(st.coins.p1).toBeGreaterThanOrEqual(27)
+    expect(st.ledger.at(-1).rows).toContainEqual({ from: null, to: 'p1', n: 25, k: 'relief' })
+    expect(E.pub(st).relief).toEqual({ lap: 20, who: ['p1'], n: 25 })
   })
   it('counts shops and landmarks, so an empty purse alone is not poor', () => {
     const st = startRound('standard', 20, (s) => { s.coins = { p0: 0, p1: 5, p2: 9 }; s.marks.p0 = ['tower'] })
@@ -286,8 +286,8 @@ describe('comeback gift', () => {
     expect(startRound('standard', 20, (s) => { s.coins = { p0: 7, p1: 7, p2: 7 } }).relief).toBeUndefined()
   })
   it('grows each time in the long modes, and stays the same in Standard', () => {
-    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'long'))).toEqual([30, 40, 50])
-    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'super'))).toEqual([50, 70, 90])
+    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'long'))).toEqual([15, 20, 25])
+    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'super'))).toEqual([50, 65, 80])
     expect([10, 15, 20].map((l) => E.reliefCoins(l))).toEqual([10, 10, 10])
   })
   it('tells when the next one comes', () => {
@@ -296,8 +296,8 @@ describe('comeback gift', () => {
   })
   it('starts at round 10 in the long modes too', () => {
     expect(startRound('long', 9, rich).relief).toBeUndefined()
-    expect(startRound('long', 10, rich).relief.n).toBe(30)
-    expect(startRound('super', 20, rich).relief.n).toBe(90)
+    expect(startRound('long', 10, rich).relief.n).toBe(15)
+    expect(startRound('super', 20, rich).relief.n).toBe(80)
   })
 })
 
