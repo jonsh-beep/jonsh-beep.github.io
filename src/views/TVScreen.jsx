@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import CallDanmaku from '../components/ui/CallDanmaku'
 import NeonBackdrop from '../components/ui/NeonBackdrop'
 import { Avatar } from '../components/art/Avatars'
 import { Card, handName } from '../components'
@@ -125,14 +124,7 @@ export function TVHeader({ v, t, children, banner }) {
   )
 }
 
-export default function TVScreen(props) {
-  return <>
-    <TVStages {...props} />
-    <CallDanmaku voice={props.v.voice} players={props.v.players} t={props.t} />
-  </>
-}
-
-function TVStages({ v, t, lang, header, lobby, eggs }) {
+export default function TVScreen({ v, t, lang, header, lobby, eggs }) {
   const byId = Object.fromEntries(v.players.map((p) => [p.id, p]))
   const name = (id) => byId[id]?.name || '?'
   if (v.stage === 'lobby') return <Stage>{lobby}</Stage>

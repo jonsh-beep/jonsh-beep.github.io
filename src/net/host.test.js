@@ -123,4 +123,10 @@ describe('host', () => {
     c.drop() // someone leaving must not leave the others stuck
     expect(host.mg.phase).not.toBe('reveal')
   })
+  it('pops the call invitation on the TV like any other emote', () => {
+    const a = player(host, 'a'), w = link(host)
+    w.say({ type: 'watch' })
+    a.say({ type: 'emote', k: 'call' })
+    expect(w.last('wfx')).toEqual({ type: 'wfx', kind: 'emote', d: { pid: 'a', k: 'call' } })
+  })
 })

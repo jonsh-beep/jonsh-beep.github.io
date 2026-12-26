@@ -14,7 +14,7 @@ import { GameIcon } from '../components/art/Art'
 const Crown = () => <svg viewBox="0 0 40 30" width="34" height="26"><defs><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff3a3" /><stop offset="1" stopColor="#f5a30b" /></linearGradient></defs><path d="M3 26 L6 8 L15 17 L20 3 L25 17 L34 8 L37 26Z" fill="url(#cr)" stroke="#2b1450" strokeWidth="2.4" strokeLinejoin="round" /><circle cx="20" cy="3.5" r="2.4" fill="#ff4fa3" stroke="#2b1450" strokeWidth="1.5" /></svg>
 
 const ASSET = (f) => `${import.meta.env?.BASE_URL || './'}assets/${f}`
-const BUB = { wave: '👋 你好呀~', heart: '❤️', laugh: '😂 哈哈哈', grab: '😱 放我下来！', dizzy: '💫 晕了…', miss: '🤲 抓空了' }
+const BUB = { wave: '👋 你好呀~', heart: '❤️', laugh: '😂 哈哈哈', call: '📞 Join the Call', grab: '😱 放我下来！', dizzy: '💫 晕了…', miss: '🤲 抓空了' }
 // zone-tinted ambient particles, in world coordinates
 const rnd = (i, k) => ((i * k) % 97) / 97
 const drift = (n, kind, cx, cy, w, h) => Array.from({ length: n }, (_, i) => ({ kind, x: cx * W + (rnd(i, 37) - 0.5) * w, y: cy * H + (rnd(i, 53) - 0.5) * h, d: 5 + rnd(i, 29) * 6, dl: -rnd(i, 71) * 10 }))

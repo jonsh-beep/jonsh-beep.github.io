@@ -56,8 +56,9 @@ export default function LobbyPad({ send, call }) {
   const release = () => { if (!holding.current) return; holding.current = false; setGrabbing(false); haptic(20); send({ type: 'grab', on: false }) }
   useEffect(() => () => release(), []) // eslint-disable-line -- never leave a hand out when the controller closes
   const emote = (k) => { sfx.chime(2); haptic(15); send({ type: 'emote', k }) }
-  // first tap joins, later taps mute and unmute; hanging up is on the voice button at the top
-  const talk = () => { haptic(15); if (!call.on) call.join(); else if (!call.listenOnly) call.setMuted(!call.muted) }
+  // pops "Join the Call" over your character like the other two, and joins you the first time.
+  // Muting and hanging up stay on the voice button at the top.
+  const invite = () => { emote('call'); if (!call.on) call.join() }
 
   return (
     <div className="deck" onContextMenu={(e) => e.preventDefault()}>
@@ -68,10 +69,7 @@ export default function LobbyPad({ send, call }) {
       <div className="cluster">
         <div className="emotes">
           {EMOTES.map(([k, icon, zh, en], i) => <Fragment key={k}>
-            {i === 1 && call && <button className={`emote ${call.on ? (call.muted || call.listenOnly ? 'muted' : 'live') : ''}`} aria-label={!call.on ? t('加入通话', 'Join call') : call.listenOnly ? t('通话中，只能听', 'In call, listening only') : call.muted ? t('打开麦克风', 'Unmute') : t('静音', 'Mute')} aria-pressed={call.on && !call.muted} onClick={talk}>
-              <span aria-hidden>{!call.on ? '📞' : call.listenOnly ? '🎧' : call.muted ? '🔇' : '🎙️'}</span>
-              {call.count > 0 && <small>{call.count}</small>}
-            </button>}
+            {i === 1 && call && <button className="emote" aria-label={t('加入通话', 'Join the Call')} onClick={invite}>📞</button>}
             <button className="emote" aria-label={t(zh, en)} onClick={() => emote(k)}>{icon}</button>
           </Fragment>)}
         </div>

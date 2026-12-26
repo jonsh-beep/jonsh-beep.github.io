@@ -6,7 +6,7 @@ import { walkable, ZONES, zoneById, zoneAt, spawnPoint, landing, nearestNode, ro
 export const SPEED = 320, SPRINT = 470
 // the big button: hold to pick up whoever is beside you, let go to throw them
 export const GRAB = { reach: 85, carryMs: 4000, throw: 260, flyMs: 600, dizzyMs: 900, safeMs: 3000, lift: 58, arc: 150 }
-const EMOTES = ['wave', 'heart', 'laugh']
+const EMOTES = ['wave', 'heart', 'laugh', 'call'] // computer players pick from the first three
 const TURNS = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35] // try the wanted heading, then slide along the edge of the road
 
 // a copy of the walking map for another screen: the host TV sends where everyone is, this glides between updates
