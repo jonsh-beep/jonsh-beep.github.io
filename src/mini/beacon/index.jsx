@@ -335,66 +335,77 @@ function useCalls(u, name) {
   }, [u.events, name])
 }
 
-// the table mat of one player: judging area, four equipment slots, identity card, hero card and life tokens
+// the table mat of one player: judging area, four equipment slots, identity card, hero card and life tokens.
+// Up to four players stand tall in one row. Five or more take two rows, so each mat is wide and reads left to right.
 const frame = { border: `1.5px solid ${LINE}`, borderRadius: 6 }
 function Mat({ p, who, t, turn, hot, won, tall, width }) {
   const r = p.role && ROLES[p.role], hero = HEROES[p.hero]
-  const face = tall ? Math.min(width - 60, 100) : Math.min(width - 118, 60)
-  const slot = tall ? 46 : 24
-  const cardW = tall ? 50 : 40
-  const cardBox = { width: tall ? 82 : 44, height: Math.round(cardW * 1.545), borderRadius: 6 }
+  const face = tall ? Math.min(width - 60, 100) : 84
+  const slot = tall ? 46 : 32
+  const cardW = tall ? 50 : 32
+  const cardBox = { width: tall ? 82 : 58, height: Math.round(cardW * 1.545), borderRadius: 6 }
   // face down until the role is known, with its name along the foot of the card
   const role = (
     <div className="relative shrink-0 flex justify-center" style={{ width: tall ? 58 : 44 }}>
       <RoleCard role={r ? p.role : null} w={cardW} />
-      <span className="absolute bottom-0.5 rounded px-1 font-black whitespace-nowrap" style={{ background: 'rgba(10,20,16,.82)', fontSize: tall ? 13 : 10.5, border: r ? '1px solid #f4c95d' : 'none' }}>{r ? t(r.zh, r.en) : t('身份牌', 'Role')}</span>
+      <span className="absolute bottom-0.5 rounded px-1 font-black whitespace-nowrap" style={{ background: 'rgba(10,20,16,.82)', fontSize: tall ? 13 : 12, border: r ? '1px solid #f4c95d' : 'none' }}>{r ? t(r.zh, r.en) : t('身份牌', 'Role')}</span>
     </div>
   )
   const portrait = (
     <div className="relative shrink-0 self-center" style={{ ...frame, padding: 2 }}>
       <Pic f={p.hero ? 'hero-' + p.hero : 'back'} size={face} round={5} />
-      {hero && <span className="absolute -top-1 -left-1"><Side h={p.hero} t={t} size={tall ? 30 : 22} /></span>}
+      {hero && <span className="absolute -top-1 -left-1"><Side h={p.hero} t={t} size={tall ? 30 : 26} /></span>}
     </div>
   )
   const hand = (
     <div className="flex flex-col items-center justify-center shrink-0" style={{ ...frame, ...cardBox }}>
-      <span className="font-black opacity-70" style={{ fontSize: tall ? 13 : 10.5 }}>{t('手牌', 'Hand')}</span>
-      <span className="cute leading-none" style={{ fontSize: tall ? 32 : 26 }}>{p.cards}</span>
+      <span className="font-black opacity-70" style={{ fontSize: tall ? 13 : 11 }}>{t('手牌', 'Hand')}</span>
+      <span className="cute leading-none" style={{ fontSize: tall ? 32 : 28 }}>{p.cards}</span>
     </div>
   )
+  const judge = (
+    <div className="flex items-center gap-1 px-1 shrink-0 overflow-hidden" style={{ ...frame, height: tall ? 46 : 28 }}>
+      <Pic f="judge" size={tall ? 36 : 22} round={5} />
+      <span className="font-black opacity-70 whitespace-nowrap" style={{ fontSize: tall ? 15 : 12.5 }}>{t('判定区', 'Judging')}</span>
+      {p.judge.map((k) => <span key={k} className="rounded px-0.5 font-black whitespace-nowrap flex items-center gap-0.5" style={{ background: TINT.delayed, color: INK, fontSize: 13 }}><Pic f={k} size={tall ? 26 : 20} round={3} />{tall && p.judge.length > 1 ? '' : t(CARDS[k].zh, CARDS[k].en)}</span>)}
+    </div>
+  )
+  const gear = (
+    <div className="grid grid-cols-2 gap-1 shrink-0">
+      {GEAR.map((g) => {
+        const has = p.equip.find((x) => x.slot === g), [zh, en, sign] = SLOTS[g]
+        return <div key={g} className={`flex items-center min-w-0 ${tall ? 'gap-1 px-1' : 'gap-0.5 px-0.5'}`} style={has ? { background: TINT[CARDS[has.k].type], color: INK, borderRadius: 6, height: slot } : { ...frame, height: slot, opacity: 0.55 }}>
+          {has ? <Pic f={has.k} size={slot - (tall ? 6 : 12)} round={4} /> : <span style={{ fontSize: slot * 0.5, filter: 'grayscale(1)' }}>{sign}</span>}
+          <span className="font-black truncate" style={{ fontSize: tall ? 14 : 12.5, letterSpacing: tall ? 0 : '-.02em' }}>{has ? t(CARDS[has.k].zh, SHORT[has.k] || CARDS[has.k].en) : t(zh, en)}</span>
+        </div>
+      })}
+    </div>
+  )
+  const person = <><Avatar a={who?.avatar} size={tall ? 34 : 30} /><b className="truncate" style={{ fontSize: tall ? 22 : 19 }}>{p.dead && '💀 '}{who?.name}</b></>
+  const health = hero && <><Life hp={p.hp} max={p.max} size={tall ? 17 : 14} dark /><b className="opacity-80" style={{ fontSize: tall ? 15 : 13 }}>{p.hp}/{p.max}</b></>
+  const skills = hero
+    ? <div className="flex-1 min-h-0 overflow-hidden px-1.5 py-0.5" style={{ ...frame, fontSize: tall ? 14.5 : 14, lineHeight: tall ? 1.2 : 1.25 }}><b style={{ color: '#ffd36a' }}>{t(...hero.skill)}</b>{t('：', ': ')}{t(...hero.text)}
+      {p.second && <div style={{ marginTop: 2 }}><b style={{ color: '#8fe3bd' }}>{t(SECONDS[p.second].zh, SECONDS[p.second].en)}</b>{t('：', ': ')}{t(...SECONDS[p.second].text)}</div>}
+    </div>
+    : <div className="flex-1 flex items-center justify-center text-center font-black opacity-80" style={{ ...frame, fontSize: 18 }}>{turn ? t('正在选武将…', 'Choosing a hero…') : t('等着选武将', 'Waiting to choose')}</div>
   return (
-    <div className={`no-outline relative flex flex-col p-1.5 leading-tight overflow-hidden ${tall ? 'gap-1' : 'gap-0.5'}`} style={{ height: tall ? 520 : 290, background: won ? '#6b5417' : CLOTH, color: '#f2f5ee', textShadow: 'none', borderRadius: 10, border: `4px solid ${hot ? '#ff6b5e' : turn ? '#ffc233' : '#0f211c'}`, boxShadow: turn ? '0 0 16px 4px rgba(255,194,51,.75)' : '0 3px 0 rgba(0,0,0,.35)', filter: p.dead ? 'grayscale(1) brightness(.6)' : 'none' }}>
-      <div className="flex items-center gap-1 px-1 shrink-0" style={{ ...frame, height: tall ? 46 : 22 }}>
-        <Pic f="judge" size={tall ? 36 : 18} round={5} />
-        <span className="font-black opacity-70" style={{ fontSize: tall ? 15 : 11 }}>{t('判定区', 'Judging')}</span>
-        {p.judge.map((k) => <span key={k} className="rounded px-0.5 font-black whitespace-nowrap flex items-center gap-0.5" style={{ background: TINT.delayed, color: INK, fontSize: tall ? 13 : 11 }}><Pic f={k} size={tall ? 26 : 17} round={3} />{p.judge.length > 1 ? '' : t(CARDS[k].zh, CARDS[k].en)}</span>)}
-      </div>
-      <div className="grid grid-cols-2 gap-1 shrink-0">
-        {GEAR.map((g) => {
-          const has = p.equip.find((x) => x.slot === g), [zh, en, sign] = SLOTS[g]
-          return <div key={g} className="flex items-center gap-1 px-1 min-w-0" style={has ? { background: TINT[CARDS[has.k].type], color: INK, borderRadius: 6, height: slot } : { ...frame, height: slot, opacity: 0.55 }}>
-            {has ? <Pic f={has.k} size={slot - 6} round={4} /> : <span style={{ fontSize: slot * 0.5, filter: 'grayscale(1)' }}>{sign}</span>}
-            <span className="font-black truncate" style={{ fontSize: tall ? 14 : 11.5 }}>{has ? t(CARDS[has.k].zh, SHORT[has.k] || CARDS[has.k].en) : t(zh, en)}</span>
-          </div>
-        })}
-      </div>
-      {tall
-        ? <>{portrait}<div className="flex justify-center gap-2 shrink-0">{role}{hand}</div></>
-        : <div className="flex items-end justify-between gap-1 shrink-0">{role}{portrait}{hand}</div>}
-      <div className="flex items-center gap-1 justify-center shrink-0">
-        <Avatar a={who?.avatar} size={tall ? 34 : 22} />
-        <b className="truncate" style={{ fontSize: tall ? 22 : 15 }}>{p.dead && '💀 '}{who?.name}</b>
-      </div>
-      {hero ? <>
-        <div className="flex flex-wrap items-center justify-center gap-x-1.5 whitespace-nowrap shrink-0">
-          <b style={{ fontSize: tall ? 17 : 13 }}>{heroName(p.hero, t)}</b>
-          <Life hp={p.hp} max={p.max} size={tall ? 17 : 14} dark />
-          <b className="opacity-80" style={{ fontSize: tall ? 15 : 11 }}>{p.hp}/{p.max}</b>
+    <div className="no-outline relative flex flex-col p-1.5 leading-tight overflow-hidden gap-1" style={{ height: tall ? 520 : 292, background: won ? '#6b5417' : CLOTH, color: '#f2f5ee', textShadow: 'none', borderRadius: 10, border: `4px solid ${hot ? '#ff6b5e' : turn ? '#ffc233' : '#0f211c'}`, boxShadow: turn ? '0 0 16px 4px rgba(255,194,51,.75)' : '0 3px 0 rgba(0,0,0,.35)', filter: p.dead ? 'grayscale(1) brightness(.6)' : 'none' }}>
+      {tall ? <>
+        {judge}
+        {gear}
+        {portrait}
+        <div className="flex justify-center gap-2 shrink-0">{role}{hand}</div>
+        <div className="flex items-center gap-1 justify-center shrink-0">{person}</div>
+        {hero && <div className="flex flex-wrap items-center justify-center gap-x-1.5 whitespace-nowrap shrink-0"><b style={{ fontSize: 17 }}>{heroName(p.hero, t)}</b>{health}</div>}
+      </> : <>
+        <div className="flex items-center gap-1 px-0.5 shrink-0">{person}{hero && <b className="ml-auto whitespace-nowrap" style={{ fontSize: 17, color: '#ffd36a' }}>{heroName(p.hero, t)}</b>}</div>
+        <div className="flex gap-1.5 shrink-0">
+          <div className="flex flex-col items-center gap-0.5 shrink-0" style={{ width: 94 }}>{portrait}<div className="flex items-center gap-1">{health}</div></div>
+          <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">{gear}<div className="flex justify-center gap-2">{role}{hand}</div></div>
         </div>
-        <div className="flex-1 min-h-0 overflow-hidden px-1.5 py-0.5" style={{ ...frame, fontSize: tall ? 14.5 : 10.5, lineHeight: 1.2 }}><b style={{ color: '#ffd36a' }}>{t(...hero.skill)}</b>{t('：', ': ')}{t(...hero.text)}
-          {p.second && <div style={{ marginTop: 2 }}><b style={{ color: '#8fe3bd' }}>{t(SECONDS[p.second].zh, SECONDS[p.second].en)}</b>{t('：', ': ')}{t(...SECONDS[p.second].text)}</div>}
-        </div>
-      </> : <div className="flex-1 flex items-center justify-center text-center font-black opacity-80" style={{ ...frame, fontSize: tall ? 18 : 13 }}>{turn ? t('正在选武将…', 'Choosing a hero…') : t('等着选武将', 'Waiting to choose')}</div>}
+        {judge}
+      </>}
+      {skills}
       {p.dead && <span className="absolute cute rounded-lg px-3 py-1 text-3xl" style={{ top: '38%', left: '50%', transform: 'translate(-50%, -50%) rotate(-12deg)', background: '#7a1f1f', border: '3px solid #fff' }}>{t('阵亡', 'Out')}</span>}
     </div>
   )
@@ -407,13 +418,14 @@ export function TV({ v, t, name }) {
   useCalls(u, name)
   const ask = u.phase === 'respond' && u.ask
   const notes = [...u.events].reverse().filter((e) => e.k !== 'turn')
-  const tall = n <= 4, cols = tall ? 4 : n <= 6 ? 3 : 4, width = Math.floor((898 - (cols - 1) * 8) / cols)
+  // five or more players need the whole screen: the log gives up its column and the last two lines sit in the bar below
+  const tall = n <= 4, cols = tall ? 4 : n <= 6 ? 3 : 4, span = tall ? 898 : 1240, width = Math.floor((span - (cols - 1) * 8) / cols)
   return <>
-    <div className="absolute grid gap-2" style={{ left: 20, top: 60, width: 898, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+    <div className="absolute grid gap-2" style={{ left: 20, top: 60, width: span, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
       {u.order.map((pid) => <Mat key={pid} p={u.players[pid]} who={by[pid]} t={t} tall={tall} width={width} turn={u.phase === 'pick' ? u.picking.includes(pid) : u.turn === pid && u.phase !== 'over'} hot={ask && (ask.need === 'negate' ? ask.on : ask.who) === pid} won={u.winners.includes(pid)} />)}
     </div>
 
-    <div className="absolute rounded-2xl flex flex-col items-center justify-center text-center px-3" style={{ left: 20, width: 898, top: tall ? 588 : 654, height: tall ? 118 : 60, background: '#24365a', color: '#fff', border: '3px solid #f4c95d', textShadow: 'none' }}>
+    <div className="absolute rounded-2xl flex flex-col items-center justify-center text-center px-3" style={{ left: 20, width: span, top: tall ? 588 : 658, height: tall ? 118 : 58, background: '#24365a', color: '#fff', border: '3px solid #f4c95d', textShadow: 'none' }}>
       {u.phase === 'over' ? <div className={`cute text-amber-300 ${tall ? 'text-3xl' : 'text-2xl'}`}>🏆 {t(ROLES[u.winner].zh, ROLES[u.winner].en)}{t('获胜！', ' wins!')} {u.winners.map((p) => <span key={p} className="mx-1"><Who p={by[p]} /></span>)}</div>
         : <>
           <div className={`cute leading-tight ${tall ? 'text-2xl' : 'text-xl'}`}>{u.phase === 'pick'
@@ -431,14 +443,15 @@ export function TV({ v, t, name }) {
             {u.table.length > 0
               ? <span className="flex gap-1 items-center">{u.table.map((c) => <span key={c.id} className="flex items-center gap-0.5 rounded px-1 font-black" style={{ background: TINT[CARDS[c.k].type], color: INK }}><Pic f={c.k} size={20} round={3} />{t(CARDS[c.k].zh, CARDS[c.k].en)}</span>)}</span>
               : <span className="opacity-90 truncate">{notes[0] ? t(...line(notes[0], name)) : t('三国烽烟令，开局！', 'Beacon Orders begins!')}</span>}
-            {tall && <span className="opacity-60 shrink-0">{t(`牌堆 ${u.deck}`, `${u.deck} cards left`)}</span>}
+            {!tall && u.table.length === 0 && notes[1] && <span className="opacity-60 truncate">· {t(...line(notes[1], name))}</span>}
+            <span className="opacity-60 shrink-0">{t(`牌堆 ${u.deck}`, `${u.deck} cards left`)}</span>
           </div>
         </>}
     </div>
 
-    <TVPanel tall>
+    {tall && <TVPanel tall>
       <div className="cute text-2xl mb-2">📜 {t('战况', 'Log')}</div>
       <div className="text-base flex flex-col gap-1.5">{notes.slice(0, 14).map((e, i) => <div key={e.seq} className={i === 0 ? 'font-black' : 'opacity-75'}>{t(...line(e, name))}</div>)}</div>
-    </TVPanel>
+    </TVPanel>}
   </>
 }
