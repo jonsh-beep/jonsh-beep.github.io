@@ -115,7 +115,10 @@ export function TVHeader({ v, t, children, banner }) {
     <div className="absolute top-3 left-4 right-4 flex justify-between items-center z-10">
       <div className="font-black text-xl shrink-0 whitespace-nowrap"><GameIcon id={v.game} icon={g.icon} size={1.8} /> <span className="cute text-amber-300 text-3xl">小银</span> <span className="cute">{t(g.zh, g.en)}</span> <span className="opacity-60 text-base ml-2">{v.room}{v.game === 'poker' && <> · {t('盲注', 'Blinds')} {v.sb}/{v.bb}</>}</span></div>
       <Subtitle />
-      <div className="flex gap-2 items-center shrink-0">{children}</div>
+      <div className="flex gap-2 items-center shrink-0">
+        {v.skip && <span className="rounded-full px-3 py-1 font-black whitespace-nowrap" style={{ background: '#faf6ec', color: '#24292e', border: '3px solid #24292e', textShadow: 'none' }}>✓ {t('准备好', 'Ready')} {v.skip.on.length}/{v.skip.ids.length}</span>}
+        {children}
+      </div>
       {banner}
     </div>
   )

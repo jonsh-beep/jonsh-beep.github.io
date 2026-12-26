@@ -107,4 +107,20 @@ describe('host', () => {
       expect([host.mg.phase, host.mg.why]).toEqual(['paused', 'away'])
     } finally { host.mgClear(); vi.useRealTimers() }
   })
+  it('moves past a waiting screen only when every person in the game is ready', () => {
+    const a = player(host, 'a'), b = player(host, 'b'), c = player(host, 'c')
+    a.say({ type: 'hostGame', game: 'trivia' })
+    a.say({ type: 'hostRules' }); a.say({ type: 'hostStart' })
+    expect(a.last('state').pub.skip).toBe(null) // players are still answering
+    a.say({ type: 'mg', a: 'next' })
+    for (let i = 0; i < 5 && host.mg.phase !== 'reveal'; i++) a.say({ type: 'mg', a: 'next' })
+    expect(host.mg.phase).toBe('reveal')
+    expect(a.last('state').pub.skip).toEqual({ ids: ['a', 'b', 'c'], on: [] })
+    a.say({ type: 'skipWait' }); b.say({ type: 'skipWait' })
+    b.say({ type: 'skipWait', on: false })
+    expect([host.mg.phase, a.last('state').pub.skip.on]).toEqual(['reveal', ['a']])
+    b.say({ type: 'skipWait' })
+    c.drop() // someone leaving must not leave the others stuck
+    expect(host.mg.phase).not.toBe('reveal')
+  })
 })

@@ -6,6 +6,7 @@ import * as U from '../undercover/engine'
 import * as T from '../territory/engine'
 import { MINI } from '../mini/registry'
 import { BOTS, territoryPlan } from '../mini/bots'
+import { waitKey } from '../mini/waits'
 import { WORD_PAIRS } from '../data/undercoverWords'
 import { World } from './world'
 import { loadStats, countPlay } from './stats'
@@ -44,6 +45,8 @@ export class Host {
     this.trKey = null
     this.trDeadline = null
     this.mg = saved?.mg || null // state of a plug-in mini game
+    this.mgIds = saved?.mgIds || [] // who was dealt into it
+    this.skip = { key: null, on: new Set() } // who has pressed ready on the current waiting screen
     this.mgSettings = saved?.mgSettings || {}
     this.votes = saved?.votes || {} // pid -> game the player asked for
     this.mgTimers = {}
@@ -107,7 +110,7 @@ export class Host {
   }
   save() {
     if (this.dead) return // a host that has been taken down must not overwrite what comes after it
-    try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
+    try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgIds: this.mgIds, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
   }
   // a tick of a realtime game: the screens get every frame, each phone only when something on it changed
   frame() {
@@ -156,7 +159,7 @@ export class Host {
       if (pid && m.type === 'mg' && m.rt) { const G = MINI[this.game]; if (G?.rt && this.mg) G.rt(this.mg, pid, m); return } // realtime game input: never re-broadcast
       if (pid) this.handle(pid, m)
     })
-    c.on('close', () => { this.watchers.delete(c); if (pid && this.conns[pid] === c) { delete this.conns[pid]; delete this.voice[pid]; this.presence(pid, false); this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
+    c.on('close', () => { this.watchers.delete(c); if (pid && this.conns[pid] === c) { delete this.conns[pid]; delete this.voice[pid]; this.presence(pid, false); this.checkSkip(); this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
     c.on('error', () => {})
   }
   // ---- computer players: fill empty seats; each game may export bot(st, pid) -> message | null ----
@@ -256,6 +259,7 @@ export class Host {
       case 'hostUcReset': if (this.isHost(pid)) { localStorage.removeItem(USED); this.usedNote = null } break
       case 'hostTrSettings': if (this.isHost(pid)) this.trSettings = { rounds: Math.max(6, Math.min(8, Math.floor(m.rounds) || 7)) }; break
       case 'hostMgSettings': if (this.isHost(pid) && MINI[this.game]) this.mgSettings[this.game] = { ...(this.mgSettings[this.game] || {}), ...m.settings }; break
+      case 'skipWait': { const s = this.skipState(); if (s?.ids.includes(pid)) { if (m.on === false) this.skip.on.delete(pid); else this.skip.on.add(pid); this.checkSkip(pid) } break }
       case 'mg': { const G = MINI[this.game]; if (G && this.mg) err = G.handle(this.mg, pid, m, this.mgCtx(pid)) || null; break }
       case 'hostMgAgain': if (this.isHost(pid) && this.mg?.phase === 'over') { this.mgStart(); this.countRound() } break
       case 'tLock': if (this.tr) err = T.submit(this.tr, pid, m.bids, m.trap); break
@@ -296,6 +300,20 @@ export class Host {
       else this.emit()
     }, ms)
   }
+  // ---- waiting screens: once every person in the game is ready, move on without waiting for the clock ----
+  skipState() {
+    const key = this.stage === 'game' ? waitKey(this.game, this.mg) : null
+    if (!key) return null
+    if (this.skip.key !== key) this.skip = { key, on: new Set() }
+    const ids = this.mgIds.filter((p) => this.conns[p] && this.table.players[p] && !this.bots.has(p))
+    return ids.length ? { ids, on: ids.filter((p) => this.skip.on.has(p)) } : null
+  }
+  checkSkip(last) {
+    const s = this.skipState()
+    if (!s || s.on.length < s.ids.length) return
+    const pid = last || s.ids[0]
+    MINI[this.game].handle(this.mg, pid, { type: 'mg', a: 'next' }, { ...this.mgCtx(pid), isHost: true })
+  }
   mgClear() { Object.values(this.mgTimers).forEach(clearTimeout); this.mgTimers = {}; this.mg = null }
   countRound() { this.stats = countPlay(this.stats, this.game, this.order.filter((id) => this.table.players[id] && !this.bots.has(id)).length) }
   mgStart() {
@@ -305,6 +323,7 @@ export class Host {
     const st = G.create(ids, { ...G.defaults, ...(this.mgSettings[this.game] || {}) }, this.mgCtx())
     if (st.error) { this.stage = 'lobby'; this.conns[this.hostId]?.send({ type: 'error', msg: st.error }); return }
     this.mg = st
+    this.mgIds = ids
   }
   canStart() {
     const MG = MINI[this.game]
@@ -426,7 +445,7 @@ export class Host {
       connected: !!this.conns[p.id] || this.bots.has(p.id), bot: this.bots.has(p.id), hasCards: p.hole.length > 0, hole: rev[p.id]?.hole || null,
     }))
     return {
-      tvSound: this.tvSound, tvUpdate: this.tvUpdate, voice: { ...this.voice },
+      tvSound: this.tvSound, tvUpdate: this.tvUpdate, voice: { ...this.voice }, skip: this.skipState(),
       room: this.room, status: this.status, stage: this.stage, hostId: this.hostId, hostLang: this.hostLang, portals: this.portals,
       ready: [...this.ready], stats: this.stats, players, seats: t.seats, sb: t.sb, bb: t.bb, phase: t.phase,
       dealer: t.dealer, sbId: t.sbId, bbId: t.bbId, board: t.board, pot: P.potTotal(t), currentBet: t.currentBet,

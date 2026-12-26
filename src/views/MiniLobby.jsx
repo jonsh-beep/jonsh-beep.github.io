@@ -48,6 +48,16 @@ export default function MiniLobby({ pub, me, send }) {
   )
 }
 
+// on screens that only run a clock: everyone taps this and the game moves on at once
+function ReadyBar({ skip, mine, send, t }) {
+  const count = `${skip.on.length}/${skip.ids.length}`
+  return (
+    <div className="p-3 pt-1 pb-2 shrink-0">
+      <button onClick={() => send({ type: 'skipWait', on: !mine })} aria-pressed={mine} className={`btn w-full !py-3 ${mine ? 'bg-amber-400' : 'bg-sky-500'}`}>{mine ? t(`已准备 ${count} · 等大家`, `Ready ${count} · waiting for the others`) : t(`✓ 准备好了，继续 ${count}`, `✓ Ready, carry on ${count}`)}</button>
+    </div>
+  )
+}
+
 export function MiniGame({ pub, me, send }) {
   const { t } = useT()
   const G = MINI[pub.game]
@@ -56,6 +66,7 @@ export function MiniGame({ pub, me, send }) {
   return (
     <div className="flex-1 flex flex-col overflow-hidden relative">
       <Phone pub={pub} me={me} send={(m) => send({ type: 'mg', ...m })} t={t} />
+      {pub.skip?.ids.includes(me.pid) && <ReadyBar skip={pub.skip} mine={pub.skip.on.includes(me.pid)} send={send} t={t} />}
       {me.isHost && (
         <div className="p-3 pt-0 flex gap-2">
           {pub.mg.phase === 'over'
