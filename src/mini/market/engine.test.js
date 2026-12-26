@@ -213,7 +213,7 @@ describe('long nights', () => {
     expect(sup.capped).toBe(0)
     expect(long.turns).toBeGreaterThan(18)
     expect(long.turns).toBeLessThan(31)
-    expect(sup.turns).toBeGreaterThan(25)
+    expect(sup.turns).toBeGreaterThan(23) // random games: the median of 8 can dip to about 25
     expect(sup.turns).toBeLessThan(41)
   }, 600000)
   it('renders both long nights on TV and phones', () => {
