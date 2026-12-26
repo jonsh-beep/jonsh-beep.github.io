@@ -44,9 +44,9 @@ export class Client {
     try { this.peer?.destroy() } catch {}
     const peer = new Peer({ config: ICE, debug: 1 })
     this.peer = peer
-    const fail = () => {
+    const fail = (e) => {
       this.connecting = false
-      this.set({ conn: 'offline' })
+      this.set({ conn: 'offline', why: e?.type === 'peer-unavailable' ? 'room' : 'network', tries: this.retry + 1 })
       try { peer.destroy() } catch {}
       if (!this.stopped) setTimeout(() => this.ensure(), Math.min(1000 * ++this.retry, 5000))
     }
@@ -62,7 +62,7 @@ export class Client {
         this.retry = 0
         conn.send({ type: 'hello', ...this.profile })
         if (this.narrate) conn.send({ type: 'narrate', on: true })
-        this.set({ conn: 'online', error: null })
+        this.set({ conn: 'online', error: null, tries: 0 })
       })
       conn.on('data', (m) => {
         if (m.type === 'state') this.set({ pub: m.pub, me: m.me })

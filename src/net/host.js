@@ -1,3 +1,4 @@
+import { RELAY } from './relay'
 import { normAvatar } from '../components/art/Avatars'
 import Peer from 'peerjs'
 import * as P from '../poker/engine'
@@ -10,7 +11,7 @@ import { World } from './world'
 import { botIdentity } from './botNames'
 
 export const ICE = {
-  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }],
+  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, ...RELAY],
 }
 export const peerIdFor = (room) => 'partyhub-' + room
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'

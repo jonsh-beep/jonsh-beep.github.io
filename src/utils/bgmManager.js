@@ -1,4 +1,4 @@
-// TV-only background music manager. One seamless loop per mood in public/assets/audio/<mood>.mp3; if a file can't be loaded we
+// Background music manager (TV and phones). One seamless loop per mood in public/assets/audio/<mood>.mp3; if a file can't be loaded we
 // fall back to a gentle pentatonic Web Audio loop. Crossfades 1 s between moods, ducks to 25 % while the voice speaks.
 const BY_MOOD = {
   lobby: ['lobby'],
@@ -148,6 +148,8 @@ function start() {
     .then((buf) => { if (pending === cat) swap(makeLoop(cat, buf)) })
     .catch(() => { if (pending !== cat) return; const s = makeSynth(cat); s.start(); swap(s) })
 }
+// a phone that is switched off or in another app should not keep playing
+export function pauseBgm(hidden) { if (ctx) (hidden ? ctx.suspend() : ctx.resume().then(start)).catch(() => {}) }
 export function setBgm(cat) {
   if (want === cat) return
   want = cat; emit(); start()

@@ -9,6 +9,7 @@ import PhoneLobby from './PhoneLobby'
 import { sfx } from '../utils/soundEngine'
 import { speak, unlockVoice, cancelAll } from '../utils/voiceModerator'
 import TvNotice from './TvNotice'
+import PhoneDock, { usePhoneMusic } from '../components/ui/PhoneDock'
 import { MINI } from '../mini/registry'
 import { useT } from '../i18n'
 import { Avatar, AVATAR_KEYS, CHARS } from '../components/art/Avatars'
@@ -44,6 +45,7 @@ export default function Play({ room }) {
     if (on) { unlockVoice(); speak(t('解说开启', 'Narration on'), { priority: 2 }) } else cancelAll()
   }
   useEffect(() => () => cancelAll(), [])
+  usePhoneMusic(d.pub?.game, d.pub?.stage)
   // the TV follows the host's language (nobody touches the TV)
   const amHost = d.me?.isHost, online = d.conn === 'online'
   useEffect(() => { if (amHost && online) client.current?.send({ type: 'hostLang', lang }) }, [amHost, online, lang])
@@ -59,8 +61,11 @@ export default function Play({ room }) {
       <div className="pt-content">
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
+      <PhoneDock t={t} narrate={narrate} setNarrate={setNarrate} />
       {pub && me && <TvNotice pub={pub} me={me} t={t} narrate={narrate} setNarrate={setNarrate} act={(a) => send({ type: 'hostTv', act: a })} />}
-      {!pub || !me ? <div className="flex-1 flex flex-col items-center justify-center gap-4 text-xl"><span className="opacity-70">{t('连接中…', 'Connecting…')}</span><MeChip p={profile} /></div>
+      {!pub || !me ? <div className="flex-1 flex flex-col items-center justify-center gap-4 text-xl"><span className="opacity-70">{t('连接中…', 'Connecting…')}</span><MeChip p={profile} />
+          {d.tries >= 2 && <p className="text-base text-center px-8 opacity-90">{d.why === 'room' ? t(`找不到房间 ${room}。请确认电视已打开，房间码没有输错。`, `No room ${room}. Check the TV is on and the code is right.`) : t('这个网络挡住了连接。换个 Wi-Fi 或手机流量试试。', 'This network is blocking the link. Try another Wi-Fi or mobile data.')}</p>}
+        </div>
         : pub.stage === 'lobby' ? <PhoneLobby pub={pub} me={me} send={send}>{pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />}</PhoneLobby>
         : pub.stage === 'rules' ? <Rules pub={pub} me={me} send={send} />
         : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRGame pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
