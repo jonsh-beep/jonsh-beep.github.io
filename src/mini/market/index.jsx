@@ -49,7 +49,7 @@ function Details() {
           <Art k={k} size={30} />
           <div className="flex-1 leading-tight">
             <div className="font-black">{t(m.zh, m.en)} <span className="font-bold opacity-70">{MARKS[k] ? t(`标准 ${MARKS[k].cost} · `, `standard ${MARKS[k].cost} · `) : ''}{t(`长夜 ${m.cost.long} · 超级 ${m.cost.super}`, `long ${m.cost.long} · super ${m.cost.super}`)}</span></div>
-            <div>{t(m.zhd, m.end)}{k === 'bank' && t('（每轮只挡第一笔付给别人的钱）', ' (only the first payment to a rival each round)')}{k === 'lantern' && t('（超级版分 3 次付款点 3 盏）', ' (Super: paid in 3 lights)')}</div>
+            <div>{t(m.zhd, m.end)}{k === 'bank' && t('（每轮一次：第一次要付钱的那一掷，挡掉其中最大的一笔，其他照付）', ' (once a round: on the first roll that charges you, the biggest charge is stopped; the rest are paid)')}{k === 'lantern' && t('（超级版分 3 次付款点 3 盏）', ' (Super: paid in 3 lights)')}</div>
           </div>
         </div>
       ))}

@@ -55,7 +55,7 @@ export const NIGHT_MARKS = {
   station: nightMark('石桥', 'Bridge', 22, 30, '可掷 2 颗：自己回合两颗骰子和总数都算', 'Roll 2: on your turn each die and the total count'),
   arch: nightMark('灵门', 'Spirit Gate', 50, 90, '包子铺、茶摊、酒楼每张多收 1', 'Bakery, Cafe and Restaurant each earn +1'),
   harbor: nightMark('码头', 'Harbour', 60, 115, '掷出 10 以上可选择加 2；渔船收入翻倍', 'On 10+ you may add 2; boats pay double'),
-  bank: nightMark('钱庄', 'Bank', 70, 135, '每轮挡一次付款，不怕夜巡，回合开始 +1', 'Blocks one payment a round, safe from the watch, +1 a turn'),
+  bank: nightMark('钱庄', 'Bank', 70, 135, '每轮挡掉最大的一笔付款，不怕夜巡，回合开始 +1', 'Blocks your biggest charge once a round, safe from the watch, +1 a turn'),
   stage: nightMark('茶楼', 'Tea House', 95, 175, '掷出对子再走一回合', 'Doubles give another turn'),
   tower: nightMark('钟楼', 'Bell Tower', 110, 210, '每回合可重掷一次', 'Re-roll once per turn'),
   lantern: nightMark('天灯台', 'Sky Lantern', 170, 110, '先建另外六座中的任意五座；点亮即获胜', 'Needs any 5 of the other 6; lighting it wins'),
@@ -122,6 +122,16 @@ export function earn(st, pid, key) {
 // all money movements for a roll of `sum` by `roller`; mutates coins and returns the list.
 // `own` is the set of numbers the roller's shops answer to (more than the total with the long-night Bridge).
 export function settle(st, roller, sum, own = [sum]) {
+  // the Bank turns away the biggest charge of the roll, so the money is walked through once on a copy to find it
+  const spare = {}
+  if (isNight(st)) {
+    const owed = []
+    walk({ ...st, coins: { ...st.coins } }, roller, sum, own, {}, (c) => owed.push(c))
+    for (const c of owed) if (has(st, c.from, 'bank') && !st.shield[c.from] && !(spare[c.from]?.amt >= c.amt)) spare[c.from] = c
+  }
+  return walk(st, roller, sum, own, spare)
+}
+function walk(st, roller, sum, own, spare, seen) {
   const flows = [], keys = shopKeys(st)
   const tag = (k, mine) => ({
     ...(mine && !ALL_SHOPS[k].on.includes(sum) ? { via: 'bridge' } : {}),
@@ -130,8 +140,9 @@ export function settle(st, roller, sum, own = [sum]) {
   const move = (from, to, amt, k, extra = {}) => {
     const n = from ? Math.min(amt, st.coins[from]) : amt
     if (n <= 0) return
-    // the Bank turns away the first payment each round
-    if (from && isNight(st) && has(st, from, 'bank') && !st.shield[from]) { st.shield[from] = true; flows.push({ from, to, n: 0, k: 'shield' }); return }
+    if (from) seen?.({ from, to, k, amt })
+    // once a round
+    if (from && spare[from]?.to === to && spare[from].k === k) { st.shield[from] = true; flows.push({ from, to, n: 0, k: 'shield' }); return }
     if (from) st.coins[from] -= n
     st.coins[to] += n
     flows.push({ from, to, n, k, ...extra })

@@ -362,3 +362,17 @@ describe('late market', () => {
     expect(st.coins).toEqual({ p0: 40, p1: 50 })
   })
 })
+
+describe('the Bank', () => {
+  it('turns away the biggest charge, not the first in line, and only once a round', () => {
+    const st = E.create(ids(3), { ...E.defaults, mode: 'long' }, ctx())
+    st.coins = { p0: 20, p1: 0, p2: 0 }
+    st.marks.p0 = ['bank']
+    st.shops = { p0: {}, p1: { hotpot: 3 }, p2: { hotpot: 1 } } // p2 played just before p0, so is first in line
+    const flows = E.settle(st, 'p0', 9)
+    expect(flows).toContainEqual({ from: 'p0', to: 'p1', n: 0, k: 'shield' })
+    expect(st.coins).toEqual({ p0: 18, p1: 0, p2: 2 })
+    E.settle(st, 'p0', 9)
+    expect(st.coins).toEqual({ p0: 10, p1: 6, p2: 4 })
+  })
+})
