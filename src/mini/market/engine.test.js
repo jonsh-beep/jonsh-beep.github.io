@@ -273,9 +273,9 @@ describe('comeback gift', () => {
   })
   it('gives more in the long modes and writes it in the history', () => {
     const st = startRound('long', 20, rich)
-    expect(st.coins.p1).toBeGreaterThanOrEqual(27)
-    expect(st.ledger.at(-1).rows).toContainEqual({ from: null, to: 'p1', n: 25, k: 'relief' })
-    expect(E.pub(st).relief).toEqual({ lap: 20, who: ['p1'], n: 25 })
+    expect(st.coins.p1).toBeGreaterThanOrEqual(62)
+    expect(st.ledger.at(-1).rows).toContainEqual({ from: null, to: 'p1', n: 60, k: 'relief' })
+    expect(E.pub(st).relief).toEqual({ lap: 20, who: ['p1'], n: 60 })
   })
   it('counts shops and landmarks, so an empty purse alone is not poor', () => {
     const st = startRound('standard', 20, (s) => { s.coins = { p0: 0, p1: 5, p2: 9 }; s.marks.p0 = ['tower'] })
@@ -286,18 +286,20 @@ describe('comeback gift', () => {
     expect(startRound('standard', 20, (s) => { s.coins = { p0: 7, p1: 7, p2: 7 } }).relief).toBeUndefined()
   })
   it('grows each time in the long modes, and stays the same in Standard', () => {
-    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'long'))).toEqual([15, 20, 25])
-    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'super'))).toEqual([15, 20, 25])
+    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'long'))).toEqual([20, 40, 60])
+    expect([5, 10, 15, 20].map((l) => E.reliefCoins(l, 'super'))).toEqual([30, 50, 70, 90])
     expect([10, 15, 20].map((l) => E.reliefCoins(l))).toEqual([10, 10, 10])
   })
   it('tells when the next one comes', () => {
     expect([1, 10, 11, 15, 16].map((l) => E.reliefLap(l))).toEqual([10, 10, 15, 15, 20])
     expect([1, 11, 20, 21].map((l) => E.reliefLap(l, 'long'))).toEqual([10, 15, 20, 25])
   })
-  it('starts at round 10 in the long modes too', () => {
+  it('starts at round 10 in 长夜版 and round 5 in 深夜场', () => {
     expect(startRound('long', 9, rich).relief).toBeUndefined()
-    expect(startRound('long', 10, rich).relief.n).toBe(15)
-    expect(startRound('super', 20, rich).relief.n).toBe(25)
+    expect(startRound('long', 10, rich).relief.n).toBe(20)
+    expect(startRound('super', 4, rich).relief).toBeUndefined()
+    expect(startRound('super', 5, rich).relief.n).toBe(30)
+    expect([1, 6].map((l) => E.reliefLap(l, 'super'))).toEqual([5, 10])
   })
 })
 

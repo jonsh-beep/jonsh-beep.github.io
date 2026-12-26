@@ -6,7 +6,7 @@ const T = { roll: 15000, reroll: 10000, steal: 20000, buy: 30000 }
 export const CAP = 70 // rounds after which the richest builder wins
 export const STOCK = 6
 // the God of Wealth helps whoever is worth the least, so a slow start is not the end of the game
-export const RELIEF = { from: { standard: 10, long: 10, super: 10 }, every: 5, coins: { standard: 10, long: 15, super: 15 }, rise: { standard: 0, long: 5, super: 5 } }
+export const RELIEF = { from: { standard: 10, long: 10, super: 5 }, every: 5, coins: { standard: 10, long: 20, super: 30 }, rise: { standard: 0, long: 20, super: 20 } }
 export const reliefLap = (lap, mode = 'standard') => RELIEF.from[mode] + Math.max(0, Math.ceil((lap - RELIEF.from[mode]) / RELIEF.every)) * RELIEF.every // this round or the next one that pays
 // what the gift at that round is worth: in the long modes each one is bigger than the last
 export const reliefCoins = (lap, mode = 'standard') => RELIEF.coins[mode] + RELIEF.rise[mode] * ((reliefLap(lap, mode) - RELIEF.from[mode]) / RELIEF.every)
