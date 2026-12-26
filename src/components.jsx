@@ -1,5 +1,6 @@
 import { Avatar } from './components/art/Avatars'
 import { useState, useRef, useLayoutEffect } from 'react'
+import { fitScale } from './fit'
 import { useT, setLang } from './i18n'
 import { HAND_NAMES, HAND_NAMES_EN } from './poker/engine'
 import { MINI } from './mini/registry'
@@ -66,13 +67,22 @@ export function TerritoryRules({ big }) {
   )
 }
 // Scales its content down so it always fits the box (TV rules never get clipped).
+// The size is worked out in one pass, straight on the element: measuring through React state could flip
+// between two text wrappings forever and crash the TV.
 export function FitBox({ children, className = '' }) {
-  const box = useRef(null), inner = useRef(null), [k, setK] = useState(1)
+  const box = useRef(null), inner = useRef(null)
   useLayoutEffect(() => {
-    const f = () => { const b = box.current, i = inner.current; if (!b || !i) return; setK(Math.min(1, (b.clientHeight - 4) / (i.scrollHeight / (k || 1)))) }
-    f(); const ro = new ResizeObserver(f); ro.observe(box.current); return () => ro.disconnect()
-  }) // eslint-disable-line
-  return <div ref={box} className={`relative overflow-hidden ${className}`}><div ref={inner} style={{ width: `${100 / k}%`, transform: `scale(${k})`, transformOrigin: 'top left' }}>{children}</div></div>
+    const b = box.current, i = inner.current
+    const fit = () => {
+      const k = fitScale((k) => { i.style.width = `${100 / k}%`; return i.scrollHeight }, b.clientHeight - 4)
+      i.style.width = `${100 / k}%`
+      i.style.transform = `scale(${k})`
+    }
+    fit()
+    document.fonts?.ready.then(fit)
+    const ro = new ResizeObserver(fit); ro.observe(b); return () => ro.disconnect()
+  })
+  return <div ref={box} className={`relative overflow-hidden ${className}`}><div ref={inner} style={{ transformOrigin: 'top left' }}>{children}</div></div>
 }
 export function GameRules({ game, big }) {
   const M = MINI[game]
