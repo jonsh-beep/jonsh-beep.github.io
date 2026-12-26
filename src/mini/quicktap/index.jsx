@@ -37,7 +37,7 @@ export function create(ids, { rounds = 10 }, ctx) {
   const st = { phase: 'play', round: 0, rounds, order: ids.slice(), scores: Object.fromEntries(ids.map((i) => [i, 0])), ch: null, answers: {}, last: null, deadline: null, t0: 0 }
   start(st, ctx); return st
 }
-function start(st, ctx) { st.phase = 'play'; st.ch = makeChallenge(); st.answers = {}; st.last = null; st.t0 = Date.now() + 1500; st.deadline = Date.now() + ROUND_MS; ctx?.timer('t', ROUND_MS) }
+function start(st, ctx) { st.phase = 'play'; st.ch = makeChallenge(); st.answers = {}; st.last = null; st.t0 = Date.now(); st.deadline = Date.now() + ROUND_MS; ctx?.timer('t', ROUND_MS) }
 function reveal(st, ctx) {
   const right = Object.entries(st.answers).filter(([, a]) => a.i === st.ch.answer).sort((a, b) => a[1].ms - b[1].ms)
   const gain = Object.fromEntries(st.order.map((i) => [i, 0]))

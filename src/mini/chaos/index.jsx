@@ -6,7 +6,7 @@ import { byIdOf, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'chaos', icon = '🚀', zh = '疯狂控制台', en = 'Chaos Control', min = 2, max = 12
 export { defaults } from './engine'
-export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
+export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv, resume = E.resume
 
 export function Settings({ settings, set }) {
   return <div><div className="font-bold">难度 / Difficulty</div><div className="flex gap-2">{[['easy', '轻松 Easy'], ['normal', '普通 Normal'], ['hard', '疯狂 Hard']].map(([k, l]) => <button key={k} onClick={() => set({ speed: k })} className={`flex-1 rounded-xl py-2 font-black text-sm ${settings.speed === k ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{l}</button>)}</div></div>
@@ -42,14 +42,15 @@ export function Phone({ pub, me, send, t }) {
       <div className="flex items-center gap-2 text-sm"><span><Pic n="cc-ship" s={30} /> {'❤️'.repeat(Math.max(0, u.health))}</span><span className="ml-auto font-black text-amber-300"><Pic n="cc-portal" s={26} /> {u.done}/{u.goal}</span></div>
       <div className={`rounded-3xl p-4 text-center border-4 ${frac < 0.3 ? 'border-rose-400 bg-rose-500/25 shake' : 'border-amber-300 bg-amber-300/15'}`}>
         <div className="text-xs opacity-70 mb-1">{t('你的指令（喊出来！）', 'Your command (shout it!)')}</div>
-        <div className="cute text-3xl leading-snug">{cmd ? cmd.text : '…'}</div>
+        <div className="cute text-3xl leading-snug">{cmd ? t(cmd.text, cmd.en || cmd.text) : '…'}</div>
         <div className="h-3 rounded-full bg-black/30 mt-3 overflow-hidden"><div className={`h-full ${frac < 0.3 ? 'bg-rose-400' : 'bg-amber-300'}`} style={{ width: frac * 100 + '%' }} /></div>
       </div>
+      {u.shouts?.length > 0 && <div className="rounded-2xl bg-sky-400/20 px-3 py-1 text-sm font-black">{u.shouts.map((s) => <div key={s.pid}>📢 {byIdOf(pub.players)[s.pid]?.name}：{t(s.text, s.en)}</div>)}</div>}
       <div className="text-xs opacity-70 text-center">{t('你的控制面板（别人会喊指令给你）', 'Your panel – others will shout commands at you')}</div>
       <div className="grid grid-cols-2 gap-2">
         {m.controls.map((c) => (
           <div key={c.id} className="rounded-2xl bg-white/10 p-2 flex flex-col gap-1 items-stretch">
-            <div className="cute text-sm text-center leading-tight min-h-[2.2em] flex items-center justify-center">{c.label}</div>
+            <div className="cute text-sm text-center leading-tight min-h-[2.2em] flex items-center justify-center">{t(c.label, c.en || c.label)}</div>
             {c.type === 'button' && <button onClick={() => send({ a: 'ctl', id: c.id })} className="rounded-xl bg-rose-500 py-3 font-black active:scale-95">🔴 {t('按', 'PRESS')}</button>}
             {c.type === 'toggle' && <button onClick={() => send({ a: 'ctl', id: c.id, v: c.val ? 0 : 1 })} className={`rounded-xl py-3 font-black ${c.val ? 'bg-emerald-500' : 'bg-slate-600'}`}>{c.val ? '🟢 ON' : '⚫ OFF'}</button>}
             {c.type === 'slider' && <div className="flex gap-1">{[0, 1, 2, 3, 4].map((i) => <button key={i} onClick={() => send({ a: 'ctl', id: c.id, v: i })} className={`flex-1 rounded-lg py-3 font-black text-sm ${c.val === i ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{i + 1}</button>)}</div>}
@@ -123,6 +124,7 @@ export function TV({ v, t, name }) {
       <div className="flex items-center gap-3 mb-3"><span className="cute text-3xl w-48">🛡️ {t('船体', 'Hull')}</span><div className="flex-1 h-9 rounded-full bg-black/30 overflow-hidden border-2 border-white/30"><div className={`h-full ${u.health <= 3 ? 'bg-rose-500' : 'bg-emerald-400'} transition-all`} style={{ width: u.health * 10 + '%' }} /></div><span className="cute text-3xl w-16">{u.health}</span></div>
       <div className="flex items-center gap-3"><span className="cute text-3xl w-48"><Pic n="cc-portal" s={38} /> {t('跃迁', 'Warp')}</span><div className="flex-1 h-9 rounded-full bg-black/30 overflow-hidden border-2 border-white/30"><div className="h-full bg-sky-400 transition-all" style={{ width: pct * 100 + '%' }} /></div><span className="cute text-3xl w-16">{u.done}/{u.goal}</span></div>
     </div>
+    {!over && u.shouts?.length > 0 && <div className="absolute flex flex-wrap justify-center gap-2" style={{ left: 40, width: 1200, top: 72, paddingLeft: 330 }}>{u.shouts.slice(0, 4).map((s) => <span key={s.pid} className="rounded-full bg-sky-500/80 px-3 py-0.5 text-lg font-black">📢 {name(s.pid)}：{t(s.text, s.en)}</span>)}</div>}
     <div className="absolute text-center cute text-3xl text-amber-300" style={{ left: 40, width: 1200, top: 650 }}>{over ? (u.winner ? t('🎉 跃迁成功！', '🎉 WARP SUCCESS!') : t('💥 飞船爆炸了！', '💥 Ship destroyed!')) : t('大声喊出你的指令！开关在别人手机上！', 'SHOUT your commands! The switches are on other phones!')}</div>
   </>
 }

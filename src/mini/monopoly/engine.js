@@ -248,7 +248,7 @@ export function handle(st, pid, m, ctx) { return tracked(st, m.a, () => step(st,
 function step(st, pid, m, ctx) {
   const p = cur(st), isCur = pid === p
   const ph = st.phase
-  if (m.a === 'emote') { if (st.order.includes(pid)) { st.emote = { pid, k: String(m.k).slice(0, 2), n: ++st.en } } return null }
+  if (m.a === 'emote') { if (st.order.includes(pid)) { st.emote = { pid, k: String(m.k).slice(0, 12), n: ++st.en } } return null }
   if (m.a === 'next' && ctx.isHost) { onTimer(st, 'tm', ctx); return null }
   if (m.a === 'bid' && ph === 'auction') {
     const amt = Math.floor(Number(m.amt))

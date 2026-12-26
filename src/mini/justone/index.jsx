@@ -5,13 +5,13 @@ import { CODE_WORDS } from '../../data/codenamesWords'
 import { secs, byIdOf, Spectator, RulesBox, R } from '../ui'
 
 export const id = 'justone', icon = '☝️', zh = '只言片语', en = 'Just One', min = 3, max = 8
-export const defaults = { rounds: 0 } // 0 = everyone guesses once (max 7)
+export const defaults = { rounds: 0 } // 0 = everyone guesses once
 const CLUE_MS = 45000, GUESS_MS = 40000, REVEAL_MS = 8000
 const norm = (s) => String(s || '').trim().replace(/\s+/g, '').toLowerCase()
 const same = (a, b) => a === b || (a.length > 1 && b.includes(a)) || (b.length > 1 && a.includes(b))
 
 export function create(ids, { rounds = 0 }, ctx) {
-  const total = rounds > 0 ? rounds : Math.min(ids.length, 7)
+  const total = rounds > 0 ? rounds : ids.length
   const order = shuffle(ids)
   const st = { phase: 'clue', round: 0, rounds: total, order, words: shuffle(CODE_WORDS).slice(0, total), clues: {}, valid: null, guess: null, score: 0, results: [], deadline: null }
   startRound(st, ctx); return st
@@ -112,7 +112,7 @@ export function TV({ v, t, name }) {
     <div className="absolute cute text-3xl text-amber-300" style={{ right: 60, top: 70 }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</div>
     {u.guesser && <div className="absolute cute text-4xl text-center" style={{ left: 40, width: 1200, top: 130 }}>🤔 {t('猜词人', 'Guesser')}：<Avatar a={by[u.guesser]?.avatar} size="1.3em" /> {name(u.guesser)}　<span className="text-2xl opacity-80">{t('请闭眼，别偷看！', "don't peek!")}</span></div>}
     {u.phase === 'clue' && <div className="absolute flex flex-wrap gap-4 justify-center" style={{ left: 60, width: 1160, top: 280 }}>{u.order.filter((i) => i !== u.guesser).map((id) => <div key={id} className={`rounded-3xl px-4 py-3 text-center border-4 ${u.written.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><div className="text-5xl"><Avatar a={by[id]?.avatar} size="1.3em" /></div><div className="font-bold">{by[id]?.name}</div><div>{u.written.includes(id) ? '✍️✅' : '🤔'}</div></div>)}</div>}
-    {u.clues && <div className="absolute flex flex-wrap gap-5 justify-center content-center" style={{ left: 60, width: 1160, top: 230, height: 300 }}>{u.clues.map((c, i) => <div key={i} className={`rounded-3xl px-6 py-4 cute text-5xl pop ${c.ok ? 'bg-white/20 border-4 border-white/40' : 'bg-rose-500/25 border-4 border-rose-400/50 line-through opacity-70'}`}>{u.phase === 'guess' ? (c.ok ? c.text : '❌') : (c.raw || '?')}{u.phase !== 'guess' && !c.ok && ' ❌'}</div>)}</div>}
+    {u.clues && u.phase !== 'over' && <div className="absolute flex flex-wrap gap-5 justify-center content-center" style={{ left: 60, width: 1160, top: 230, height: 300 }}>{u.clues.map((c, i) => <div key={i} className={`rounded-3xl px-6 py-4 cute text-5xl pop ${c.ok ? 'bg-white/20 border-4 border-white/40' : 'bg-rose-500/25 border-4 border-rose-400/50 line-through opacity-70'}`}>{u.phase === 'guess' ? (c.ok ? c.text : '❌') : (c.raw || '?')}{u.phase !== 'guess' && !c.ok && ' ❌'}</div>)}</div>}
     {u.phase === 'guess' && <div className="absolute text-center cute text-3xl opacity-80" style={{ left: 60, width: 1160, top: 600 }}>{t('相同的线索已被划掉 ❌ · 猜词人正在猜…', 'Duplicate clues are crossed out ❌ · guessing…')}</div>}
     {u.phase === 'reveal' && <div className="absolute text-center cute pop" style={{ left: 60, width: 1160, top: 560 }}><div className="text-5xl">{u.results[u.results.length - 1]?.ok ? '🎉' : '😅'} {t('答案', 'Answer')}：<span className="text-amber-300">{u.word}</span></div>{u.guess && <div className="text-2xl opacity-80 mt-1">{t('猜的是', 'Guess')}「{u.guess}」</div>}</div>}
     {u.phase === 'over' && <div className="absolute cute text-center pop" style={{ left: 60, width: 1160, top: 240 }}><div className="text-6xl text-amber-300">🎉 {t('团队得分', 'Team score')} {u.score}/{u.rounds}</div><div className="text-3xl mt-4">{u.results.map((r, i) => <span key={i} className="mx-2">{r.ok ? '✅' : '❌'}{r.word}</span>)}</div></div>}

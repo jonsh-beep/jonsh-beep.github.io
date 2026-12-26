@@ -133,7 +133,7 @@ export function TV({ v, t, name }) {
       <Panel id="wonders" icon="🏛️" title={t('七灵古都', 'Spirit Cities')}>
         <div className="cute text-2xl">{t(`时代 ${u.age}`, `Age ${u.age}`)}</div>
         <div className="text-sm font-bold">
-          {u.phase === 'draft' && <>{t(`第 ${u.turn}/6 轮 · 向${u.age === 2 ? '右' : '左'}传牌`, `Turn ${u.turn}/6 · pass ${u.age === 2 ? 'right' : 'left'}`)} <span className="text-amber-300">⏱ {secs(u.deadline)}</span><br />{t(`已选 ${u.done.length}/${u.order.length}`, `${u.done.length}/${u.order.length} chosen`)}</>}
+          {u.phase === 'draft' && <>{t(`第 ${u.turn}/6 轮 · 传给${u.age === 2 ? '上' : '下'}一位`, `Turn ${u.turn}/6 · pass to the ${u.age === 2 ? 'previous' : 'next'} player`)} <span className="text-amber-300">⏱ {secs(u.deadline)}</span><br />{t(`已选 ${u.done.length}/${u.order.length}`, `${u.done.length}/${u.order.length} chosen`)}</>}
           {u.phase === 'military' && t('⚔️ 邻里交战结算', '⚔️ Neighbours clash')}
           {u.phase === 'over' && t('🏆 最终得分', '🏆 Final score')}
         </div>

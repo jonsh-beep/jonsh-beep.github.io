@@ -167,8 +167,10 @@ function auto(st, ctx) {
   if (st.phase === 'bid') bid(st, st.turn, 0, ctx)
   else if (st.phase === 'call') { if (st.team === 'call') callCards(st, defaultSuits(st), ctx); else pickTeam(st, shuffle(others(st)).slice(0, partnerCap(st.order.length)), ctx) }
   else if (st.phase === 'double') {
-    for (const p of others(st)) if (st.phase === 'double' && st.doubles[p] === undefined) setDouble(st, p, false, ctx)
-    if (st.phase === 'double') setDouble(st, st.landlord, false, ctx)
+    // the farmers' clock and the landlord's are separate: running out on one must not answer for the other
+    const waiting = others(st).filter((p) => st.doubles[p] === undefined)
+    if (waiting.length) waiting.forEach((p) => { if (st.phase === 'double') setDouble(st, p, false, ctx) })
+    else setDouble(st, st.landlord, false, ctx)
   } else if (st.phase === 'play') {
     if (st.table) pass(st, st.turn, ctx)
     else { const c = [st.hands[st.turn][st.hands[st.turn].length - 1]]; play(st, st.turn, c, playable(c, null, st.rules), ctx) }

@@ -5,6 +5,8 @@ import * as E from './engine'
 import { DrawPad, StrokeSvg } from '../Draw'
 import { COLORS } from '../../territory/map'
 
+const PENS = [...COLORS, '#2f9e44', '#8d5a2b'] // one each for up to ten painters
+
 export const id = 'fakeartist', icon = '🎨', zh = '谁是假画家', en = 'Fake Artist', min = 4, max = 10
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
@@ -36,10 +38,13 @@ export function Phone({ pub, me, send, t }) {
   const [stroke, setStroke] = useState(null)
   const [guess, setGuess] = useState('')
   const [padKey, setPadKey] = useState(0)
+  // a line drawn but never sent (time ran out) must not sit there for the next turn
+  const [drawnAt, setDrawnAt] = useState(pub.mg.turn)
+  if (drawnAt !== pub.mg.turn) { setDrawnAt(pub.mg.turn); setStroke(null); setPadKey((k) => k + 1) }
   if (!m) return <div className="flex-1 flex items-center justify-center opacity-70 p-6 text-center">{t('这局你是围观群众～', 'Spectating this game.')}</div>
   const byId = Object.fromEntries(pub.players.map((p) => [p.id, p]))
   const nm = (id) => <Who p={byId[id]} />
-  const myColor = COLORS[u.order.indexOf(me.pid) % COLORS.length]
+  const myColor = PENS[u.order.indexOf(me.pid) % PENS.length]
   const myTurn = u.current === me.pid
   const left = u.deadline ? Math.max(0, Math.ceil((u.deadline - Date.now()) / 1000)) : 0
   const pk = { onPointerDown: () => setPeek(true), onPointerUp: () => setPeek(false), onPointerLeave: () => setPeek(false), onPointerCancel: () => setPeek(false), onContextMenu: (e) => e.preventDefault() }
@@ -105,7 +110,7 @@ export function TV({ v, t, name }) {
   const u = v.mg
   const byId = Object.fromEntries(v.players.map((p) => [p.id, p]))
   const left = u.deadline ? Math.max(0, Math.ceil((u.deadline - Date.now()) / 1000)) : 0
-  const colorOf = (id) => COLORS[u.order.indexOf(id) % COLORS.length]
+  const colorOf = (id) => PENS[u.order.indexOf(id) % PENS.length]
   const votesFor = (id) => (u.lastVotes ? Object.values(u.lastVotes).filter((x) => x === id).length : 0)
   return (
     <>

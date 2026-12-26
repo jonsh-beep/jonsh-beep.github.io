@@ -75,9 +75,10 @@ export function payment(me, stage = STAGES[me.stage]) {
   const held = MATS.filter((r) => me.mat[r] > 0).sort((a, b) => me.mat[b] - me.mat[a])
   const spend = {}
   let got = 0
-  if (stage.kind === 'diff') held.slice(0, stage.n).forEach((r) => { spend[r] = 1; got++ })
-  else if (held.length) { got = Math.min(stage.n, me.mat[held[0]]); spend[held[0]] = got }
-  const gold = Math.max(0, stage.n - got - freeOf(me))
+  const need = Math.max(0, stage.n - freeOf(me)) // what an automaton covers is never taken from the hand
+  if (stage.kind === 'diff') held.slice(0, need).forEach((r) => { spend[r] = 1; got++ })
+  else if (held.length) { got = Math.min(need, me.mat[held[0]]); if (got) spend[held[0]] = got }
+  const gold = need - got
   if (gold > me.mat.gold) return null
   if (gold) spend.gold = gold
   return { spend }

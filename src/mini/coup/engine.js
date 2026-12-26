@@ -74,7 +74,8 @@ export function doAction(st, pid, a, target, ctx) {
 }
 function afterClaim(st, ctx) {
   const def = ACTIONS[st.act.a]
-  if (def.block) { window(st, 'block', ctx); return }
+  // a target who has just been knocked out has nobody left to block with
+  if (def.block && (!st.act.target || live(st, st.act.target).length)) { window(st, 'block', ctx); return }
   execute(st, ctx)
 }
 function execute(st, ctx) {

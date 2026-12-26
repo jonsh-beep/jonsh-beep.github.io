@@ -25,7 +25,7 @@ function toDecide(st, ctx) {
 function resolve(st, ctx) {
   const stood = st.alive.filter((p) => st.choice[p] !== 'duck'), hits = {}
   stood.forEach((s) => { const a = st.aims[s]; if (a.real && stood.includes(a.to)) hits[a.to] = (hits[a.to] || 0) + 1 })
-  Object.entries(hits).forEach(([p, n]) => { st.wounds[p] += n })
+  Object.entries(hits).forEach(([p, n]) => { st.wounds[p] = Math.min(MAX_WOUNDS, st.wounds[p] + n) })
   const out = st.alive.filter((p) => st.wounds[p] >= MAX_WOUNDS)
   st.alive = st.alive.filter((p) => !out.includes(p))
   const winners = stood.filter((p) => st.alive.includes(p)), share = winners.length ? Math.floor(st.loot / winners.length) : 0
@@ -35,7 +35,8 @@ function resolve(st, ctx) {
 }
 function next(st, ctx) {
   st.round++
-  if (st.round >= st.rounds || st.alive.length <= 1) { st.phase = 'over'; st.deadline = null; ctx?.timer('t', null); st.winner = [...st.alive].sort((a, b) => st.cash[b] - st.cash[a])[0] || null; return }
+  if (st.round >= st.rounds || st.alive.length <= 1) { st.phase = 'over'; st.deadline = null; ctx?.timer('t', null); const last = st.alive.length ? st.alive : st.res?.out || st.order // everyone fell together: the richest of them takes it
+    st.winner = [...last].sort((a, b) => st.cash[b] - st.cash[a])[0] || null; return }
   newRound(st, ctx)
 }
 export function handle(st, pid, m, ctx) {
@@ -82,9 +83,9 @@ export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg, [tgt, setTgt] = useState(null)
   if (!m) return <Spectator t={t} />
   const by = byIdOf(pub.players)
-  const head = <div className="flex items-center"><span className="cute text-xl"><Pic n="cg-popgun" s={32} /> {u.round + 1}/{u.rounds}</span><span className="ml-2"><Pic n="cg-sack" s={28} /> {u.cash[me.pid]}</span><span className="ml-2">{'❤️'.repeat(3 - u.wounds[me.pid])}<Wounds n={u.wounds[me.pid]} s={24} /></span><span className="ml-auto font-black text-amber-300">⏱ {secs(u.deadline)}s</span></div>
-  if (!m.alive) return <div className="flex-1 flex flex-col p-4 gap-2 items-center justify-center text-center">{head}<div className="text-6xl">💀</div><div className="cute text-2xl">{t('你出局了，围观吧', 'You are out – watch the show')}</div></div>
+  const head = <div className="flex items-center"><span className="cute text-xl"><Pic n="cg-popgun" s={32} /> {u.round + 1}/{u.rounds}</span><span className="ml-2"><Pic n="cg-sack" s={28} /> {u.cash[me.pid]}</span><span className="ml-2">{'❤️'.repeat(Math.max(0, MAX_WOUNDS - u.wounds[me.pid]))}<Wounds n={u.wounds[me.pid]} s={24} /></span><span className="ml-auto font-black text-amber-300">⏱ {secs(u.deadline)}s</span></div>
   if (u.phase === 'over') return <div className="flex-1 flex items-center justify-center cute text-3xl text-center p-6">🏆 {by[u.winner]?.name}<br /><Pic n="cg-sack" /> {u.cash[u.winner]}</div>
+  if (!m.alive) return <div className="flex-1 flex flex-col p-4 gap-2 items-center justify-center text-center">{head}<div className="text-6xl">💀</div><div className="cute text-2xl">{t('你出局了，围观吧', 'You are out – watch the show')}</div></div>
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">{head}
       <div className="text-center rounded-2xl bg-white/10 p-1"><Pic n="cg-sack" s={32} /> {t('本轮赃款', 'Loot')} <b className="text-amber-300">{u.loot}</b></div>

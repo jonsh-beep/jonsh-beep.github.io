@@ -141,6 +141,7 @@ export function handle(st, pid, msg, ctx) {
   if (msg?.a === 'season') {
     if (st.season[pid] >= modeOf(st).seasons - 1) {
       st.done[pid] = true
+      st.placed[pid] = [] // their workers come home, freeing those spots for everyone else
       tell(st, '{a}收工了。', '{a} is finished.', { a: pid, voice: true })
     } else {
       st.season[pid]++; st.workers[pid] = Math.min(modeOf(st).workers, st.workers[pid] + 1); st.placed[pid] = []

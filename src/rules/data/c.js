@@ -292,7 +292,7 @@ const doudizhu = {
     ['叫 3 超时：自动先挑你自己没有的花色。直接点名超时：随机选队友。', 'Partner timeout: suits you do not hold are called first; in open pick, partners are random.'],
     ['持有被叫 3 的人多过队友名额时，只按座位顺序从地主下家起取前几位，其余仍是农民。叫到自己手里的 3 不算自己，可能变成少一个帮手甚至 1 打全部。', 'If more players hold the called 3 than there are partner slots, only the first ones in seat order after the landlord count. Your own copy of a called 3 gives you no helper, possibly leaving you alone against all.'],
     ['暗队友在打出被叫花色的 3 时公开，否则到结算才公开。', 'A secret partner is revealed on playing a called 3, otherwise at the result.'],
-    ['如果有农民已经加倍、但还有农民没回答就超时（或房主跳过），地主就没有「再加倍」的机会了。', 'If the doubling time runs out (or the host skips) while a farmer has not answered, the landlord gets no chance to redouble even if someone doubled.'],
+    ['加倍时间到（或房主跳过）时，还没回答的农民算不加倍；只要有农民加倍了，地主仍有时间决定要不要「再加倍」。', 'When doubling time runs out (or the host skips), unanswered farmers count as no. If any farmer doubled, the landlord still gets time to redouble.'],
     ['其他人全部不出，上一手出牌的人重新起头，可以出任何牌型。', 'When everyone else passes, the last player to play leads again with anything.'],
     ['跟牌要同牌型、同张数而且更大（炸弹和王炸除外）。四带二比四张那个点数，飞机比最大那组三张。', 'To follow you need the same type and length and a higher rank (bombs and rockets excepted). Four-with-two compares the four; planes compare the top triple.'],
     ['3–8 人都能玩。中途掉线或被踢的人仍在局里，靠超时自动操作。', '3 to 8 players. Someone who disconnects or is kicked stays in the game and the clock acts for them.'],

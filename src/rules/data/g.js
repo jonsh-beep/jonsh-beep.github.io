@@ -8,7 +8,6 @@ import { NAMES, HOUSES } from '../../mini/ninja/engine'
 import { DRAW_WORDS } from '../../data/drawWords'
 import { FACTS } from '../../data/triviaFacts'
 import { IDIOMS } from '../../data/idioms'
-import { COLORS } from '../../territory/map'
 
 const s = (ms) => ms / 1000
 
@@ -84,7 +83,6 @@ export default {
       ['画画超时这一笔就没了，画了但没提交也不算。', 'If your turn times out you lose that stroke, even if you drew it but did not submit.'],
       ['不能投自己。投出的票不能改。没投的人不算票。', 'You cannot vote for yourself. A vote cannot be changed. Missing votes are not counted.'],
       ['猜词要和题目一字不差，只忽略空格和大小写。', 'The guess must match the word exactly. Only spaces and letter case are ignored.'],
-      [`只有 ${COLORS.length} 种笔色，超过 ${COLORS.length} 人时会有人颜色相同。`, `There are only ${COLORS.length} pen colours, so with more players some share a colour.`],
       ['没有电脑玩家，只能真人玩。', 'No computer players. Humans only.'],
       LATE, AWAY,
     ],
@@ -108,7 +106,7 @@ export default {
       ['猜', 'Guess', `限时 ${s(WL.GUESS_MS)} 秒。所有猜的人都锁定就马上揭晓。`, `${s(WL.GUESS_MS)} s. Reveals as soon as every guesser has locked.`],
       ['揭晓', 'Reveal', `电视显示目标和每个人的指针，停 ${s(WL.REVEAL_MS)} 秒。`, `The TV shows the target and everyone’s needle for ${s(WL.REVEAL_MS)} s.`],
       ['设置和按钮', 'Setting and buttons'],
-      ['回合数：每人一轮 / 3 / 5 / 8', 'Rounds: one each / 3 / 5 / 8', '默认每人当一次灵感者，但最多 6 回合。', 'By default each player is Psychic once, but there are at most 6 rounds.'],
+      ['回合数：每人一轮 / 3 / 5 / 8', 'Rounds: one each / 3 / 5 / 8', '默认每人当一次灵感者。', 'By default each player is Psychic once.'],
       ['锁定答案 🔒', 'Lock in 🔒', '交出指针位置。锁定后不能改。', 'Sends your needle position. It cannot be changed after.'],
       ready('揭晓画面', 'the reveal screen', s(WL.REVEAL_MS)),
       skip('猜的时候马上揭晓；揭晓时马上进下一回合。', 'While guessing: reveals now. On the reveal: starts the next round.'),
@@ -117,7 +115,7 @@ export default {
     hidden: [
       ['没按锁定就是 0 分，指针停在哪里都不算。', 'If you do not lock in, you score 0 wherever your needle is.'],
       ['指针一开始在正中间 50。目标只会出现在 10 到 90 之间。', 'The needle starts at 50. The target is always between 10 and 90.'],
-      ['灵感者顺序开局时随机。超过 6 人用默认回合时，有人当不到灵感者。', 'The Psychic order is random. With more than 6 players on the default, some never become Psychic.'],
+      ['灵感者顺序开局时随机。', 'The Psychic order is random.'],
       ['别人锁定了没有看得到，锁在哪里要等揭晓。', 'You can see who has locked, but not where until the reveal.'],
       LATE, AWAY,
     ],
@@ -133,7 +131,7 @@ export default {
     items: [
       ['队伍和身份', 'Teams and roles'],
       ['红队 / 蓝队', 'Red / Blue', '开局随机分队。单数人时红队多 1 人。', 'Teams are random. With an odd number, Red has the extra player.'],
-      ['队长', 'Spymaster', '每队 1 人，整局不换。手机看得到 25 张牌的颜色。轮到本队时给线索，不能点牌。', 'One per team for the whole game. Sees all 25 colours, gives the clue and cannot pick cards.'],
+      ['队长', 'Spymaster', '每队 1 人，整局不换（除非房主在出线索时按跳过）。手机看得到 25 张牌的颜色。轮到本队时给线索，不能点牌。', 'One per team, fixed unless the host skips during the clue step. Sees all 25 colours, gives the clue and cannot pick cards.'],
       ['队员', 'Operative', '本队其他人。只看得到已翻开的颜色，负责点牌。', 'The rest of the team. Sees only revealed colours and picks the cards.'],
       ['25 张牌', 'The 25 cards'],
       ['本队词（红 / 蓝）', 'Team words (red / blue)', '翻到本队的：还有次数就继续猜。翻到对方的：算给对方，换队。', 'Your colour: keep guessing if you have guesses left. Their colour: it counts for them and your turn ends.'],
@@ -145,7 +143,7 @@ export default {
       ['按钮', 'Buttons'],
       ['确认：某词', 'Confirm: word', '先点一张牌，再按确认才翻开。任何一个队员按了就算数。', 'Tap a card, then confirm to reveal it. Any one operative’s confirm counts.'],
       ['结束回合', 'End turn', '队员不想再猜就按，马上换队。一次都没猜也可以按。', 'Any operative can end the turn, even before guessing once.'],
-      skip('只在猜词阶段有用：结束当前队的回合。等队长出线索时按了没反应。', 'Works only while guessing: ends the team’s turn. It does nothing while waiting for a clue.'),
+      skip('猜词阶段：结束当前队的回合。出线索阶段：队长换成本队下一位。', 'While guessing: ends the team’s turn. While waiting for a clue: the next teammate becomes Spymaster.'),
       END,
     ],
     hidden: [
@@ -154,7 +152,7 @@ export default {
       ['数字 0 只能猜 1 次，不是无限次。', 'A clue number of 0 gives just 1 guess, not unlimited.'],
       ['线索不能和还没翻开的词一样。两个字以上的词和线索，也不能互相包含。单字的牌词只禁完全一样。已翻开的词可以用。', 'A clue cannot equal a hidden word, or contain or be contained in one when the inner word has 2+ characters. A one-character board word is banned only as an exact match. Revealed words are allowed.'],
       ['「只能一个词」系统不检查，靠大家自觉。', 'The game does not check that the clue is really one word.'],
-      ['队长掉线没有人代替，跳过键也帮不了出线索阶段。连回来才能继续，否则房主回大厅。', 'Nobody replaces a disconnected Spymaster, and Skip cannot pass the clue step. Reconnect them, or the host returns to the lobby.'],
+      ['队长掉线时，房主在出线索阶段按跳过，就由本队下一位接任队长。', 'If a Spymaster disconnects, the host presses Skip on the clue step and the next teammate takes over.'],
       ['房主掉线约 8 秒后，房主会交给另一位在线玩家。', 'If the host stays disconnected for about 8 s, another connected player becomes host.'],
       LATE,
     ],
@@ -324,7 +322,7 @@ export default {
       ['猜', 'Guess', '限时 40 秒。', '40 s.'],
       ['揭晓', 'Reveal', '显示答案、猜的词和所有线索。停 8 秒。', 'Shows the answer, the guess and all clues for 8 s.'],
       ['设置和按钮', 'Setting and buttons'],
-      ['回合：每人猜一次 / 3 / 5 / 7', 'Rounds: one each / 3 / 5 / 7', '默认每人猜一次，但最多 7 回合。', 'By default each player guesses once, up to 7 rounds.'],
+      ['回合：每人猜一次 / 3 / 5 / 7', 'Rounds: one each / 3 / 5 / 7', '默认每人猜一次。', 'By default each player guesses once.'],
       ['提交线索', 'Submit clue', '手机最多 8 个字。交了不能改。', 'Up to 8 characters on the phone. Final.'],
       ['猜！', 'Guess!', '猜词人交出答案，只有 1 次。手机最多 10 个字。', 'The guesser’s single answer, up to 10 characters.'],
       ready('揭晓画面', 'the reveal screen', 8),
@@ -337,7 +335,7 @@ export default {
       ['全部线索都被划掉：这题直接揭晓，算没猜中。', 'If every clue is cancelled, the word is revealed at once and counts as missed.'],
       ['时间到一个线索都没有：直接跳下一回合，没有揭晓。', 'If time runs out with no clues at all, the game jumps to the next round with no reveal.'],
       ['猜词人超时算猜错。答案要一字不差（忽略空格和大小写）。', 'A guesser timeout is a miss. The answer must match exactly, ignoring spaces and case.'],
-      ['猜词顺序开局随机。8 人用默认回合时，有 1 人轮不到。', 'The guessing order is random. With 8 players on the default, 1 never guesses.'],
+      ['猜词顺序开局随机。', 'The guessing order is random.'],
       ['没有电脑玩家，只能真人玩。', 'No computer players. Humans only.'],
       LATE, AWAY,
     ],
@@ -393,7 +391,7 @@ export default {
     hidden: [
       ['每题限时 14 秒。所有人都点了就提前揭晓。', '14 s per challenge. It ends early once everyone has tapped.'],
       ['快慢按主机收到你点击的先后算，网络慢会吃亏。', 'Speed is the order the host receives your taps, so a slow network hurts.'],
-      ['显示的用时从出题 1.5 秒后才开始计。1.5 秒内点的都写 0.0 秒，仍按先后排名。', 'The shown time starts 1.5 s after the challenge appears. Faster taps all read 0.0 s but still rank in arrival order.'],
+      ['显示的用时从题目出现那一刻开始计。', 'The shown time starts the moment the challenge appears.'],
       LATE, AWAY,
     ],
   },

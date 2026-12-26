@@ -50,6 +50,8 @@ export class Host {
     this.mgSettings = saved?.mgSettings || {}
     this.votes = saved?.votes || {} // pid -> game the player asked for
     this.mgTimers = {}
+    this.mgDue = {} // timer name -> when it fires, saved so a reloaded TV can set it again
+    this.awayKey = null; this.awayTimer = null // poker: the absent player we are counting down for
     this.bots = new Set(saved?.bots || [])
     this.world.ai.bots = this.bots; this.bots.forEach((b) => this.world.ensure(b))
     this.botTimer = null
@@ -72,7 +74,7 @@ export class Host {
     this.status = 'connecting'
     this.tries = 0
     this.open()
-    if (this.mg) MINI[this.game]?.resume?.(this.mg, this.mgCtx()) // a realtime game restored from storage needs its clock again
+    if (this.mg) this.mgRestore(saved?.mgDue || {}) // a game restored from storage needs its clock again
     if (this.bots.size) this.startBotLoop() // and restored computer players need to keep playing
   }
   open() {
@@ -103,6 +105,7 @@ export class Host {
   }
   subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn) }
   emit() {
+    this.pokerAway()
     this.save()
     this.listeners.forEach((f) => f(this.publicView()))
     Object.entries(this.conns).forEach(([pid, c]) => { if (c.open) c.send({ type: 'state', pub: this.publicView(), me: this.privateView(pid) }) })
@@ -110,7 +113,7 @@ export class Host {
   }
   save() {
     if (this.dead) return // a host that has been taken down must not overwrite what comes after it
-    try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgIds: this.mgIds, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
+    try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgDue: this.mgDue, mgIds: this.mgIds, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
   }
   // a tick of a realtime game: the screens get every frame, each phone only when something on it changed
   frame() {
@@ -252,7 +255,7 @@ export class Host {
       }
       case 'logout': if (this.stage !== 'game') this.dropPlayer(pid); break
       case 'hostLang': if (this.isHost(pid) && (m.lang === 'zh' || m.lang === 'en')) this.hostLang = m.lang; break
-      case 'hostSettings': if (this.isHost(pid) && t.phase === 'waiting') { t.sb = Math.max(1, Math.floor(m.sb) || 1); t.bb = Math.max(t.sb, Math.floor(m.bb) || 2) } break
+      case 'hostSettings': if (this.isHost(pid) && ['waiting', 'showdown'].includes(t.phase)) { t.sb = Math.max(1, Math.floor(m.sb) || 1); t.bb = Math.max(t.sb, Math.floor(m.bb) || 2) } break
       case 'hostGame': if (this.isHost(pid) && this.stage === 'lobby' && (['poker', 'undercover', 'territory'].includes(m.game) || MINI[m.game])) { this.game = m.game; if (this.bots.size && !BOTS[m.game] && m.game !== 'territory') this.removeBots() } break
       case 'hostUcSettings': if (this.isHost(pid)) this.ucSettings = { spies: Math.max(1, Math.min(3, Math.floor(m.spies) || 1)), white: !!m.white }; break
       case 'hostUcCustom': if (this.isHost(pid)) { const a = String(m.a || '').trim().slice(0, 12), b = String(m.b || '').trim().slice(0, 12); this.custom = a && b && a !== b ? { a, b } : null; if (m.a || m.b) { if (!this.custom) err = 'need two different words' } } break
@@ -291,14 +294,43 @@ export class Host {
     return { pid, isHost: pid === this.hostId, now: Date.now(), timer: (name, ms) => this.mgTimer(name, ms) }
   }
   mgTimer(name, ms) {
-    clearTimeout(this.mgTimers[name])
+    clearTimeout(this.mgTimers[name]); delete this.mgDue[name]
     if (ms == null) return
+    this.mgDue[name] = Date.now() + ms
     this.mgTimers[name] = setTimeout(() => {
+      delete this.mgDue[name]
       const G = MINI[this.game]
       if (!G || !this.mg) return
       if (G.onTimer?.(this.mg, name, this.mgCtx()) === 'frame') this.frame()
       else this.emit()
     }, ms)
+  }
+  // Realtime games know how to restart themselves. The rest get their countdown back, with at least
+  // ten seconds on it so that phones have time to reconnect.
+  mgRestore(due) {
+    const G = MINI[this.game]
+    if (G?.resume) return G.resume(this.mg, this.mgCtx())
+    for (const [name, at] of Object.entries(due)) {
+      const ms = Math.max(10000, at - Date.now())
+      if (this.mg.deadline) this.mg.deadline = Date.now() + ms
+      this.mgTimer(name, ms)
+    }
+  }
+  // poker has no turn clock, so a player who has dropped off must not freeze the hand:
+  // after 30 seconds away they check if that is free, and fold if it is not
+  pokerAway() {
+    const t = this.table, who = t.toAct
+    const away = this.stage === 'game' && this.game === 'poker' && who && !this.bots.has(who) && !this.conns[who] && ['preflop', 'flop', 'turn', 'river'].includes(t.phase)
+    const key = away ? who : null
+    if (key === this.awayKey) return
+    clearTimeout(this.awayTimer); this.awayKey = key
+    if (!away) return
+    this.awayTimer = setTimeout(() => {
+      this.awayKey = null
+      if (this.table.toAct !== who || this.conns[who]) return
+      P.act(this.table, who, P.legal(this.table, who)?.canCheck ? 'check' : 'fold')
+      this.emit()
+    }, 30000)
   }
   // ---- waiting screens: once every person in the game is ready, move on without waiting for the clock ----
   skipState() {
@@ -314,7 +346,7 @@ export class Host {
     const pid = last || s.ids[0]
     MINI[this.game].handle(this.mg, pid, { type: 'mg', a: 'next' }, { ...this.mgCtx(pid), isHost: true })
   }
-  mgClear() { Object.values(this.mgTimers).forEach(clearTimeout); this.mgTimers = {}; this.mg = null }
+  mgClear() { Object.values(this.mgTimers).forEach(clearTimeout); this.mgTimers = {}; this.mgDue = {}; this.mg = null }
   countRound() { this.stats = countPlay(this.stats, this.game, this.order.filter((id) => this.table.players[id] && !this.bots.has(id)).length) }
   mgStart() {
     const G = MINI[this.game]
@@ -340,7 +372,7 @@ export class Host {
     try { used = JSON.parse(localStorage.getItem(USED)) || [] } catch {}
     let a, b, id = null
     this.usedNote = null
-    if (this.custom) { ;({ a, b } = this.custom); this.custom = null } else {
+    if (this.custom) { ;({ a, b } = this.custom); this.custom = null; return { pair: [a, b], id } } else {
       let pool = WORD_PAIRS.filter((p) => !used.includes(p.id))
       if (!pool.length) { used = []; pool = WORD_PAIRS; this.usedNote = 'reset' }
       const pick = pool[Math.floor(Math.random() * pool.length)]
@@ -475,5 +507,5 @@ export class Host {
       })(),
     }
   }
-  destroy() { this.dead = true; clearTimeout(this.cutTimer); clearInterval(this.mapTimer); try { this.peer.destroy() } catch {} }
+  destroy() { this.dead = true; clearTimeout(this.cutTimer); clearTimeout(this.awayTimer); clearInterval(this.mapTimer); try { this.peer.destroy() } catch {} }
 }

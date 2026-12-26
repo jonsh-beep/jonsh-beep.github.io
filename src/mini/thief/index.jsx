@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { shuffle } from '../../poker/engine'
 import { Avatar, charSrc } from '../../components/art/Avatars'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R } from '../ui'
@@ -40,7 +41,8 @@ function hunt(st, ctx) {
   if (st.turn >= st.turns) return end(st, 'thief', 'escaped', ctx)
   st.turn++; armThief(st, ctx)
 }
-function autoThief(st, ctx) { const o = pick(thiefOptions(st)); if (o) thiefMove(st, o.to, o.type, ctx) }
+// when the clock moves for the thief it takes every step still owed, so a double move cannot be left half done
+function autoThief(st, ctx) { do { const o = pick(thiefOptions(st)); if (!o) return; thiefMove(st, o.to, o.type, ctx) } while (st.phase === 'thief') }
 export function handle(st, pid, m, ctx) {
   if (m.a === 'next' && ctx.isHost) { if (st.phase === 'thief') autoThief(st, ctx); else if (st.phase === 'hunt') hunt(st, ctx); return null }
   if (st.phase === 'thief' && pid === st.thief) {
@@ -97,16 +99,22 @@ export function MapSvg({ by, detAt = {}, thiefAt = null, ghost = null, options =
   )
 }
 export function Phone({ pub, me, send, t }) {
-  const u = pub.mg, m = me.mg
+  const u = pub.mg, m = me.mg, [fork, setFork] = useState(null) // a station the thief can reach two ways
   if (!m) return <Spectator t={t} />
   const by = byIdOf(pub.players)
+  const ways = fork !== null && m.role === 'thief' && u.phase === 'thief' ? m.options.filter((o) => o.to === fork) : []
+  const go = (to) => {
+    if (m.role === 'thief' && m.options.filter((o) => o.to === to).length > 1) return setFork(to)
+    setFork(null); send({ a: 'move', to })
+  }
   const head = <div className="flex items-center"><span className="cute text-lg">{m.role === 'thief' ? '🦹' : '🕵️'} {u.turn}/{u.turns}</span><span className="ml-2 text-sm">{['taxi', 'bus', 'subway'].map((k) => `${ICON[k]}${u.tickets[k]}`).join(' ')} {u.tickets.double > 0 ? '⚡1' : ''}</span><span className="ml-auto font-black text-amber-300">⏱ {secs(u.deadline)}s</span></div>
   if (u.phase === 'over') return <div className="flex-1 flex flex-col items-center justify-center text-center p-6 gap-2"><div className="text-6xl">{u.winner === 'thief' ? '🦹' : '🚔'}</div><div className="cute text-3xl text-amber-300">{u.winner === 'thief' ? t('怪盗成功逃脱！', 'The thief escaped!') : t('抓到怪盗了！', 'Thief caught!')}</div></div>
   const canMove = m.role === 'thief' ? u.phase === 'thief' && m.options.length > 0 : u.phase === 'hunt' && !m.moved
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">{head}
       <div className="text-center text-sm">{m.role === 'thief' ? (u.phase === 'thief' ? t('你是怪盗！选择一个发亮的车站逃跑', "You're the Thief! Pick a glowing station") + (m.left > 1 ? ' ×2' : '') : t('侦探们正在行动…', 'Detectives are moving…')) : (m.moved ? t('已移动，等待队友…', 'Moved – waiting…') : u.phase === 'hunt' ? t('商量好后点选发亮的相邻车站', 'Discuss, then tap a glowing neighbour') : t('怪盗正在逃跑…', 'Thief is moving…'))}</div>
-      <MapSvg by={by} detAt={u.detAt} thiefAt={m.role === 'thief' ? m.at : null} thief={u.thief} ghost={m.role === 'det' && u.seen ? u.seen.node : null} options={canMove ? m.options : []} locked={u.locked} me={me.pid} onPick={(to) => send({ a: 'move', to })} />
+      <MapSvg by={by} detAt={u.detAt} thiefAt={m.role === 'thief' ? m.at : null} thief={u.thief} ghost={m.role === 'det' && u.seen ? u.seen.node : null} options={canMove ? m.options : []} locked={u.locked} me={me.pid} onPick={go} />
+      {ways.length > 1 && <div className="flex gap-2">{ways.map((o) => <button key={o.type} onClick={() => { setFork(null); send({ a: 'move', to: o.to, type: o.type }) }} className="btn flex-1 rounded-2xl py-3 bg-amber-400 text-[#35165f] font-black">{ICON[o.type]} #{o.to + 1}</button>)}</div>}
       {m.role === 'thief' && u.phase === 'thief' && u.tickets.double > 0 && m.left === 1 && <button onClick={() => send({ a: 'double' })} className="btn rounded-2xl py-2 bg-fuchsia-500 font-black">⚡ {t('双倍移动', 'Double Move')}</button>}
       {m.role === 'det' && u.phase === 'hunt' && !m.moved && <button onClick={() => send({ a: 'stay' })} className="btn rounded-2xl py-2 bg-white/15 font-black">⏸ {t('原地不动', 'Stay')}</button>}
       <div className="text-xs opacity-80 text-center">{t('怪盗足迹', 'Thief trail')}: {u.trail.map((x) => (u.seen && x.turn === u.seen.turn ? '📍' : '') + ICON[x.type]).join(' ')}</div>

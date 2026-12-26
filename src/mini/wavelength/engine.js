@@ -2,13 +2,13 @@
 import { shuffle } from '../../poker/engine'
 
 export const SPECTRA = [['便宜', '昂贵'], ['冷门', '热门'], ['好吃', '难吃'], ['大家都爱', '大家讨厌'], ['安静', '吵闹'], ['简单', '复杂'], ['危险', '安全'], ['无聊', '刺激'], ['古老', '现代'], ['丑', '美'], ['软', '硬'], ['慢', '快'], ['矮', '高'], ['轻', '重'], ['冷', '热'], ['没用', '有用'], ['普通', '奇怪'], ['过时', '潮流'], ['低调', '高调'], ['小', '大'], ['便宜货', '奢侈品'], ['不健康', '健康'], ['不可怕', '可怕'], ['不浪漫', '浪漫'], ['不好笑', '好笑'], ['不成熟', '成熟'], ['脏', '干净'], ['穷', '富'], ['不聪明', '聪明'], ['害羞', '外向'], ['真实', '虚假'], ['不好玩', '好玩'], ['难学', '易学'], ['不常见', '常见'], ['苦', '甜'], ['不尴尬', '尴尬'], ['不适合小孩', '适合小孩'], ['夏天', '冬天'], ['白天', '夜晚'], ['不值得', '值得']]
-export const defaults = { rounds: 0 } // 0 = one round per player (max 6)
+export const defaults = { rounds: 0 } // 0 = one round per player
 export const GUESS_MS = 80000, REVEAL_MS = 10000
 export const pointsFor = (d) => (d <= 3 ? 4 : d <= 8 ? 3 : d <= 14 ? 2 : 0)
 
 export function create(ids, { rounds = 0 } = {}, ctx) {
   const n = ids.length
-  const total = rounds > 0 ? rounds : Math.min(n, 6)
+  const total = rounds > 0 ? rounds : n
   const st = { phase: 'guess', round: 0, rounds: total, order: shuffle(ids), spectra: shuffle(SPECTRA).slice(0, total), psychics: Array.from({ length: total }, (_, i) => shuffle(ids)[0] && 0), scores: Object.fromEntries(ids.map((id) => [id, 0])), guesses: {}, target: 0, last: null, deadline: null }
   st.psychics = Array.from({ length: total }, (_, i) => st.order[i % n]) // everyone takes a turn
   startRound(st, ctx)

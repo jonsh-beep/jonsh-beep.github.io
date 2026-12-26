@@ -86,6 +86,8 @@ export function Rules({ big }) {
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg
   const [txt, setTxt] = useState({})
+  const [typedIn, setTypedIn] = useState(pub.mg.round)
+  if (typedIn !== pub.mg.round) { setTypedIn(pub.mg.round); setTxt({}) }
   if (!m) return <Spectator t={t} />
   const mu = u.match
   return (

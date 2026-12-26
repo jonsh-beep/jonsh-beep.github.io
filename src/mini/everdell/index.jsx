@@ -71,7 +71,9 @@ export function Phone({ pub, me, send, t }) {
           {Object.entries(E.spotsOf(u.mode)).map(([s, n]) => <button key={s} disabled={!m.spots.includes(s)} onClick={() => send({ a: 'work', spot: s })} className="rounded-xl bg-white/15 py-2 font-black disabled:opacity-35"><span className="text-2xl">{E.RES_INFO[s][2]}</span><br />+{n}</button>)}
         </div>
         <button onClick={() => send({ a: 'season' })} className="btn bg-amber-400 !py-2">{season >= E.MODES[u.mode].seasons - 1 ? t('收工（结束我的游戏）', 'Finish') : t(`进入${E.SEASONS[season + 1][0]}季`, `On to ${E.SEASONS[season + 1][1]}`)}</button>
-        {sel && <button disabled={!sel.can} onClick={() => { send({ a: 'play', from: sel.from, uid: sel.uid }); setSel(null) }} className="btn bg-emerald-500 sticky top-0 z-10 disabled:opacity-40">{sel.can ? t(`打出 ${E.CARD[sel.k].zh}`, `Play ${E.CARD[sel.k].en}`) : t('资源不足', 'Cannot afford')}</button>}
+        {sel && <button disabled={!sel.can} onClick={() => { send({ a: 'play', from: sel.from, uid: sel.uid }); setSel(null) }} className="btn bg-emerald-500 sticky top-0 z-10 disabled:opacity-40">{sel.can ? t(`打出 ${E.CARD[sel.k].zh}`, `Play ${E.CARD[sel.k].en}`)
+          : u.city[me.pid].length >= u.cityMax ? t('小城已满', 'Your city is full')
+            : E.CARD[sel.k].deep && season < E.DEEP_FROM ? t(`${E.SEASONS[E.DEEP_FROM][0]}季起才能建`, `Opens in ${E.SEASONS[E.DEEP_FROM][1]}`) : t('资源不足', 'Cannot afford')}</button>}
       </>}
       {u.phase === 'over' && <div className="rounded-2xl bg-white/10 p-3 text-center cute text-3xl">★ {u.scores[me.pid]}{(u.awards || []).filter((a) => a.who.includes(me.pid)).map((a) => <div key={a.key} className="text-lg">🏅 {t(a.zh, a.en)} +{E.AWARD}</div>)}</div>}
       <b className="text-sm">🌿 {t('公共林地', 'Meadow')}</b>

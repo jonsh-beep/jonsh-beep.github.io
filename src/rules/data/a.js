@@ -315,7 +315,7 @@ const thief = {
     ['怪盗每回合必须移动，不能走进有侦探的站。', 'The thief must move every turn and cannot enter a station with a detective on it.'],
     ['侦探可以多人挤一个站。侦探一点就锁定，不能改。', 'Detectives may share a station. A detective’s move is locked once tapped.'],
     ['车票不会补充。车票数大家都看得见。', 'Tickets are never refilled, and everyone can see how many are left.'],
-    ['8–13 和 11–16 同时有出租车和地铁；还有出租车票时，点站默认用出租车。', 'Links 8–13 and 11–16 have both taxi and subway; while you have taxi tickets, tapping uses the taxi.'],
+    ['8–13 和 11–16 同时有出租车和地铁；两种票都能用时，点这个站会让你选坐哪一种。', 'Links 8–13 and 11–16 have both taxi and subway; when either would work, tapping the station lets you choose.'],
     ['用 ⚡ 后若没有第二步可走，回合直接结束，⚡ 照样用掉。', 'If there is no second step after ⚡, the turn just ends and the ⚡ is still spent.'],
     ['房主点「跳过 / 下一步」等于超时。可以加电脑玩家。', 'The host’s Skip / next acts like a timeout. Computer players can fill seats.'],
   ],
@@ -400,7 +400,7 @@ const poker = {
   hidden: [
     ['至少 2 个入座且有筹码的人才能开。没有电脑玩家。', 'Needs at least 2 seated players with chips. No computer players.'],
     ['第一手的庄家是编号最小的座位。', 'The first dealer is the lowest-numbered seat.'],
-    ['行动没有时间限制。有人掉线时牌局会一直等；同一手机重连，座位和牌都还在。', 'There is no turn clock. The hand waits for a disconnected player; reconnecting on the same phone keeps seat and cards.'],
+    ['行动没有时间限制。有人掉线时等 30 秒，然后系统替他过牌；不能过牌就弃牌。同一手机重连，座位和牌都还在。', 'There is no turn clock. A disconnected player gets 30 s, then the game checks for them, or folds if checking is not free. Reconnecting on the same phone keeps the seat.'],
     ['切牌最多等 20 秒，没人切就直接发。', 'The cut waits 20 seconds, then deals anyway.'],
     ['翻牌前从大盲下一位开始；之后从庄家左手边开始。', 'Before the flop the player after the big blind acts first; later streets start left of the dealer.'],
     ['两人对打时，庄家是小盲，翻牌前先行动，之后后行动。', 'Heads-up, the dealer is the small blind, acts first before the flop and last after it.'],
@@ -442,7 +442,7 @@ const undercover = {
   ],
   hidden: [
     ['至少 3 人。没有电脑玩家。开局后才进来的人只能旁观。', 'At least 3 players. No computer players. People who join after the start only watch.'],
-    ['两个词里哪个给平民是随机的。自定义词组也一样，「平民词」可能发给卧底。', 'Which word the civilians get is random. This includes custom pairs: your “Civilian” word may go to the undercover.'],
+    ['两个词里哪个给平民是随机的。自定义词组不换：你填的「平民词」一定发给平民。', 'Which word the civilians get is random, except custom pairs: your “Civilian” word always goes to the civilians.'],
     [`每人发言 ${SPEAK_SECONDS} 秒，超时自动换人。每轮发言顺序重新随机。`, `${SPEAK_SECONDS} seconds to speak, then the next player. The order is reshuffled every round.`],
     ['看词、投票、猜词都没有时间限制。有人不投时，房主可强制结算（至少要有 1 票）。', 'Reading, voting and guessing have no clock. The host can force the count once at least 1 vote is in.'],
     ['不能投自己。最高票并列时，所有活着的人重投，只能投并列的那几人。', 'No self-votes. On a tie, everyone alive votes again, choosing only among the tied players.'],

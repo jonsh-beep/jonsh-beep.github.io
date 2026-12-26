@@ -51,12 +51,13 @@ export function Rules({ big }) {
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg
   const [first, setFirst] = useState(null)
-  const [, redraw] = useState(0)
   const key = `${u.round}-${u.phase}-${u.turn}`
   const [k0, setK0] = useState(key)
   if (k0 !== key) { setK0(key); setFirst(null) }
-  const peek = m?.peek && Date.now() < m.peek.until ? m.peek : null
-  useEffect(() => { if (!peek) return; const id = setTimeout(() => redraw((x) => x + 1), Math.max(0, peek.until - Date.now()) + 50); return () => clearTimeout(id) }, [peek?.seq]) // eslint-disable-line
+  // timed on this phone's own clock: `until` is the TV's time and is only used to tell peeks apart
+  const [hidden, setHidden] = useState(null)
+  const peek = m?.peek && m.peek.until !== hidden ? m.peek : null
+  useEffect(() => { if (!peek) return; const id = setTimeout(() => setHidden(peek.until), 3500); return () => clearTimeout(id) }, [peek?.until]) // eslint-disable-line
   if (!m) return <Spectator t={t} />
   const by = byIdOf(pub.players), myTeam = u.team[me.pid], mine = m.mine
   const mates = [me.pid, ...u.order.filter((p) => p !== me.pid && u.team[p] === myTeam)]

@@ -17,6 +17,14 @@ import { GameIcon } from '../components/art/Art'
 
 // The big screen, drawn from the shared state alone: the TV, a second TV and a phone watching all use it.
 // The hook below is its narration, sound effects and music.
+// who to congratulate: the game's own winner when it names one, otherwise everyone on the top score
+export function winnerNames(v) {
+  const sc = v.mg.scores || v.mg.nw, order = v.mg.order || []
+  const named = [v.mg.winner].flat().filter((p) => v.players.some((q) => q.id === p))
+  const best = sc ? Math.max(...order.map((p) => sc[p])) : null
+  const top = named.length ? named : sc ? order.filter((p) => sc[p] === best) : []
+  return top.map((id) => v.players.find((p) => p.id === id)?.name).filter(Boolean).join('、') || null
+}
 export function useTVShow(v, lang) {
   const [, tick] = useState(0)
   useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 500); return () => clearInterval(i) }, [])
@@ -32,9 +40,7 @@ export function useTVShow(v, lang) {
   useEffect(() => {
     if (v.stage !== 'game' || !v.mg || v.game === 'werewolf') return
     if (mgPhase === 'over') {
-      const sc = v.mg.scores || v.mg.nw
-      const top = sc && v.mg.order ? [...v.mg.order].sort((a, b) => sc[b] - sc[a])[0] : null
-      const nm = top ? (v.players.find((p) => p.id === top) || {}).name : null
+      const nm = winnerNames(v)
       const side = v.game === 'avalon' ? (v.mg.winner === 'good' ? ['好人阵营获胜！', 'Good wins!'] : ['坏人阵营获胜！', 'Evil wins!']) : null
       say(side ? side[0] : nm ? `游戏结束，恭喜${nm}获胜！` : '游戏结束！', side ? side[1] : nm ? `Game over! Congratulations, ${nm}!` : 'Game over!', { priority: 4 })
     }

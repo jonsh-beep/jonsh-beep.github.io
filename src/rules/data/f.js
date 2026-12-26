@@ -281,7 +281,7 @@ const bomb = {
     ['拆弹员按随机顺序轮流。回合数比人数多时会有人当两次。', 'Defusers rotate in a random order. With more rounds than players, some go twice.'],
     ['有人掉线，时间照走；他手里的说明书行不会分给别人。', 'If someone disconnects the clock keeps going and their manual lines are not handed on.'],
     ['准备画面 9 秒，结果画面 8 秒。', 'Get-ready lasts 9s, results 8s.'],
-    ['说明书和按钮上的字只有中文。没有电脑玩家。', 'The manual lines and button words are in Chinese only. No computer players.'],
+    ['说明书和按钮上的字有中英文，跟着各自手机的语言。没有电脑玩家。', 'Manual lines and button words follow each phone’s language. No computer players.'],
   ],
 }
 
@@ -314,10 +314,10 @@ const chaos = {
     ['超时 1 条扣 1 点船体，然后立刻换新指令。', 'Each timeout costs 1 hull and gives a new command at once.'],
     ['按错、乱按没有惩罚。', 'Wrong or random taps cost nothing.'],
     ['只要控件达到要求就算完成，谁喊的不重要。', 'It counts as soon as the control matches, whoever was shouting.'],
-    ['指令和控件名字是随机组合的中文，每局不同。', 'Command and control names are random Chinese phrases, new each game.'],
-    ['房主的「跳过 / 下一步」在这个游戏里没有作用。没有暂停。', 'The host’s Skip / next does nothing here. There is no pause.'],
+    ['指令和控件名字是随机组合的词，每局不同，跟着手机和电视的语言显示。', 'Command and control names are random phrases, new each game, shown in the screen’s language.'],
+    ['房主的「跳过 / 下一步」会给所有人换一批新指令，不扣船体。没有暂停。', 'The host’s Skip / next hands everyone a new command without hull damage. There is no pause.'],
     ['掉线的人：他面板上的指令没人能做，他自己的指令也会超时，都扣船体。', 'If someone disconnects, commands needing their panel cannot be done and their own expire: both cost hull.'],
-    ['电脑玩家约 2–4 秒后操作自己面板上被要求的控件，但不会喊出它自己的指令。', 'Computer players work their own panel after about 2–4s, but never shout their own commands.'],
+    ['电脑玩家约 2–4 秒后操作自己面板上被要求的控件。它喊不出话，它的指令会写在电视和手机上。', 'Computer players work their own panel after about 2–4s. They cannot shout, so their commands are written on the TV and phones.'],
   ],
 }
 

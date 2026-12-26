@@ -174,7 +174,7 @@ function march(st, u, hits) {
 
 function fire(st, b, hits) {
   const d = BUILDINGS[b.kind]
-  if (!d.range || b.hp <= 0 || b.off > 0 || b.cd > 0) return
+  if (!d.range || b.hp <= 0 || b.off > 0 || b.cd > 1e-6) return // the slack absorbs 0.2+0.2+0.2 not quite making 0.6
   const at = slotX(b.team, b.slot)
   const near = st.units.filter((u) => u.team !== b.team && u.hp > 0 && !u.gone && u.wait <= 0 && u.lane === b.lane && Math.abs(u.x - at) <= d.range)
   if (!near.length) return

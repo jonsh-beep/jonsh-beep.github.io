@@ -15,7 +15,6 @@ const LEVELS = [1, 2, 3].slice(0, MAX_LVL)
 
 // ---------- siege ----------
 // how often a tower really fires: the clock only moves in whole ticks
-const beat = (every) => { let cd = every, n = 0; while (cd > 0) { cd = Math.max(0, cd - S.TICK / 1000); n++ } return num((n * S.TICK) / 1000) }
 const bHp = (k) => LEVELS.map((l) => Math.round(BUILDINGS[k].hp * BUILD_LVL[l].hp)).join(' / ')
 const bDmg = (k) => LEVELS.map((l) => num(BUILDINGS[k].dmg * BUILD_LVL[l].dmg)).join(' / ')
 const building = (k, zh, en) => {
@@ -25,8 +24,8 @@ const building = (k, zh, en) => {
     `${en} Health at level 1/2/3: ${bHp(k)}. Each upgrade costs ${b.cost} more.`]
 }
 const tower = (k, zh, en) => building(k,
-  `${zh}伤害 ${bDmg(k)}，约每 ${beat(BUILDINGS[k].every)} 秒打一次，射程是路长的 ${num(BUILDINGS[k].range * 100)}%（只打本路敌兵）。`,
-  `${en} Damage ${bDmg(k)}, one shot about every ${beat(BUILDINGS[k].every)} s, range ${num(BUILDINGS[k].range * 100)}% of the lane (its own lane only).`)
+  `${zh}伤害 ${bDmg(k)}，约每 ${num(BUILDINGS[k].every)} 秒打一次，射程是路长的 ${num(BUILDINGS[k].range * 100)}%（只打本路敌兵）。`,
+  `${en} Damage ${bDmg(k)}, one shot about every ${num(BUILDINGS[k].every)} s, range ${num(BUILDINGS[k].range * 100)}% of the lane (its own lane only).`)
 const camp = (k) => {
   const u = UNITS[BUILDINGS[k].unit]
   return building(k, `每回合开战时免费出${u.zh}，1/2/3 级出 1/2/3 队。`, `Sends free ${u.en} troops at every clash: 1/2/3 squads at level 1/2/3.`)
@@ -316,7 +315,7 @@ const gate = {
     ['和申报不同的任何牌都算撒谎，即使它是另一种合法货。', 'Any card that differs from the declared good is a lie, even another legal good.'],
     ['钱不够时只赔到 0 为止，欠的不用补。', 'Gold never goes below 0; the unpaid part is forgiven.'],
     ['装货限时 75 秒。超时系统替你装：手里最多的那种合法货（并列取贵的），最多 5 张，如实申报，贿赂 0。', 'Packing lasts 75 s. On time-out your most numerous legal good (the dearer on a tie) is bagged, up to 5, declared truthfully, bribe 0.'],
-    ['超时时手里一张合法货都没有：系统会装 1 张违禁货并申报成米。', 'If you time out with no legal goods, 1 banned card is bagged and declared as rice.'],
+    ['超时时手里一张合法货都没有：交一个空袋子，系统不会替你走私。', 'If you time out with no legal goods, an empty bag goes up: the game never smuggles for you.'],
     ['守卫每决定一袋限时 45 秒。超时就放行还没处理的人里最先加入的那位，贿赂照收。', 'The guard has 45 s per decision. On time-out the first-joined waiting merchant is passed, and the bribe is taken.'],
     ['守卫可以按任意顺序处理各个袋子。', 'The guard may rule on the bags in any order.'],
     ['装货时看不到别人的袋子；开始查验后大家都能看到张数、申报和贿赂。', 'Bags are secret while packing; during inspection everyone sees count, declaration and bribe.'],
@@ -464,7 +463,7 @@ const stack = {
     ['💥 倒塌', '💥 Collapse', '几乎完全没搭上（重叠不到 0.5%）。房子这回合不能再盖。', 'Barely or no overlap (0.5% or less). You cannot build any more this round.'],
     ['封顶', 'Topped out', `盖到 ${H.ROOF} 层就完工。`, `The house is finished at ${H.ROOF} floors.`],
     ['🔥x', '🔥x', '连续完美次数。', 'Your perfect streak.'],
-    ['👑', '👑', '电视上本回合现在最高的房子。', 'On the TV: the tallest house in the current round.'],
+    ['👑', '👑', '进行中是本回合现在最高的房子；游戏结束时是总分第一的人。', 'During a round: the tallest house right now. At the end: the top total score.'],
 
     ['设置与按钮', 'Settings and buttons'],
     ['回合（房主）', 'Rounds (host)', `1、3、5，默认 ${H.defaults.rounds}。`, `1, 3 or 5, default ${H.defaults.rounds}.`],

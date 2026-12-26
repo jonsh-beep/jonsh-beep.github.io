@@ -208,7 +208,8 @@ export function TV({ v, t, name }) {
   const phase = useRef(u.phase)
   useEffect(() => { if (phase.current !== u.phase && u.phase !== 'play') sfx.fanfare(); phase.current = u.phase }, [u.phase])
 
-  const leader = tallest > 0 ? u.order.find((p) => E.height(u.towers[p]) === tallest) : null
+  // during a round the crown follows the tallest house; at the end it goes to the best total score
+  const leader = u.phase === 'over' ? u.order.reduce((a, p) => (u.scores[p] > u.scores[a] ? p : a), u.order[0]) : tallest > 0 ? u.order.find((p) => E.height(u.towers[p]) === tallest) : null
   const floorTop = (k) => pedTop - k * fh
   const marks = Array.from({ length: Math.floor((tallest + 8) / 5) }, (_, i) => (i + 1) * 5)
   return (

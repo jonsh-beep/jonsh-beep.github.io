@@ -56,6 +56,7 @@ export function handle(st, pid, m, ctx) {
   if (m.a === 'next' && ctx.isHost) { if (st.phase === 'pick') resolve(st, ctx); else if (st.phase === 'reveal') next(st, ctx); return null }
   if (m.a === 'pick' && st.phase === 'pick') {
     if (!st.order.includes(pid) || !st.hands[pid].includes(m.card)) return 'bad card'
+    if (st.picked[pid] != null) return null // a locked card stays locked
     st.picked[pid] = m.card
     if (st.order.every((p) => st.picked[p] != null)) resolve(st, ctx)
   }

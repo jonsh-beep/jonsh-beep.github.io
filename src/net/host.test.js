@@ -129,4 +129,18 @@ describe('host', () => {
     a.say({ type: 'emote', k: 'call' })
     expect(w.last('wfx')).toEqual({ type: 'wfx', kind: 'emote', d: { pid: 'a', k: 'call' } })
   })
+  it('checks or folds a poker player who has been away for thirty seconds', () => {
+    const links = {}
+    ;['a', 'b', 'c'].forEach((id, seat) => { links[id] = player(host, id); links[id].say({ type: 'sit', seat, buyIn: host.table.settings?.buyIn ?? 1000 }) })
+    host.stage = 'game'; host.game = 'poker'
+    host.deal()
+    vi.advanceTimersByTime(25000) // nobody cuts, so the deck is dealt as it is
+    const who = host.table.toAct
+    expect(who).toBeTruthy()
+    links[who].drop()
+    vi.advanceTimersByTime(29000)
+    expect(host.table.toAct).toBe(who)
+    vi.advanceTimersByTime(2000)
+    expect(host.table.toAct).not.toBe(who)
+  })
 })

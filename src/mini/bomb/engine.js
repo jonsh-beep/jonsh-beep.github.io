@@ -3,10 +3,12 @@ import { shuffle } from '../../poker/engine'
 
 export const defaults = { rounds: 0, seconds: 150 }
 export const CN = { red: '红', blue: '蓝', yellow: '黄', white: '白', black: '黑' }
+export const EN = { red: 'red', blue: 'blue', yellow: 'yellow', white: 'white', black: 'black' }
 const WIRE_COLORS = ['red', 'blue', 'yellow', 'white', 'black']
 const BTN_COLORS = ['red', 'blue', 'yellow', 'white']
 const LABELS = ['引爆', '中止', '按住', '重启']
-export const SYMS = [['🌙', '月亮'], ['⭐', '星星'], ['☀️', '太阳'], ['🔥', '火焰'], ['💧', '水滴'], ['🍀', '四叶草'], ['🌸', '樱花'], ['🐟', '小鱼'], ['🎵', '音符'], ['🔔', '铃铛'], ['🍎', '苹果'], ['🔑', '钥匙']]
+export const LABEL_EN = { 引爆: 'DETONATE', 中止: 'ABORT', 按住: 'HOLD', 重启: 'RESET' }
+export const SYMS = [['🌙', '月亮', 'Moon'], ['⭐', '星星', 'Star'], ['☀️', '太阳', 'Sun'], ['🔥', '火焰', 'Fire'], ['💧', '水滴', 'Drop'], ['🍀', '四叶草', 'Clover'], ['🌸', '樱花', 'Blossom'], ['🐟', '小鱼', 'Fish'], ['🎵', '音符', 'Note'], ['🔔', '铃铛', 'Bell'], ['🍎', '苹果', 'Apple'], ['🔑', '钥匙', 'Key']]
 const BRIEF_MS = 9000, RESULT_MS = 8000, FREEZE_MS = 4000, TICK = 250
 const pick = (a) => a[Math.floor(Math.random() * a.length)]
 const ORD = ['①', '②', '③', '④', '⑤']
@@ -15,16 +17,16 @@ export function makeWires() {
   const wires = Array.from({ length: 5 }, () => pick(WIRE_COLORS))
   const cnt = (c) => wires.filter((w) => w === c).length
   const templates = [
-    (c) => ({ text: `如果有 2 条或以上${CN[c]}线 → 剪最后一条${CN[c]}线`, ok: cnt(c) >= 2, target: wires.lastIndexOf(c) }),
-    (c) => { const k = 1 + Math.floor(Math.random() * 5); return { text: `如果没有${CN[c]}线 → 剪第 ${k} 条线`, ok: cnt(c) === 0, target: k - 1 } },
-    (c) => ({ text: `如果最后一条是${CN[c]}线 → 剪第一条${CN[c]}线`, ok: wires[4] === c, target: wires.indexOf(c) }),
-    (c) => ({ text: `如果只有一条${CN[c]}线 → 剪那条${CN[c]}线`, ok: cnt(c) === 1, target: wires.indexOf(c) }),
+    (c) => ({ text: `如果有 2 条或以上${CN[c]}线 → 剪最后一条${CN[c]}线`, en: `If there are 2 or more ${EN[c]} wires → cut the last ${EN[c]} wire`, ok: cnt(c) >= 2, target: wires.lastIndexOf(c) }),
+    (c) => { const k = 1 + Math.floor(Math.random() * 5); return { text: `如果没有${CN[c]}线 → 剪第 ${k} 条线`, en: `If there is no ${EN[c]} wire → cut wire ${k}`, ok: cnt(c) === 0, target: k - 1 } },
+    (c) => ({ text: `如果最后一条是${CN[c]}线 → 剪第一条${CN[c]}线`, en: `If the last wire is ${EN[c]} → cut the first ${EN[c]} wire`, ok: wires[4] === c, target: wires.indexOf(c) }),
+    (c) => ({ text: `如果只有一条${CN[c]}线 → 剪那条${CN[c]}线`, en: `If there is exactly one ${EN[c]} wire → cut it`, ok: cnt(c) === 1, target: wires.indexOf(c) }),
   ]
   const rules = shuffle(templates).slice(0, 3).map((t) => t(pick(WIRE_COLORS)))
   const dk = 1 + Math.floor(Math.random() * 5)
-  rules.push({ text: `其余情况 → 剪第 ${dk} 条线`, ok: true, target: dk - 1 })
+  rules.push({ text: `其余情况 → 剪第 ${dk} 条线`, en: `Otherwise → cut wire ${dk}`, ok: true, target: dk - 1 })
   const hit = rules.find((r) => r.ok)
-  return { stage: { type: 'wires', wires, cut: [], target: hit.target }, lines: rules.map((r, i) => ({ sec: 'wires', text: `${ORD[i]} ${r.text}` })) }
+  return { stage: { type: 'wires', wires, cut: [], target: hit.target }, lines: rules.map((r, i) => ({ sec: 'wires', text: `${ORD[i]} ${r.text}`, en: `${ORD[i]} ${r.en}` })) }
 }
 export function makeButton() {
   const color = pick(BTN_COLORS), label = pick(LABELS)
@@ -32,17 +34,19 @@ export function makeButton() {
   const acts = Object.fromEntries(BTN_COLORS.map((c) => [c, Math.random() < 0.4 ? { kind: 'tap' } : { kind: 'hold', digit: 1 + Math.floor(Math.random() * 9) }]))
   const need = label === special ? { kind: 'tap' } : acts[color]
   const d = (a) => (a.kind === 'tap' ? '点按一下就松手' : `按住，等电视倒计时「秒」的个位数是 ${a.digit} 时松手`)
-  const lines = [{ sec: 'button', text: `① 如果按钮上写着「${special}」→ 点按一下就松手（其他规则作废）` }, ...BTN_COLORS.map((c, i) => ({ sec: 'button', text: `${ORD[i + 1]} 否则，${CN[c]}色按钮 → ${d(acts[c])}` }))]
+  const e = (a) => (a.kind === 'tap' ? 'tap it once' : `hold it, and let go when the TV clock’s seconds end in ${a.digit}`)
+  const lines = [{ sec: 'button', text: `① 如果按钮上写着「${special}」→ 点按一下就松手（其他规则作废）`, en: `① If the button says “${LABEL_EN[special]}” → tap it once (ignore the other rules)` }, ...BTN_COLORS.map((c, i) => ({ sec: 'button', text: `${ORD[i + 1]} 否则，${CN[c]}色按钮 → ${d(acts[c])}`, en: `${ORD[i + 1]} Otherwise, ${EN[c]} button → ${e(acts[c])}` }))]
   return { stage: { type: 'button', color, label, need, pressAt: null }, lines }
 }
 export function makeSymbols() {
   const column = shuffle(SYMS).slice(0, 8)
   const show = shuffle(column).slice(0, 4)
   const order = [...show].sort((a, b) => column.indexOf(a) - column.indexOf(b))
-  return { stage: { type: 'symbols', show, order, done: [] }, lines: [{ sec: 'symbols', text: `按这个顺序（从左到右）：${column.map((s) => s[0] + s[1]).join('　')}` }] }
+  return { stage: { type: 'symbols', show, order, done: [] }, lines: [{ sec: 'symbols', text: `按这个顺序（从左到右）：${column.map((s) => s[0] + s[1]).join('　')}`, en: `Press in this order (left to right): ${column.map((s) => s[0] + s[2]).join('  ')}` }] }
 }
 const MAKERS = { wires: makeWires, button: makeButton, symbols: makeSymbols }
 export const SEC_NAME = { wires: '✂️ 剪线', button: '🔴 按钮', symbols: '🔣 密码键' }
+export const SEC_EN = { wires: '✂️ Wires', button: '🔴 Button', symbols: '🔣 Keypad' }
 
 export function create(ids, { rounds = 0, seconds = 150 }, ctx) {
   const n = ids.length, order = shuffle(ids)
@@ -108,6 +112,13 @@ export function onTimer(st, n, ctx) {
   if (now >= st.frozenUntil) st.rem -= dt * st.speed
   if (!st.smoked && st.seconds * 1000 - st.rem >= st.smokeAfter) { st.smoked = true; st.smokeUntil = now + 6000 }
   if (st.rem <= 0) return endRound(st, 'boom', ctx)
+  ctx?.timer('t', TICK)
+}
+// after the TV reloads: restart the clock, frozen for ten seconds while the phones reconnect
+export function resume(st, ctx) {
+  if (st.phase === 'over') return
+  if (st.phase !== 'play') return arm(st, st.phase === 'brief' ? BRIEF_MS : RESULT_MS, ctx)
+  st.last = Date.now(); st.frozenUntil = st.last + 10000; st.stages.forEach((s) => { if (s.type === 'button') s.pressAt = null })
   ctx?.timer('t', TICK)
 }
 export function pub(st) {

@@ -325,7 +325,7 @@ const monopoly = {
     ['✅ 支付 / 宣告破产', '✅ Pay / Declare bankruptcy', '钱够就还债；或直接认输出局。', 'Settle the debt once you can, or drop out.'],
     ['赎回', 'Buy back', '自己回合掷骰前，花地价的 60% 解除抵押。', 'Before rolling on your turn, pay 60% of the price to lift a mortgage.'],
     ['🎲 游戏 / 🏠 我的地产 / 📒 排名收支', '🎲 Game / 🏠 My tiles / 📒 Money', `手机的三页。可看自己的地和租金、所有人身家、最近 ${KEEP} 轮收支。`, `Three phone tabs: your tiles and rents, everyone's net worth, the last ${KEEP} rounds of money.`],
-    ['表情：😭 房租太贵 · 💰 发财了 · 😈 哈哈', 'Reactions: 😭 rent! · 💰 rich! · 😈 ha ha', '随时可按，大屏弹出对应表情。不影响游戏。', 'Any time; the emoji pops up on the TV. No effect on the game.'],
+    ['表情：😭 房租太贵 · 💰 发财了 · 😈 哈哈', 'Reactions: 😭 rent! · 💰 rich! · 😈 ha ha', '随时可按，大屏弹出这句话。不影响游戏。', 'Any time; the line pops up on the TV. No effect on the game.'],
     ['👑 跳过 / 下一步（房主）', '👑 Skip / next (host)', '等于当前步骤时间到。', 'Same as the current step timing out.'],
 
     ['建筑', 'Buildings'],

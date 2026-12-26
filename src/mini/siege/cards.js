@@ -9,9 +9,9 @@ export const SLOT_AT = [0.12, 0.25, 0.38]
 export const slotX = (team, slot) => (team === 'red' ? SLOT_AT[slot] : 1 - SLOT_AT[slot])
 
 export const BUILDINGS = {
-  pulse: { group: 'tower', zh: '脉冲塔', en: 'Pulse', art: 'pulse', cost: 40, hp: 130, range: 0.14, dmg: 14, every: 0.5, note: ['快打单个', 'Fast single shots'] },
-  mortar: { group: 'tower', zh: '臼炮', en: 'Mortar', art: 'mortar', cost: 70, hp: 150, range: 0.17, dmg: 34, every: 1.8, splash: 0.07, note: ['范围爆炸', 'Splash damage'] },
-  frost: { group: 'tower', zh: '寒冰柱', en: 'Frost', art: 'frost', cost: 55, hp: 140, range: 0.14, dmg: 8, every: 0.9, slows: 1.6, note: ['让敌兵减速', 'Slows enemies'] },
+  pulse: { group: 'tower', zh: '脉冲塔', en: 'Pulse', art: 'pulse', cost: 40, hp: 130, range: 0.14, dmg: 14, every: 0.6, note: ['快打单个', 'Fast single shots'] },
+  mortar: { group: 'tower', zh: '臼炮', en: 'Mortar', art: 'mortar', cost: 70, hp: 150, range: 0.17, dmg: 34, every: 2, splash: 0.07, note: ['范围爆炸', 'Splash damage'] },
+  frost: { group: 'tower', zh: '寒冰柱', en: 'Frost', art: 'frost', cost: 55, hp: 140, range: 0.14, dmg: 8, every: 1, slows: 1.6, note: ['让敌兵减速', 'Slows enemies'] },
   wall: { group: 'tower', zh: '拒马', en: 'Barricade', art: 'wall', cost: 30, hp: 190, note: ['挡住敌兵', 'Blocks the road'] },
   campRunner: { group: 'camp', zh: '狐营', en: 'Fox camp', art: 'denFox', unit: 'runner', cost: 50, hp: 150, note: ['每回合自动出疾狐', 'Free runners every round'] },
   campSwarm: { group: 'camp', zh: '鬼营', en: 'Imp camp', art: 'denImp', unit: 'swarm', cost: 90, hp: 150, note: ['每回合自动出小鬼群', 'A free swarm every round'] },

@@ -16,7 +16,7 @@ export const QS = [
   ['中国长城（含各朝代）总长约多少公里？', 'Total length of the Great Wall (all dynasties)?', '公里 km', 21196], ['一光年约等于多少万亿公里？', 'One light-year in trillion km?', '万亿公里', 9.46], ['标准足球场（国际比赛）长度约多少米？', 'Typical pitch length for international matches?', '米 m', 105],
   ['地球上有多少个大洲（按七大洲算）？', 'Continents on Earth?', '个', 7], ['一副麻将（标准）有多少张牌？', 'Tiles in a standard mahjong set?', '张', 144], ['成年人一般有多少颗恒牙（不含智齿）？', 'Adult permanent teeth without wisdom teeth?', '颗', 28],
   ['太阳到地球平均距离约多少百万公里？', 'Earth–Sun distance in million km?', '百万公里', 150], ['一个标准乒乓球直径是多少毫米？', 'Diameter of a ping-pong ball in mm?', '毫米 mm', 40], ['世界人口约有多少亿（2022年底突破）？', 'World population in billions ×10 (2022)?', '×0.1 十亿 (80=8 billion)', 80],
-  ['一年中有多少个周？（约，整数）', 'Weeks in a year (rounded)?', '周', 52], ['标准魔方每面有多少个色块？', 'Stickers on a standard Rubik’s cube (all faces)?', '个', 54], ['人类DNA有多少对染色体？', 'Chromosome pairs in humans?', '对', 23],
+  ['一年中有多少个周？（约，整数）', 'Weeks in a year (rounded)?', '周', 52], ['标准魔方六个面一共有多少个色块？', 'Stickers on a standard Rubik’s cube (all faces)?', '个', 54], ['人类DNA有多少对染色体？', 'Chromosome pairs in humans?', '对', 23],
 ]
 const rnd2 = (x) => Math.round(x * 100) / 100
 
@@ -81,6 +81,9 @@ export function Rules({ big }) {
 
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg, [txt, setTxt] = useState(''), [sel, setSel] = useState([])
+  // a number typed or a chip picked for the last question does not carry over
+  const [qAt, setQAt] = useState(u.round)
+  if (qAt !== u.round) { setQAt(u.round); setTxt(''); setSel([]) }
   if (!m) return <Spectator t={t} />
   const by = byIdOf(pub.players)
   const head = <div className="flex items-center"><span className="cute text-xl">🎰 {u.round + 1}/{u.rounds}</span><span className="ml-3">⭐ {u.scores[me.pid]}</span><span className="ml-auto font-black text-amber-300">⏱ {secs(u.deadline)}s</span></div>

@@ -25,6 +25,12 @@ function switchTurn(st) { st.turn = other(st.turn); st.phase = 'clue'; st.clue =
 export function handle(st, pid, msg, ctx) {
   const team = teamOf(st, pid)
   if (msg.a === 'next' && ctx.isHost && st.phase === 'guess') { st.log.push({ team: st.turn, ev: 'skip' }); switchTurn(st); return null }
+  // the host skipping a clue hands the spymaster's job to the next teammate, in case that phone has gone
+  if (msg.a === 'next' && ctx.isHost && st.phase === 'clue') {
+    const mates = st.teams[st.turn]
+    st.spy[st.turn] = mates[(mates.indexOf(st.spy[st.turn]) + 1) % mates.length]
+    return null
+  }
   if (!team) return null
   if (msg.a === 'clue' && st.phase === 'clue') {
     if (team !== st.turn || pid !== st.spy[team]) return 'not your turn'

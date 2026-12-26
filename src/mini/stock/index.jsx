@@ -28,7 +28,7 @@ function startRound(st, ctx) {
   st.fakers = fakers; st.tips = {}
   st.order.forEach((p) => {
     const sid = Math.random() < 0.75 ? pick(big) : pick(STOCKS).id, real = st.truth[sid]
-    st.tips[p] = { s: sid, pct: fakers.includes(p) ? -Math.sign(real) * Math.max(8, Math.abs(real)) : real, fake: fakers.includes(p) }
+    st.tips[p] = { s: sid, pct: fakers.includes(p) ? -real : real, fake: fakers.includes(p) }
   })
   st.phase = 'trade'; st.res = null; st.deadline = Date.now() + st.secs * 1000; ctx?.timer('t', st.secs * 1000)
 }
@@ -54,7 +54,7 @@ function next(st, ctx) {
 export function handle(st, pid, m, ctx) {
   if (m.a === 'next' && ctx.isHost) { if (st.phase === 'trade') close(st, ctx); else if (st.phase === 'result') next(st, ctx); return null }
   if (m.a !== 'trade' || st.phase !== 'trade' || !st.order.includes(pid)) return null
-  const s = m.s, d = Number(m.d); if (!(s in st.prices) || ![1, -1, 5, -5].includes(d)) return 'bad trade'
+  const s = m.s, d = Number(m.d); if (!Object.hasOwn(st.prices, s) || ![1, -1, 5, -5].includes(d)) return 'bad trade'
   const pos = st.hold[pid][s] + d; if (pos > 30 || pos < -LIMIT) return 'position limit'
   const cost = st.prices[s] * d; if (d > 0 && cost > st.cash[pid]) return 'not enough cash'
   st.cash[pid] -= cost; st.hold[pid][s] = pos
@@ -108,7 +108,7 @@ export function Phone({ pub, me, send, t }) {
 export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players), res = u.res
   return <>
-    <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>📈 {t('第', 'Day ')}{u.round + 1}/{u.rounds}{t('天', '')} · {u.phase === 'trade' ? <><span className="text-amber-300">🔔 {secs(u.deadline)}s</span> {t('交易中！快打听内幕！', 'Trade! Swap tips!')}</> : u.phase === 'result' ? t('收盘！', 'Market closed!') : t('终局', 'Final')}</div>
+    <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>📈 {t('第', 'Day ')}{Math.min(u.round + 1, u.rounds)}/{u.rounds}{t('天', '')} · {u.phase === 'trade' ? <><span className="text-amber-300">🔔 {secs(u.deadline)}s</span> {t('交易中！快打听内幕！', 'Trade! Swap tips!')}</> : u.phase === 'result' ? t('收盘！', 'Market closed!') : t('终局', 'Final')}</div>
     <div className="absolute grid gap-3" style={{ left: 40, top: 120, width: 860, gridTemplateColumns: '1fr 1fr' }}>
       {STOCKS.map((x) => { const p = res ? res.pct[x.id] : null; return <div key={x.id} className="rounded-3xl bg-slate-900/60 border-4 p-3 flex items-center gap-3" style={{ borderColor: x.color + (p === null ? '55' : 'cc') }}>
         <Sprite name={'sx-' + x.id} size={104} /><div className="flex-1 min-w-0"><div className="cute text-2xl truncate">{t(x.zh, x.en)}</div><div className="cute text-4xl" style={{ color: x.color }}>{u.prices[x.id]}</div>{p !== null && <div className={`cute text-2xl ${p > 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{p > 0 ? '▲' : '▼'} {pc(p)}</div>}</div><Spark h={u.history[x.id]} color={x.color} /></div> })}
