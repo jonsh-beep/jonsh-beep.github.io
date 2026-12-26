@@ -15,11 +15,9 @@ const INK = '#24292e'
 const CLOTH = '#1f3b34' // the green table mat
 const LINE = 'rgba(233,240,230,.7)'
 const ART = (f) => `${import.meta.env?.BASE_URL || './'}assets/beacon/${f}.webp`
-// cards without a painting yet show their sign on the same cream card
-const PLAIN = new Set(['harvest', 'negate', 'revelry', 'famine', 'thunder', 'breaker', 'shield'])
-const Pic = ({ f, size, round = 8 }) => (PLAIN.has(f)
-  ? <span aria-hidden className="inline-flex items-center justify-center shrink-0" style={{ width: size, height: size, borderRadius: round, background: '#f5efdc', fontSize: size * 0.62, lineHeight: 1 }}>{CARDS[f].icon}</span>
-  : <img src={ART(f)} alt="" draggable={false} style={{ width: size, height: size, maxWidth: 'none', borderRadius: round }} />)
+const Pic = ({ f, size, round = 8 }) => <img src={ART(f)} alt="" draggable={false} style={{ width: size, height: size, maxWidth: 'none', borderRadius: round }} />
+// the identity cards are upright; with no role given you see the back
+const RoleCard = ({ role, w }) => <img src={ART(`role-${role || 'back'}`)} alt="" draggable={false} style={{ width: w, height: Math.round(w * 1.545), maxWidth: 'none', borderRadius: w * 0.09 }} />
 const card3d = { border: `3px solid ${INK}`, color: INK, textShadow: 'none', boxShadow: '0 3px 0 rgba(0,0,0,.3)' }
 const SLOTS = { weapon: ['武器', 'Weapon', '⚔️'], armor: ['防具', 'Armour', '🛡️'], minus: ['进攻马', 'Attack', '🐎'], plus: ['防御马', 'Guard', '🐴'] }
 const TYPES = { basic: ['基本牌', 'Basic cards'], trick: ['锦囊牌', 'Tricks'], delayed: ['延时锦囊（放进判定区）', 'Delayed tricks (judging area)'], gear: ['装备牌', 'Equipment'] }
@@ -62,6 +60,14 @@ function SecondList({ brief }) {
     </div>
   )
 }
+function RoleRow() {
+  const { t } = useT()
+  return (
+    <div className="grid grid-cols-4 gap-2 justify-items-center text-center">
+      {Object.entries(ROLES).map(([k, r]) => <div key={k} className="flex flex-col items-center gap-1"><RoleCard role={k} w={64} /><b className="text-sm">{t(r.zh, r.en)}</b></div>)}
+    </div>
+  )
+}
 function HeroList() {
   const { t } = useT()
   return (
@@ -94,7 +100,7 @@ export function Rules({ big }) {
       <div className="flex flex-col gap-3"><CardList type="basic" brief /><CardList type="trick" brief /><CardList type="delayed" brief /><CardList type="gear" brief /><SecondList brief /><div className="opacity-80"><Hint /></div></div>
     </div>
   )
-  return <RulesBox>{how}<CardList type="basic" /><CardList type="trick" /><CardList type="delayed" /><CardList type="gear" /><SecondList /><HeroList /></RulesBox>
+  return <RulesBox><RoleRow />{how}<CardList type="basic" /><CardList type="trick" /><CardList type="delayed" /><CardList type="gear" /><SecondList /><HeroList /></RulesBox>
 }
 function Hint() { const { t } = useT(); return t('每张牌和每位武将的说明：手机按 📖 规则。', 'Every card and hero is explained under 📖 Rules on your phone.') }
 
@@ -114,7 +120,7 @@ function HandCard({ c, t, sel, dim, onClick }) {
 function Gear({ p, t }) {
   return (
     <div className="rounded-xl p-1.5 flex flex-col gap-1 text-white" style={{ background: CLOTH, border: `1.5px solid ${LINE}` }}>
-      <div className="flex gap-1 items-center text-xs min-h-6"><b className="opacity-70">{t('判定区', 'Judging')}</b>{p.judge.map((k) => <span key={k} className="rounded px-1 font-black" style={{ background: TINT.delayed, color: INK }}>{CARDS[k].icon} {t(CARDS[k].zh, CARDS[k].en)}</span>)}</div>
+      <div className="flex gap-1 items-center text-xs min-h-6"><Pic f="judge" size={22} round={5} /><b className="opacity-70">{t('判定区', 'Judging')}</b>{p.judge.map((k) => <span key={k} className="rounded px-1 font-black flex items-center gap-0.5" style={{ background: TINT.delayed, color: INK }}><Pic f={k} size={20} round={3} />{t(CARDS[k].zh, CARDS[k].en)}</span>)}</div>
       <div className="grid grid-cols-4 gap-1">
         {GEAR.map((slot) => {
           const g = p.equip.find((x) => x.slot === slot), [zh, en] = SLOTS[slot]
@@ -140,8 +146,13 @@ function PickHero({ u, m, me, by, t, send }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <div className="rounded-2xl p-2 flex flex-col gap-1" style={{ ...card3d, background: '#faf6ec' }}>
-        <button onClick={() => setHide(!hide)} className="self-start rounded-full px-3 py-1 font-black text-sm text-white" style={{ background: INK }}>{hide ? `🙈 ${t('身份已隐藏', 'Role hidden')}` : `${role.icon} ${t(role.zh, role.en)}`}</button>
-        {!hide && <div className="text-xs font-bold">{t(...role.goal)}</div>}
+        <div className="flex gap-2 items-center">
+          <button onClick={() => setHide(!hide)} aria-label={t('显示或隐藏身份', 'Show or hide your role')} className="shrink-0"><RoleCard role={hide ? null : m.role} w={48} /></button>
+          <div className="flex flex-col gap-1 items-start">
+            <button onClick={() => setHide(!hide)} className="rounded-full px-3 py-1 font-black text-sm text-white" style={{ background: INK }}>{hide ? `🙈 ${t('身份已隐藏', 'Role hidden')}` : t(role.zh, role.en)}</button>
+            {!hide && <div className="text-xs font-bold">{t(...role.goal)}</div>}
+          </div>
+        </div>
       </div>
       {lord !== me.pid && taken && <div className="text-center text-sm font-black">👑 {t('君主', 'The Lord')} <Who p={by[lord]} /> {t('选了', 'took')} {heroName(taken, t)}</div>}
       {m.offer ? <>
@@ -213,11 +224,16 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <div className="rounded-2xl p-2 flex flex-col gap-1" style={{ ...card3d, background: '#faf6ec' }}>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setHide(!hide)} className="rounded-full px-3 py-1 font-black text-sm text-white" style={{ background: INK }}>{hide ? `🙈 ${t('身份已隐藏', 'Role hidden')}` : `${role.icon} ${t(role.zh, role.en)}`}</button>
-          <span className="ml-auto flex items-center gap-1"><Life hp={mine.hp} max={mine.max} size={22} /><b>{mine.hp}/{mine.max}</b></span>
+        <div className="flex gap-2 items-center">
+          <button onClick={() => setHide(!hide)} aria-label={t('显示或隐藏身份', 'Show or hide your role')} className="shrink-0"><RoleCard role={hide ? null : m.role} w={48} /></button>
+          <div className="flex-1 flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <button onClick={() => setHide(!hide)} className="rounded-full px-3 py-1 font-black text-sm text-white" style={{ background: INK }}>{hide ? `🙈 ${t('身份已隐藏', 'Role hidden')}` : t(role.zh, role.en)}</button>
+              <span className="ml-auto flex items-center gap-1"><Life hp={mine.hp} max={mine.max} size={22} /><b>{mine.hp}/{mine.max}</b></span>
+            </div>
+            {!hide && <div className="text-xs font-bold">{t(...role.goal)}</div>}
+          </div>
         </div>
-        {!hide && <div className="text-xs font-bold">{t(...role.goal)}</div>}
         <div className="flex gap-2 items-center"><Pic f={'hero-' + mine.hero} size={64} /><div className="text-sm"><Side h={mine.hero} t={t} size={18} /> <b>{heroName(mine.hero, t)}</b> · {t(...hero.skill)}{t('：', ': ')}{t(...hero.text)}{mine.second && <div><b>{t(SECONDS[mine.second].zh, SECONDS[mine.second].en)}</b>{t('：', ': ')}{t(...SECONDS[mine.second].text)}</div>}</div></div>
       </div>
       <Gear p={mine} t={t} />
@@ -321,16 +337,17 @@ function useCalls(u, name) {
 
 // the table mat of one player: judging area, four equipment slots, identity card, hero card and life tokens
 const frame = { border: `1.5px solid ${LINE}`, borderRadius: 6 }
-const ROLE_TINT = { lord: '#b8741a', rebel: '#b23a2e', spy: '#6b4aa8', guard: '#2f7d5b' }
 function Mat({ p, who, t, turn, hot, won, tall, width }) {
   const r = p.role && ROLES[p.role], hero = HEROES[p.hero]
-  const face = tall ? Math.min(width - 60, 108) : Math.min(width - 118, 60)
+  const face = tall ? Math.min(width - 60, 100) : Math.min(width - 118, 60)
   const slot = tall ? 46 : 24
-  const cardBox = { width: tall ? 82 : 44, height: tall ? 56 : 60, borderRadius: 6 }
+  const cardW = tall ? 50 : 40
+  const cardBox = { width: tall ? 82 : 44, height: Math.round(cardW * 1.545), borderRadius: 6 }
+  // face down until the role is known, with its name along the foot of the card
   const role = (
-    <div className="flex flex-col items-center justify-center text-center shrink-0 font-black" style={{ ...cardBox, background: r ? ROLE_TINT[p.role] : 'transparent', border: `1.5px solid ${r ? '#f4c95d' : LINE}` }}>
-      <span style={{ fontSize: tall ? 24 : 20 }}>{r ? r.icon : '🐉'}</span>
-      <span style={{ fontSize: tall ? 13 : 10.5 }}>{r ? t(r.zh, r.en) : t('身份牌', 'Role')}</span>
+    <div className="relative shrink-0 flex justify-center" style={{ width: tall ? 58 : 44 }}>
+      <RoleCard role={r ? p.role : null} w={cardW} />
+      <span className="absolute bottom-0.5 rounded px-1 font-black whitespace-nowrap" style={{ background: 'rgba(10,20,16,.82)', fontSize: tall ? 13 : 10.5, border: r ? '1px solid #f4c95d' : 'none' }}>{r ? t(r.zh, r.en) : t('身份牌', 'Role')}</span>
     </div>
   )
   const portrait = (
@@ -348,8 +365,9 @@ function Mat({ p, who, t, turn, hot, won, tall, width }) {
   return (
     <div className={`no-outline relative flex flex-col p-1.5 leading-tight overflow-hidden ${tall ? 'gap-1' : 'gap-0.5'}`} style={{ height: tall ? 520 : 290, background: won ? '#6b5417' : CLOTH, color: '#f2f5ee', textShadow: 'none', borderRadius: 10, border: `4px solid ${hot ? '#ff6b5e' : turn ? '#ffc233' : '#0f211c'}`, boxShadow: turn ? '0 0 16px 4px rgba(255,194,51,.75)' : '0 3px 0 rgba(0,0,0,.35)', filter: p.dead ? 'grayscale(1) brightness(.6)' : 'none' }}>
       <div className="flex items-center gap-1 px-1 shrink-0" style={{ ...frame, height: tall ? 46 : 22 }}>
+        <Pic f="judge" size={tall ? 36 : 18} round={5} />
         <span className="font-black opacity-70" style={{ fontSize: tall ? 15 : 11 }}>{t('判定区', 'Judging')}</span>
-        {p.judge.map((k) => <span key={k} className="rounded px-1 font-black whitespace-nowrap" style={{ background: TINT.delayed, color: INK, fontSize: tall ? 14 : 11 }}>{CARDS[k].icon}{p.judge.length > 2 && !tall ? '' : ` ${t(CARDS[k].zh, CARDS[k].en)}`}</span>)}
+        {p.judge.map((k) => <span key={k} className="rounded px-0.5 font-black whitespace-nowrap flex items-center gap-0.5" style={{ background: TINT.delayed, color: INK, fontSize: tall ? 13 : 11 }}><Pic f={k} size={tall ? 26 : 17} round={3} />{p.judge.length > 1 ? '' : t(CARDS[k].zh, CARDS[k].en)}</span>)}
       </div>
       <div className="grid grid-cols-2 gap-1 shrink-0">
         {GEAR.map((g) => {
