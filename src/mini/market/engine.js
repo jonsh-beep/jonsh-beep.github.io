@@ -11,9 +11,10 @@ export const reliefLap = (lap, mode = 'standard') => RELIEF.from[mode] + Math.ma
 // what the gift at that round is worth: in the long modes each one is bigger than the last
 export const reliefCoins = (lap, mode = 'standard') => RELIEF.coins[mode] + RELIEF.rise[mode] * ((reliefLap(lap, mode) - RELIEF.from[mode]) / RELIEF.every)
 
-// 抢铺时间: late on the shops sell out, so from this round the market gets wilder. A third die brings 13 and 14 into play,
-// and the shelves are filled again every few rounds.
-export const LATE = { from: 15, restockEvery: 5 }
+// shops sell out, so the shelves are filled again every few rounds
+export const RESTOCK = { from: 10, every: 5 }
+// 抢铺时间: late on the market gets wilder: a third die brings 13 and 14 into play
+export const LATE = { from: 15 }
 export const isLate = (st) => (st.lap || 1) >= LATE.from
 
 // type: all = pays on anyone's roll, own = only your roll, take = the roller pays you, grab = your roll, everyone pays you
@@ -235,10 +236,10 @@ function steal(st, { from, k }, ctx) {
 }
 
 function restock(st) {
-  if (!isLate(st) || (st.lap - LATE.from) % LATE.restockEvery) return
+  if (st.lap < RESTOCK.from || (st.lap - RESTOCK.from) % RESTOCK.every) return
   // one for each player, but never a full shelf (the price rise counts a full shelf as untouched)
   for (const k of shopKeys(st)) st.supply[k] = Math.max(st.supply[k], Math.min(st.order.length, stockOf(k) - 1))
-  log(st, 'restock', undefined, { first: st.lap === LATE.from })
+  log(st, 'restock')
 }
 
 export function canBuy(st, pid, key) {
@@ -317,6 +318,7 @@ function endTurn(st, ctx) {
       if (isNight(st)) fined = newRound(st)
       gifted = relieve(st)
       restock(st)
+      if (st.lap === LATE.from) log(st, 'late')
     }
   } else log(st, 'again', pid)
   nextEntry(st)

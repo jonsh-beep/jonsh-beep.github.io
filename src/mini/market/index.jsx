@@ -6,7 +6,7 @@ import { say } from '../../utils/voiceModerator'
 import { useT } from '../../i18n'
 import { Sprite } from '../../components/art/Art'
 import * as E from './engine'
-import { NIGHT_PAY, WATCH_MIN, LATE, RELIEF, reliefCoins, reliefLap, MARKS, ALL_SHOPS as SHOPS, NIGHT_MARKS, MODES, EVENTS, BEACONS, WATCH_LIMIT, isNight, shopKeys, markKeys, markInfo, costOf, total } from './engine'
+import { NIGHT_PAY, WATCH_MIN, LATE, RESTOCK, RELIEF, reliefCoins, reliefLap, MARKS, ALL_SHOPS as SHOPS, NIGHT_MARKS, MODES, EVENTS, BEACONS, WATCH_LIMIT, isNight, shopKeys, markKeys, markInfo, costOf, total } from './engine'
 
 export const id = 'market', icon = '🏮', zh = '妖灵夜市', en = 'Spirit Night Market', min = 2, max = 5
 export { defaults } from './engine'
@@ -70,7 +70,7 @@ function Details() {
           ))}
         </div>
       ))}
-      <div className="rounded-2xl p-2" style={card}>{t(`每种店有限量（一般 6 张，紫铺 5 张）。第 ${LATE.from} 轮起每 ${LATE.restockEvery} 轮补货一次，补到每人 1 张。税吏亭可以一人买多座，每座让每位对手最多多付 5（不超过差额一半）。`, `Each shop is limited (usually 6 copies, purple 5). From round ${LATE.from} they are restocked every ${LATE.restockEvery} rounds, up to one per player. You may own several Tax Booths; each raises the most a rival pays by 5 (never over half the gap).`)}</div>
+      <div className="rounded-2xl p-2" style={card}>{t(`每种店有限量（一般 6 张，紫铺 5 张）。第 ${RESTOCK.from} 轮起每 ${RESTOCK.every} 轮补货一次，补到每人 1 张。税吏亭可以一人买多座，每座让每位对手最多多付 5（不超过差额一半）。`, `Each shop is limited (usually 6 copies, purple 5). From round ${RESTOCK.from} they are restocked every ${RESTOCK.every} rounds, up to one per player. You may own several Tax Booths; each raises the most a rival pays by 5 (never over half the gap).`)}</div>
 
       {head('夜象（长夜版和深夜场）', 'Night events (long modes)')}
       {[
@@ -98,7 +98,7 @@ export function Rules({ big }) {
       <R k="紫铺 Purple">自己掷到时，每位对手付你钱。每人限一座，只有税吏亭可以买多座。 / On your roll every rival pays you. One per player, except the Tax Booth.</R>
       <R k="保底 Broke">结算后身无分文，送 1 枚铜钱。 / End a roll with no coins and you get 1.</R>
       <R k="财神接济 Comeback">{`身家最少的人会得到财神接济：每 ${RELIEF.every} 轮发一次，在那一轮开始时发。普通版从第 ${RELIEF.from.standard} 轮起，每次 ${RELIEF.coins.standard} 铜钱。长夜版从第 ${RELIEF.from.long} 轮起，第一次 ${RELIEF.coins.long}，以后每次多 ${RELIEF.rise.long}。深夜场从第 ${RELIEF.from.super} 轮起，第一次 ${RELIEF.coins.super}，以后每次多 ${RELIEF.rise.super}。身家 = 手上铜钱 + 店铺原价 + 地标价，所以花光铜钱不算穷。并列最少的人各得一份；大家一样多就不发。 / Whoever is worth the least gets a gift every ${RELIEF.every} rounds, at the start of the round. Normal: from round ${RELIEF.from.standard}, ${RELIEF.coins.standard} coins each time. Long: from round ${RELIEF.from.long}, ${RELIEF.coins.long}, then ${RELIEF.rise.long} more each time. Late Night: from round ${RELIEF.from.super}, ${RELIEF.coins.super}, then ${RELIEF.rise.super} more each time. Worth = coins + shops at list price + landmarks, so spending everything does not make you poor. Players tied for least each get it; nobody does if all are level.`}</R>
-      <R k="抢铺时间 Raid hours">{`第 ${LATE.from} 轮起人人可以掷 3 颗。掷出 13：劫走最有钱对手一半铜钱。掷出 14 以上：挑一家对手的店拿走。卖完的店开始补货。 / From round ${LATE.from} anyone may roll 3 dice. A 13 takes half the coins of the richest rival; 14 or more lets you take one shop from a rival. Sold-out shops are restocked.`}</R>
+      <R k="抢铺时间 Raid hours">{`第 ${LATE.from} 轮起人人可以掷 3 颗。掷出 13：劫走最有钱对手一半铜钱。掷出 14 以上：挑一家对手的店拿走。 / From round ${LATE.from} anyone may roll 3 dice. A 13 takes half the coins of the richest rival; 14 or more lets you take one shop from a rival.`}</R>
       <R k="长夜版 Long Night">地标更贵，多 4 家店和码头、钱庄、天灯台。先建任意 5 座，再点亮天灯台获胜（深夜场要点 3 盏）。 / Dearer landmarks, four more shops. Build any 5 of 6, then light the Sky Lantern (3 lights in Late Night).</R>
       <R k="石桥 Bridge">长夜版里掷 2 颗时，你的店对两颗骰子和总数都生效，每家店每次只收一次。 / Long nights: rolling two, your shops answer to each die and the total, once per roll.</R>
       <R k="巡夜人 Watchman">{`长夜版和深夜场的夜巡夜：有灵门的人轮流当巡夜人，其他人交钱给他（超过限额的罚一半，至少 ${WATCH_MIN.long}，深夜场 ${WATCH_MIN.super}）。有钱庄的人不用交。 / On watch nights Spirit Gate owners take turns as watchman and the others pay them (half of anything over the limit, at least ${WATCH_MIN.long}, Late Night ${WATCH_MIN.super}). The Bank is exempt.`}</R>
@@ -353,7 +353,8 @@ function useCalls(u, name) {
       else if (e.k === 'relief') say(`财神接济${e.who.map(name).join('、')}，得 ${e.n} 铜钱`, `A comeback gift of ${e.n} coins for ${e.who.map(name).join(' and ')}`, { priority: 2 })
       else if (e.k === 'raid') say(`十三！${who}劫走${name(e.from)}${e.n}铜钱`, `Thirteen! ${who} takes ${e.n} coins from ${name(e.from)}`, { priority: 2 })
       else if (e.k === 'steal') say(`${who}抢走了${name(e.from)}的${SHOPS[e.key].zh}`, `${who} takes ${name(e.from)}'s ${SHOPS[e.key].en}`, { priority: 2 })
-      else if (e.k === 'restock') { if (e.first) say('抢铺时间到！可以掷三颗骰子，十三劫富，十四抢铺', 'Raid hours begin! Roll three dice: a thirteen raids, a fourteen takes a shop', { priority: 2 }); else say('店铺补货啦', 'The shops are restocked') }
+      else if (e.k === 'late') say('抢铺时间到！可以掷三颗骰子，十三劫富，十四抢铺', 'Raid hours begin! Roll three dice: a thirteen raids, a fourteen takes a shop', { priority: 2 })
+      else if (e.k === 'restock') say('店铺补货啦', 'The shops are restocked')
       else if (e.k === 'again') say(`对子！${who}再来一回合`, `Doubles! ${who} goes again`, { priority: 1 })
       else if (e.k === 'win') say(`${who}赢下了夜市！`, `${who} wins the night market!`, { priority: 2 })
     }

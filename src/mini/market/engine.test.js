@@ -350,8 +350,8 @@ describe('late market', () => {
     st.shops.p0 = { puppet: 1 }; st.shops.p1 = { puppet: 1, taxman: 1 }; st.shops.p2 = {}
     expect(E.stealable(st, 'p0')).toEqual([{ from: 'p1', k: 'taxman' }])
   })
-  it('restocks at round 15 and every five rounds', () => {
-    for (const [lap, filled] of [[14, false], [15, true], [17, false], [20, true]]) {
+  it('restocks at round 10 and every five rounds, in every mode', () => {
+    for (const [lap, filled] of [[9, false], [10, true], [12, false], [15, true], [20, true]]) {
       const st = E.create(ids(3), { ...E.defaults, mode: 'long' }, ctx())
       st.lap = lap - 1; st.turn = 'p2'; st.supply.jade = 0; st.supply.tea = 5
       toBuy(st)

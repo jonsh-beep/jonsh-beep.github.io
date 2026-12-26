@@ -2,7 +2,7 @@
 import { shuffle } from '../../poker/engine'
 
 export const defaults = {}
-const T = { pick: 30000, play: 45000, block: 15000, strike: 15000, elixir: 12000, discard: 20000 }
+const T = { pick: 30000, play: 45000, block: 15000, strike: 15000, elixir: 12000, discard: 20000, negate: 10000, harvest: 15000 }
 
 export const ROLES = {
   lord: { zh: '君主', en: 'Lord', icon: '👑', goal: ['除掉所有叛军和密探', 'Remove every Rebel and the Spy'] },
@@ -19,6 +19,8 @@ export const TABLE = {
 }
 
 // kind: how it is played. basic/trick cards go to the discard pile; gear stays on the table
+export const SUITS = ['♠', '♥', '♣', '♦']
+export const isRed = (c) => c.s === '♥' || c.s === '♦'
 export const CARDS = {
   strike: { zh: '突刺', en: 'Strike', icon: '🗡️', n: 30, type: 'basic', text: ['攻击范围内一人，对方不出「格挡」就失去 1 点体力。每回合限一张。', 'Hit someone in range: they lose 1 health unless they Block. One per turn.'] },
   block: { zh: '格挡', en: 'Block', icon: '🛡️', n: 16, type: 'basic', text: ['抵挡一次「突刺」或「箭雨」。', 'Stops a Strike or an Arrow Volley.'] },
@@ -30,40 +32,49 @@ export const CARDS = {
   drums: { zh: '战鼓', en: 'War Drums', icon: '🥁', n: 2, type: 'trick', text: ['其他人各出一张「突刺」应战，否则失去 1 点体力。', 'Everyone else must answer with a Strike or lose 1 health.'] },
   duel: { zh: '单挑', en: 'Duel', icon: '⚔️', n: 3, type: 'trick', text: ['和一人轮流出「突刺」，先出不了的失去 1 点体力。', 'Take turns playing Strikes; the first who cannot loses 1 health.'] },
   feast: { zh: '庆功宴', en: 'Feast', icon: '🍲', n: 2, type: 'trick', text: ['所有人回复 1 点体力。', 'Everyone restores 1 health.'] },
+  harvest: { zh: '丰收', en: 'Harvest', icon: '🧺', n: 2, type: 'trick', text: ['翻开和在场人数一样多的牌，从你开始每人挑一张。', 'Turn up one card per player; starting with you, each takes one.'] },
+  negate: { zh: '破计', en: 'Counterplot', icon: '✋', n: 4, type: 'trick', text: ['挡掉一张针对某人的坏锦囊（拆营、夺取、单挑、箭雨、战鼓、笙歌、断粮、天雷）。', 'Cancels a harmful trick aimed at anyone: Sabotage, Seize, Duel, Volley, Drums, Revelry, Famine, Thunder.'] },
+  revelry: { zh: '笙歌', en: 'Revelry', icon: '🎶', n: 3, type: 'delayed', text: ['放进别人的判定区。他回合判定时，不是红桃就跳过出牌阶段。', "Put in a rival's judging area: at their turn, unless it flips a heart they skip playing."] },
+  famine: { zh: '断粮', en: 'Famine', icon: '🥣', n: 2, type: 'delayed', text: ['放进距离 1 以内的人的判定区。判定不是梅花就跳过摸牌阶段。', "Put in the judging area of someone at distance 1: unless it flips a club they skip drawing."] },
+  thunder: { zh: '天雷', en: 'Thunderbolt', icon: '⚡', n: 1, type: 'delayed', text: ['放进自己的判定区。判定是黑桃 2–9 就受 3 点伤害，否则传给下一位。', 'Put in your own judging area: a spade 2–9 deals 3 damage, anything else passes it on.'] },
   spear: { zh: '长枪', en: 'Long Spear', icon: '🔱', n: 2, type: 'weapon', range: 3, text: ['攻击范围 3。', 'Attack range 3.'] },
   longbow: { zh: '强弓', en: 'Great Bow', icon: '🎯', n: 1, type: 'weapon', range: 4, text: ['攻击范围 4。', 'Attack range 4.'] },
   repeater: { zh: '连弩', en: 'Repeating Crossbow', icon: '💥', n: 2, type: 'weapon', range: 1, text: ['每回合「突刺」不限张数。', 'No limit on Strikes each turn.'] },
-  armor: { zh: '藤甲', en: 'Rattan Armour', icon: '🎋', n: 2, type: 'armor', text: ['被「突刺」时有一半机会直接挡下。', 'Half the time a Strike simply bounces off.'] },
+  breaker: { zh: '破甲剑', en: 'Armour Breaker', icon: '🗡️', n: 1, type: 'weapon', range: 2, text: ['攻击范围 2。你的「突刺」无视对方防具。', "Attack range 2. Your Strikes ignore the target's armour."] },
+  armor: { zh: '藤甲', en: 'Rattan Armour', icon: '🎋', n: 2, type: 'armor', text: ['被「突刺」时翻一张判定牌，红色就挡下。', 'When struck, flip a card: red and the Strike bounces off.'] },
+  shield: { zh: '铁盾', en: 'Iron Shield', icon: '🛡️', n: 1, type: 'armor', text: ['「箭雨」和「战鼓」伤不到你。', 'Arrow Volley and War Drums cannot touch you.'] },
   steed: { zh: '轻骑', en: 'Light Horse', icon: '🐎', n: 2, type: 'minus', text: ['你到别人的距离 -1。', 'You are 1 closer to everyone.'] },
   wagon: { zh: '战车', en: 'War Chariot', icon: '🐂', n: 2, type: 'plus', text: ['别人到你的距离 +1。', 'Everyone is 1 further from you.'] },
 }
 export const GEAR = ['weapon', 'armor', 'minus', 'plus']
 
+export const SIDES = { wei: ['魏', 'Wei'], shu: ['蜀', 'Shu'], wu: ['吴', 'Wu'], qun: ['群', 'Free'] }
 export const HEROES = {
-  liubei: { zh: '刘备', en: 'Liu Bei', icon: '🌾', hp: 4, skill: ['民心', 'Beloved'], text: ['你出「灵药」回复 2 点。', 'Your Elixirs restore 2.'] },
-  caocao: { zh: '曹操', en: 'Cao Cao', icon: '🦅', hp: 4, skill: ['雄心', 'Ambition'], text: ['你造成伤害时摸 1 张牌。', 'Draw 1 whenever you deal damage.'] },
-  sunquan: { zh: '孙权', en: 'Sun Quan', icon: '🐯', hp: 4, skill: ['守业', 'Steward'], text: ['手牌上限比体力多 2。', 'Keep 2 more cards than your health.'] },
-  guanyu: { zh: '关羽', en: 'Guan Yu', icon: '🐉', hp: 4, skill: ['义烈', 'Last Stand'], text: ['体力不超过 2 时，「突刺」伤害 +1。', 'At 2 health or less your Strikes hit for 2.'] },
-  zhangfei: { zh: '张飞', en: 'Zhang Fei', icon: '🐗', hp: 4, skill: ['断喝', 'War Cry'], text: ['被你「突刺」伤到的人再弃 1 张牌。', 'Whoever your Strike hurts also discards a card.'] },
-  zhaoyun: { zh: '赵云', en: 'Zhao Yun', icon: '🐲', hp: 4, skill: ['单骑', 'Lone Rider'], text: ['每出一张「格挡」摸 1 张牌。', 'Draw 1 whenever you Block.'] },
-  huangzhong: { zh: '黄忠', en: 'Huang Zhong', icon: '🏹', hp: 4, skill: ['百步', 'Deadeye'], text: ['攻击范围 +2。', 'Your attack range is 2 longer.'] },
-  lvbu: { zh: '吕布', en: 'Lü Bu', icon: '🔱', hp: 5, skill: ['勇冠', 'Unmatched'], text: ['体力比别人多。', 'More health than the rest.'] },
-  zhuge: { zh: '诸葛亮', en: 'Zhuge Liang', icon: '🪶', hp: 3, skill: ['运筹', 'Strategist'], text: ['回合开始摸 3 张牌。', 'Draw 3 at the start of your turn.'] },
-  zhouyu: { zh: '周瑜', en: 'Zhou Yu', icon: '🔥', hp: 3, skill: ['东风', 'East Wind'], text: ['每回合一次：弃 2 张手牌，让任意一人失去 1 点体力。', 'Once a turn: discard 2 cards to deal 1 damage to anyone.'], active: { cards: 2 } },
-  huatuo: { zh: '华佗', en: 'Hua Tuo', icon: '🌿', hp: 3, skill: ['济世', 'Healer'], text: ['你的「灵药」可以给任何受伤的人，每次治疗后摸 1 张牌。', 'Your Elixirs can heal anyone hurt, and you draw 1 each time.'] },
-  diaochan: { zh: '貂蝉', en: 'Diaochan', icon: '🌸', hp: 3, skill: ['舞步', 'Dancer'], text: ['对你的「突刺」有三分之一机会落空。', 'One Strike in three misses you.'] },
+  liubei: { side: 'shu', zh: '刘备', en: 'Liu Bei', icon: '🌾', hp: 4, skill: ['民心', 'Beloved'], text: ['你出「灵药」回复 2 点。', 'Your Elixirs restore 2.'] },
+  caocao: { side: 'wei', zh: '曹操', en: 'Cao Cao', icon: '🦅', hp: 4, skill: ['雄心', 'Ambition'], text: ['你造成伤害时摸 1 张牌。', 'Draw 1 whenever you deal damage.'] },
+  sunquan: { side: 'wu', zh: '孙权', en: 'Sun Quan', icon: '🐯', hp: 4, skill: ['守业', 'Steward'], text: ['手牌上限比体力多 2。', 'Keep 2 more cards than your health.'] },
+  guanyu: { side: 'shu', zh: '关羽', en: 'Guan Yu', icon: '🐉', hp: 4, skill: ['义烈', 'Last Stand'], text: ['体力不超过 2 时，「突刺」伤害 +1。', 'At 2 health or less your Strikes hit for 2.'] },
+  zhangfei: { side: 'shu', zh: '张飞', en: 'Zhang Fei', icon: '🐗', hp: 4, skill: ['断喝', 'War Cry'], text: ['被你「突刺」伤到的人再弃 1 张牌。', 'Whoever your Strike hurts also discards a card.'] },
+  zhaoyun: { side: 'shu', zh: '赵云', en: 'Zhao Yun', icon: '🐲', hp: 4, skill: ['单骑', 'Lone Rider'], text: ['每出一张「格挡」摸 1 张牌。', 'Draw 1 whenever you Block.'] },
+  huangzhong: { side: 'shu', zh: '黄忠', en: 'Huang Zhong', icon: '🏹', hp: 4, skill: ['百步', 'Deadeye'], text: ['攻击范围 +2。', 'Your attack range is 2 longer.'] },
+  lvbu: { side: 'qun', zh: '吕布', en: 'Lü Bu', icon: '🔱', hp: 5, skill: ['勇冠', 'Unmatched'], text: ['体力比别人多。', 'More health than the rest.'] },
+  zhuge: { side: 'shu', zh: '诸葛亮', en: 'Zhuge Liang', icon: '🪶', hp: 3, skill: ['运筹', 'Strategist'], text: ['回合开始摸 3 张牌。', 'Draw 3 at the start of your turn.'] },
+  zhouyu: { side: 'wu', zh: '周瑜', en: 'Zhou Yu', icon: '🔥', hp: 3, skill: ['东风', 'East Wind'], text: ['每回合一次：弃 2 张手牌，让任意一人失去 1 点体力。', 'Once a turn: discard 2 cards to deal 1 damage to anyone.'], active: { cards: 2 } },
+  huatuo: { side: 'qun', zh: '华佗', en: 'Hua Tuo', icon: '🌿', hp: 3, skill: ['济世', 'Healer'], text: ['你的「灵药」可以给任何受伤的人，每次治疗后摸 1 张牌。', 'Your Elixirs can heal anyone hurt, and you draw 1 each time.'] },
+  diaochan: { side: 'qun', zh: '貂蝉', en: 'Diaochan', icon: '🌸', hp: 3, skill: ['舞步', 'Dancer'], text: ['对你的「突刺」有三分之一机会落空。', 'One Strike in three misses you.'] },
 }
 
 let uid = 0
-const makeDeck = () => shuffle(Object.entries(CARDS).flatMap(([k, c]) => Array.from({ length: c.n }, () => ({ id: ++uid, k }))))
+// suits are dealt round evenly, so a judgement's odds are what the card text says
+const makeDeck = () => shuffle(shuffle(Object.entries(CARDS).flatMap(([k, c]) => Array.from({ length: c.n }, () => k))).map((k, i) => ({ id: ++uid, k, s: SUITS[i % 4], r: 1 + (Math.floor(i / 4) % 13) })))
 
 export function create(ids, _s, ctx) {
   if (!TABLE[ids.length]) return { error: '三国烽烟令需要 4–8 人' }
   const order = shuffle(ids), roles = shuffle(TABLE[ids.length])
-  const st = { phase: 'pick', order, role: {}, hero: {}, hp: {}, max: {}, hand: {}, equip: {}, dead: {}, deck: makeDeck(), discard: [], turn: null, struck: 0, used: false, ask: null, queue: [], aggro: {}, events: [], seq: 0, winner: null, deadline: null, pool: Object.keys(HEROES), offers: {}, waiting: [] }
+  const st = { phase: 'pick', order, role: {}, hero: {}, hp: {}, max: {}, hand: {}, equip: {}, judge: {}, dead: {}, skip: {}, table: [], flipped: null, deck: makeDeck(), discard: [], turn: null, struck: 0, used: false, ask: null, queue: [], aggro: {}, events: [], seq: 0, winner: null, deadline: null, pool: Object.keys(HEROES), offers: {}, waiting: [] }
   order.forEach((p, i) => {
     st.role[p] = roles[i]; st.hero[p] = null; st.max[p] = 0; st.hp[p] = 0
-    st.hand[p] = []; st.equip[p] = {}; st.aggro[p] = 0
+    st.hand[p] = []; st.equip[p] = {}; st.judge[p] = []; st.aggro[p] = 0
   })
   // the Lord chooses first and alone, so everyone else can choose knowing who the Lord took
   const lord = order.find((p) => st.role[p] === 'lord'), at = order.indexOf(lord)
@@ -99,12 +110,20 @@ export const alive = (st) => st.order.filter((p) => !st.dead[p])
 const round = (st, from) => { const i = st.order.indexOf(from); return [...st.order.slice(i), ...st.order.slice(0, i)].filter((p) => !st.dead[p]) }
 const after = (st, pid) => round(st, pid).filter((p) => p !== pid)
 
+function top(st) {
+  if (!st.deck.length) { st.deck = shuffle(st.discard); st.discard = [] }
+  return st.deck.pop() || null
+}
 export function draw(st, pid, n) {
-  for (let i = 0; i < n; i++) {
-    if (!st.deck.length) { st.deck = shuffle(st.discard); st.discard = [] }
-    if (!st.deck.length) return
-    st.hand[pid].push(st.deck.pop())
-  }
+  for (let i = 0; i < n; i++) { const c = top(st); if (!c) return; st.hand[pid].push(c) }
+}
+// turn up the top card for a judgement; everyone sees it
+function flip(st, pid, why) {
+  const c = top(st)
+  if (!c) return { s: '♠', r: 13, k: 'strike' }
+  st.discard.push(c)
+  st.flipped = { pid, why, k: c.k, s: c.s, r: c.r }
+  return c
 }
 const toss = (st, card) => st.discard.push(card)
 const take = (st, pid, id) => { const i = st.hand[pid].findIndex((c) => c.id === id); return i < 0 ? null : st.hand[pid].splice(i, 1)[0] }
@@ -116,6 +135,7 @@ export function distance(st, a, b) {
 }
 const canStrikeAgain = (st, p) => st.struck === 0 || st.equip[p].weapon?.k === 'repeater'
 const holds = (st, p) => st.hand[p].length + GEAR.filter((g) => st.equip[p][g]).length
+const waits = (st, p, k) => st.judge[p].some((c) => c.k === k)
 const hurt = (st, p) => st.hp[p] < st.max[p]
 
 // who this card may be aimed at right now; null = it takes no target; [] = it cannot be played
@@ -123,19 +143,24 @@ export function targets(st, pid, k) {
   const others = alive(st).filter((p) => p !== pid)
   if (k === 'strike') return canStrikeAgain(st, pid) ? others.filter((p) => distance(st, pid, p) <= range(st, pid)) : []
   if (k === 'duel') return others
-  if (k === 'raid') return others.filter((p) => holds(st, p) > 0)
-  if (k === 'seize') return others.filter((p) => holds(st, p) > 0 && distance(st, pid, p) <= 1)
+  if (k === 'raid') return others.filter((p) => holds(st, p) + st.judge[p].length > 0)
+  if (k === 'seize') return others.filter((p) => holds(st, p) + st.judge[p].length > 0 && distance(st, pid, p) <= 1)
+  if (k === 'revelry') return others.filter((p) => !waits(st, p, k))
+  if (k === 'famine') return others.filter((p) => !waits(st, p, k) && distance(st, pid, p) <= 1)
+  if (k === 'thunder') return waits(st, pid, k) ? [] : null
   if (k === 'elixir') { if (st.hero[pid] === 'huatuo') return alive(st).filter((p) => hurt(st, p)); return hurt(st, pid) ? null : [] }
-  if (k === 'block') return []
+  if (k === 'block' || k === 'negate') return []
   return null
 }
 
 function startTurn(st, pid, ctx) {
-  st.turn = pid; st.struck = 0; st.used = false; st.ask = null; st.queue = []
+  st.turn = pid; st.struck = 0; st.used = false; st.ask = null; st.skip = {}; st.flipped = null; st.table = []
   st.phase = 'play'
-  draw(st, pid, st.hero[pid] === 'zhuge' ? 3 : 2)
   log(st, 'turn', { pid })
-  arm(st, T.play, ctx)
+  // cards waiting in the judging area go first, the last one laid down before the rest; then the draw
+  st.queue = [...st.judge[pid]].reverse().map((c) => ({ t: 'judge', pid, key: c.k }))
+  st.queue.push({ t: 'begin', pid })
+  resolve(st, ctx)
 }
 const nextTurn = (st, ctx) => startTurn(st, after(st, st.turn)[0], ctx)
 
@@ -170,9 +195,9 @@ function damage(st, pid, from, n, via) {
 
 function die(st, pid, from) {
   st.dead[pid] = true; st.hp[pid] = 0
-  for (const c of st.hand[pid]) toss(st, c)
+  for (const c of [...st.hand[pid], ...st.judge[pid]]) toss(st, c)
   for (const g of GEAR) if (st.equip[pid][g]) toss(st, st.equip[pid][g])
-  st.hand[pid] = []; st.equip[pid] = {}
+  st.hand[pid] = []; st.equip[pid] = {}; st.judge[pid] = []
   log(st, 'die', { pid, from, role: st.role[pid] })
   const live = alive(st)
   const lordGone = st.dead[st.order.find((p) => st.role[p] === 'lord')]
@@ -193,11 +218,21 @@ function finish(st, side) {
 }
 export const winners = (st) => (st.winner ? st.order.filter((p) => (st.winner === 'lord' ? st.role[p] === 'lord' || st.role[p] === 'guard' : st.role[p] === st.winner)) : [])
 
-const wait = (st, who, need, from, via, ctx) => { st.phase = 'respond'; st.ask = { who, need, from, via }; arm(st, T[need], ctx) }
+const wait = (st, who, need, from, via, ctx, extra) => { st.phase = 'respond'; st.ask = { who, need, from, via, ...extra }; arm(st, T[need], ctx) }
+
+// thunder that was not set off moves to the next player who is not already holding one
+function passThunder(st, pid, card) {
+  const next = after(st, pid).find((p) => !waits(st, p, 'thunder'))
+  if (!next) return toss(st, card)
+  st.judge[next].push(card)
+  log(st, 'drift', { pid: next })
+}
+const liftJudge = (st, pid, key) => { const i = st.judge[pid].findIndex((c) => c.k === key); return i < 0 ? null : st.judge[pid].splice(i, 1)[0] }
+const HARMFUL = ['raid', 'seize', 'duel', 'volley', 'drums', 'judge']
 
 // work through what is pending until somebody has to answer, or nothing is left
 function resolve(st, ctx) {
-  for (let guard = 0; guard < 200; guard++) {
+  for (let guard = 0; guard < 300; guard++) {
     if (st.phase === 'over') return arm(st, null, ctx)
     const q = st.queue[0]
     if (!q) {
@@ -213,10 +248,51 @@ function resolve(st, ctx) {
       if (!q.left.length) { st.queue.shift(); die(st, q.pid, q.from); continue }
       return wait(st, q.left[0], 'elixir', q.pid, 'dying', ctx)
     }
+    if (q.t === 'begin') {
+      st.queue.shift()
+      if (st.dead[q.pid]) return nextTurn(st, ctx)
+      st.ask = null; st.phase = 'play'
+      if (!st.skip.draw) draw(st, q.pid, st.hero[q.pid] === 'zhuge' ? 3 : 2)
+      if (st.skip.play) { log(st, 'skip', { pid: q.pid, what: 'play' }); return endTurn(st, q.pid, ctx) }
+      return arm(st, T.play, ctx)
+    }
     const to = q.pid
     if (st.dead[to] || (q.t === 'duel' && st.dead[q.from])) { st.queue.shift(); continue }
+    if (q.t === 'harvest') {
+      if (!st.table.length) { st.queue.shift(); continue }
+      if (st.table.length === 1 && st.queue[1]?.t !== 'harvest') { takeFromTable(st, to, st.table[0].id); continue }
+      return wait(st, to, 'harvest', q.from, 'harvest', ctx)
+    }
+    if ((q.t === 'volley' || q.t === 'drums') && st.equip[to].armor?.k === 'shield') { st.queue.shift(); log(st, 'shield', { pid: to }); continue }
+    // anyone holding a Counterplot may stop a harmful trick before it lands, the target first
+    if (HARMFUL.includes(q.t) && !q.checked) {
+      q.left ??= round(st, to).filter((p) => p !== q.from)
+      while (q.left.length && (st.dead[q.left[0]] || !st.hand[q.left[0]].some((c) => c.k === 'negate'))) q.left.shift()
+      if (q.left.length) return wait(st, q.left[0], 'negate', q.from || null, q.t, ctx, { on: to, key: q.key || q.t })
+      q.checked = true
+    }
+    if (q.t === 'judge') {
+      st.queue.shift()
+      const card = liftJudge(st, to, q.key)
+      if (!card) continue
+      const got = flip(st, to, q.key)
+      const hit = q.key === 'revelry' ? got.s !== '♥' : q.key === 'famine' ? got.s !== '♣' : got.s === '♠' && got.r >= 2 && got.r <= 9
+      log(st, 'judge', { pid: to, key: q.key, s: got.s, r: got.r, hit })
+      if (q.key === 'thunder') { if (hit) { toss(st, card); damage(st, to, null, 3, 'thunder') } else passThunder(st, to, card) }
+      else { toss(st, card); if (hit) st.skip[q.key === 'revelry' ? 'play' : 'draw'] = true }
+      continue
+    }
+    if (q.t === 'raid' || q.t === 'seize') {
+      st.queue.shift()
+      const got = lift(st, to, q.gear)
+      if (got) { if (q.t === 'seize') st.hand[q.from].push(got); else toss(st, got) }
+      continue
+    }
     if (q.t === 'strike') {
-      const bounced = (st.equip[to].armor && Math.random() < 0.5) || (st.hero[to] === 'diaochan' && Math.random() < 1 / 3)
+      const armour = st.equip[q.from].weapon?.k === 'breaker' ? null : st.equip[to].armor?.k
+      let bounced = false
+      if (armour === 'armor') { const got = flip(st, to, 'armor'); bounced = isRed(got); log(st, 'judge', { pid: to, key: 'armor', s: got.s, r: got.r, hit: bounced }) }
+      if (!bounced && st.hero[to] === 'diaochan' && Math.random() < 1 / 3) bounced = true
       if (bounced) { st.queue.shift(); grudge(st, q.from, to); log(st, 'miss', { pid: to, from: q.from }); continue }
       return wait(st, to, 'block', q.from, 'strike', ctx)
     }
@@ -231,6 +307,13 @@ function resolve(st, ctx) {
 function respond(st, pid, card, ctx) {
   const q = st.queue[0], ask = st.ask
   if (card) { toss(st, card); log(st, 'answer', { pid, key: card.k }) }
+  if (ask.need === 'negate') {
+    if (!card) { q.left.shift(); return resolve(st, ctx) }
+    st.queue.shift()
+    log(st, 'negate', { pid, on: ask.on, key: ask.key })
+    if (q.t === 'judge') { const c = liftJudge(st, q.pid, q.key); if (c) { if (q.key === 'thunder') passThunder(st, q.pid, c); else toss(st, c) } }
+    return resolve(st, ctx)
+  }
   if (ask.need === 'elixir') {
     if (card) useElixir(st, pid, q.pid)
     else q.left.shift()
@@ -240,17 +323,18 @@ function respond(st, pid, card, ctx) {
   if (ask.need === 'block') {
     if (card) { grudge(st, q.from, pid); if (st.hero[pid] === 'zhaoyun') draw(st, pid, 1) }
     else damage(st, pid, q.from, q.n || 1, q.t)
-  } else if (card) { if (q.t === 'duel') st.queue.unshift({ t: 'duel', pid: q.from, from: pid }) }
+  } else if (card) { if (q.t === 'duel') st.queue.unshift({ t: 'duel', pid: q.from, from: pid, checked: true }) }
   else damage(st, pid, q.from, 1, q.t)
   return resolve(st, ctx)
 }
 
-// pick what a sabotage or seize takes: a named piece of gear, otherwise a card at random
+// pick what a sabotage or seize takes: a named piece of gear or waiting card, otherwise a card at random
 function lift(st, pid, gear) {
   if (gear && st.equip[pid][gear]) { const c = st.equip[pid][gear]; delete st.equip[pid][gear]; return c }
+  if (gear && waits(st, pid, gear)) return liftJudge(st, pid, gear)
   if (st.hand[pid].length) return st.hand[pid].splice(Math.floor(Math.random() * st.hand[pid].length), 1)[0]
   const g = GEAR.find((x) => st.equip[pid][x])
-  if (!g) return null
+  if (!g) return st.judge[pid].pop() || null
   const c = st.equip[pid][g]; delete st.equip[pid][g]
   return c
 }
@@ -269,6 +353,11 @@ function play(st, pid, m, ctx) {
     st.equip[pid][info.type] = card
     return resolve(st, ctx)
   }
+  if (info.type === 'delayed') { // laid in a judging area until that player's turn
+    if (target) grudge(st, pid, target)
+    st.judge[target || pid].push(card)
+    return resolve(st, ctx)
+  }
   toss(st, card)
   const rest = after(st, pid)
   if (k === 'strike') { st.struck++; st.queue.push({ t: 'strike', pid: target, from: pid, n: st.hero[pid] === 'guanyu' && st.hp[pid] <= 2 ? 2 : 1 }) }
@@ -277,10 +366,11 @@ function play(st, pid, m, ctx) {
   else if (k === 'elixir') useElixir(st, pid, target || pid)
   else if (k === 'supply') draw(st, pid, 2)
   else if (k === 'feast') round(st, pid).forEach((p) => heal(st, pid, p, 1))
-  else if (k === 'raid' || k === 'seize') {
-    grudge(st, pid, target)
-    const got = lift(st, target, m.gear)
-    if (got) { if (k === 'seize') st.hand[pid].push(got); else toss(st, got) }
+  else if (k === 'raid' || k === 'seize') { grudge(st, pid, target); st.queue.push({ t: k, pid: target, from: pid, gear: m.gear }) }
+  else if (k === 'harvest') {
+    const takers = round(st, pid)
+    st.table = takers.map(() => top(st)).filter(Boolean)
+    takers.forEach((p) => st.queue.push({ t: 'harvest', pid: p, from: pid }))
   }
   return resolve(st, ctx)
 }
@@ -302,7 +392,10 @@ function endTurn(st, pid, ctx) {
   nextTurn(st, ctx)
 }
 
+// a game saved by an older version has no judging areas yet
+const upgrade = (st) => { st.judge ||= Object.fromEntries(st.order.map((p) => [p, []])); st.table ||= []; st.skip ||= {} }
 export function handle(st, pid, m, ctx) {
+  upgrade(st)
   if (st.phase === 'over') return '游戏结束了'
   if (m.a === 'next') { if (!ctx.isHost) return '只有房主可以跳过'; auto(st, ctx); return }
   if (!st.order.includes(pid) || st.dead[pid]) return '你不在场上'
@@ -314,6 +407,12 @@ export function handle(st, pid, m, ctx) {
   }
   if (st.phase === 'respond') {
     if (st.ask.who !== pid) return '还没轮到你'
+    if (st.ask.need === 'harvest') {
+      if (m.a !== 'take' || !st.table.some((c) => c.id === m.id)) return '请挑一张'
+      takeFromTable(st, pid, m.id)
+      resolve(st, ctx)
+      return
+    }
     if (m.a === 'pass') return respond(st, pid, null, ctx) || undefined
     if (m.a !== 'respond') return '请出牌回应'
     const card = st.hand[pid].find((c) => c.id === m.id)
@@ -336,9 +435,16 @@ export function handle(st, pid, m, ctx) {
   return '无效操作'
 }
 
+function takeFromTable(st, pid, id) {
+  const card = st.table.splice(st.table.findIndex((c) => c.id === id), 1)[0]
+  st.hand[pid].push(card)
+  st.queue.shift()
+  log(st, 'take', { pid, key: card.k })
+}
 // what happens when nobody answers in time
 function auto(st, ctx) {
   if (st.phase === 'pick') { for (const [p, list] of Object.entries(st.offers)) choose(st, p, list[Math.floor(Math.random() * list.length)], ctx); return }
+  if (st.phase === 'respond' && st.ask.need === 'harvest') { takeFromTable(st, st.ask.who, st.table[0].id); return resolve(st, ctx) }
   if (st.phase === 'respond') return respond(st, st.ask.who, null, ctx)
   if (st.phase === 'play') return endTurn(st, st.turn, ctx)
   if (st.phase === 'discard') {
@@ -347,16 +453,19 @@ function auto(st, ctx) {
     nextTurn(st, ctx)
   }
 }
-export function onTimer(st, _name, ctx) { if (st.phase !== 'over') auto(st, ctx) }
+export function onTimer(st, _name, ctx) { upgrade(st); if (st.phase !== 'over') auto(st, ctx) }
 
 export function pub(st) {
+  upgrade(st)
   const over = st.phase === 'over'
   return {
-    phase: st.phase, picking: Object.keys(st.offers || {}), order: st.order, turn: st.turn, ask: st.ask, deck: st.deck.length, events: st.events, winner: st.winner, winners: winners(st), deadline: st.deadline,
+    phase: st.phase, step: st.phase === 'discard' ? 'discard' : st.queue[0]?.t === 'judge' ? 'judge' : st.turn && st.phase !== 'over' ? 'play' : null,
+    table: st.table, flipped: st.flipped, picking: Object.keys(st.offers || {}), order: st.order, turn: st.turn, ask: st.ask, deck: st.deck.length, events: st.events, winner: st.winner, winners: winners(st), deadline: st.deadline,
     players: Object.fromEntries(st.order.map((p) => [p, {
       hero: st.hero[p], hp: st.hp[p], max: st.max[p], cards: st.hand[p].length, dead: !!st.dead[p],
       role: over || st.dead[p] || st.role[p] === 'lord' ? st.role[p] : null,
       equip: GEAR.filter((g) => st.equip[p][g]).map((g) => ({ slot: g, k: st.equip[p][g].k })),
+      judge: st.judge[p].map((c) => c.k),
     }])),
   }
 }
@@ -395,6 +504,17 @@ export function botMove(st, pid) {
   const hand = st.hand[pid], find = (k) => hand.find((c) => c.k === k)
   if (st.phase === 'respond') {
     if (st.ask.who !== pid) return null
+    if (st.ask.need === 'harvest') {
+      const want = ['elixir', 'negate', 'block', 'strike', 'supply']
+      const best = [...st.table].sort((a, b) => (want.indexOf(a.k) + 9) % 9 - (want.indexOf(b.k) + 9) % 9)[0]
+      return { a: 'take', id: best.id }
+    }
+    if (st.ask.need === 'negate') {
+      const on = st.ask.on, me = st.role[pid]
+      const friend = on === pid || (me === 'guard' && st.role[on] === 'lord') || (me === 'lord' && st.aggro[on] < 0) || (me === 'rebel' && st.aggro[on] > 0)
+      const c = friend && find('negate')
+      return c ? { a: 'respond', id: c.id } : { a: 'pass' }
+    }
     if (st.ask.need === 'elixir') {
       const dying = st.ask.from, me = st.role[pid], them = st.role[dying]
       const save = dying === pid || (me === 'guard' && them === 'lord') || (me === 'spy' && them === 'lord' && alive(st).length > 2) || (me === 'rebel' && st.aggro[dying] > 0) || (me === 'lord' && st.aggro[dying] < 0)
@@ -406,14 +526,16 @@ export function botMove(st, pid) {
   }
   if (st.turn !== pid) return null
   if (st.phase === 'discard') {
-    const worth = { elixir: 5, block: 4, strike: 3 }
+    const worth = { elixir: 6, negate: 5, block: 4, strike: 3 }
     const ids = [...hand].sort((a, b) => (worth[a.k] || 1) - (worth[b.k] || 1)).slice(0, hand.length - handLimit(st, pid)).map((c) => c.id)
     return { a: 'discard', ids }
   }
   const enemy = foes(st, pid)
   const aim = (k) => { const who = targets(st, pid, k); return who && enemy.find((p) => who.includes(p)) }
   for (const c of hand) if (GEAR.includes(CARDS[c.k].type) && !st.equip[pid][CARDS[c.k].type]) return { a: 'play', id: c.id }
-  for (const k of ['supply', 'feast']) { const c = find(k); if (c && (k !== 'feast' || hurt(st, pid))) return { a: 'play', id: c.id } }
+  for (const k of ['supply', 'harvest', 'feast']) { const c = find(k); if (c && (k !== 'feast' || hurt(st, pid))) return { a: 'play', id: c.id } }
+  for (const k of ['revelry', 'famine']) { const c = find(k), target = c && aim(k); if (target) return { a: 'play', id: c.id, target } }
+  if (find('thunder') && !waits(st, pid, 'thunder') && (st.role[pid] === 'rebel' || st.role[pid] === 'spy')) return { a: 'play', id: find('thunder').id }
   if (find('elixir') && hurt(st, pid)) return { a: 'play', id: find('elixir').id, target: pid }
   for (const k of ['strike', 'seize', 'raid', 'duel']) {
     const c = find(k), target = c && aim(k)

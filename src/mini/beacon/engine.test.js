@@ -152,6 +152,91 @@ describe('beacon orders', () => {
     E.onTimer(st, 't', ctx())
     expect(st.turn).toBe('p1')
   })
+  const top = (st, s, r = 3) => st.deck.push({ id: ++next, k: 'strike', s, r })
+  const wipe = (st) => st.order.forEach((p) => { st.hand[p] = [] })
+  it('has suits dealt evenly so judgements mean what they say', () => {
+    const st = started(4), all = [...st.deck, ...st.discard, ...st.order.flatMap((p) => st.hand[p])]
+    expect(all).toHaveLength(Object.values(E.CARDS).reduce((a, c) => a + c.n, 0))
+    for (const s of E.SUITS) expect(Math.abs(all.filter((c) => c.s === s).length - all.length / 4)).toBeLessThanOrEqual(1)
+  })
+  it('Revelry waits in the judging area and costs the play phase unless a heart turns up', () => {
+    for (const [suit, plays] of [['♠', false], ['♥', true]]) {
+      const st = table(); const [c] = give(st, 'p0', 'revelry')
+      play(st, 'p0', c, 'p1')
+      expect(E.pub(st).players.p1.judge).toEqual(['revelry'])
+      expect(E.targets(st, 'p0', 'revelry')).not.toContain('p1')
+      top(st, suit)
+      E.handle(st, 'p0', { a: 'end' }, ctx())
+      expect([st.turn, st.judge.p1.length]).toEqual([plays ? 'p1' : st.turn, 0])
+      if (plays) expect(st.phase).toBe('play')
+      else expect(st.turn).toBe('p2')
+    }
+  })
+  it('Famine costs the draw unless a club turns up, and reaches only a neighbour', () => {
+    for (const [suit, drawn] of [['♥', 0], ['♣', 2]]) {
+      const st = table(); const [c] = give(st, 'p0', 'famine')
+      expect(play(st, 'p0', c, 'p2')).toBeTruthy()
+      play(st, 'p0', c, 'p1')
+      top(st, suit)
+      E.handle(st, 'p0', { a: 'end' }, ctx())
+      expect([st.turn, st.hand.p1.length]).toEqual(['p1', drawn])
+    }
+  })
+  it('Thunderbolt strikes for 3 on a spade 2 to 9, and otherwise moves on', () => {
+    const hit = table(); const [a] = give(hit, 'p0', 'thunder')
+    play(hit, 'p0', a)
+    wipe(hit); hit.turn = 'p4'; top(hit, '♠', 5)
+    E.handle(hit, 'p4', { a: 'end' }, ctx())
+    expect([hit.hp.p0, hit.judge.p0.length]).toEqual([1, 0])
+    const miss = table(); const [b] = give(miss, 'p0', 'thunder')
+    play(miss, 'p0', b)
+    wipe(miss); miss.turn = 'p4'; top(miss, '♠', 12)
+    E.handle(miss, 'p4', { a: 'end' }, ctx())
+    expect([miss.hp.p0, miss.judge.p0.length, miss.judge.p1.map((c) => c.k)]).toEqual([4, 0, ['thunder']])
+  })
+  it('a Counterplot stops a trick aimed at anyone, and a waiting judgement', () => {
+    const st = table(); const [raid] = give(st, 'p0', 'raid'); const [no] = give(st, 'p3', 'negate'); give(st, 'p2', 'block')
+    play(st, 'p0', raid, 'p2')
+    expect(st.ask).toMatchObject({ who: 'p3', need: 'negate', on: 'p2' })
+    E.handle(st, 'p3', { a: 'respond', id: no.id }, ctx())
+    expect([st.hand.p2.length, st.phase]).toEqual([1, 'play'])
+    const [rev] = give(st, 'p0', 'revelry'); play(st, 'p0', rev, 'p1')
+    const [again] = give(st, 'p1', 'negate')
+    E.handle(st, 'p0', { a: 'end' }, ctx())
+    expect([st.turn, st.ask.need, E.pub(st).step]).toEqual(['p1', 'negate', 'judge'])
+    E.handle(st, 'p1', { a: 'respond', id: again.id }, ctx())
+    expect([st.turn, st.phase, st.judge.p1.length]).toEqual(['p1', 'play', 0])
+  })
+  it('Harvest turns up a card each and everyone takes one in turn', () => {
+    const st = table(); const [h] = give(st, 'p0', 'harvest')
+    play(st, 'p0', h)
+    expect(E.pub(st).table).toHaveLength(5)
+    for (const p of ['p0', 'p1', 'p2', 'p3']) {
+      expect(st.ask).toMatchObject({ who: p, need: 'harvest' })
+      expect(E.handle(st, p, { a: 'pass' }, ctx())).toBeTruthy()
+      E.handle(st, p, { a: 'take', id: st.table[0].id }, ctx())
+    }
+    expect(st.order.map((p) => st.hand[p].length)).toEqual([1, 1, 1, 1, 1])
+    expect([st.table.length, st.phase]).toEqual([0, 'play'])
+  })
+  it('Rattan Armour flips for red, the Armour Breaker ignores it, and the Iron Shield stops volleys', () => {
+    const st = table(); st.equip.p1.armor = card('armor'); const [a] = give(st, 'p0', 'strike'); give(st, 'p1', 'block')
+    top(st, '♦')
+    play(st, 'p0', a, 'p1')
+    expect([st.phase, st.hp.p1]).toEqual(['play', 4])
+    st.struck = 0; st.equip.p0.weapon = card('breaker'); const [b] = give(st, 'p0', 'strike'); top(st, '♦')
+    play(st, 'p0', b, 'p1')
+    expect(st.ask).toMatchObject({ who: 'p1', need: 'block' })
+    E.handle(st, 'p1', { a: 'pass' }, ctx())
+    st.equip.p1.armor = card('shield'); const [v] = give(st, 'p0', 'volley')
+    play(st, 'p0', v)
+    expect(st.ask.who).toBe('p2')
+  })
+  it('Sabotage can clear a waiting card off a friend', () => {
+    const st = table(); const [r] = give(st, 'p0', 'raid'); st.judge.p2 = [card('revelry')]
+    play(st, 'p0', r, 'p2', { gear: 'revelry' })
+    expect(st.judge.p2).toEqual([])
+  })
   it('computer players finish every table size', () => {
     for (let n = 4; n <= 8; n++) for (let g = 0; g < 10; g++) {
       const st = E.create(ids(n), {}, ctx())
