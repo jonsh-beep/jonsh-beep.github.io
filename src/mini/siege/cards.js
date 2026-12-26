@@ -13,13 +13,13 @@ export const BUILDINGS = {
   mortar: { group: 'tower', zh: '臼炮', en: 'Mortar', art: 'mortar', cost: 70, hp: 150, range: 0.17, dmg: 34, every: 1.8, splash: 0.07, note: ['范围爆炸', 'Splash damage'] },
   frost: { group: 'tower', zh: '寒冰柱', en: 'Frost', art: 'frost', cost: 55, hp: 140, range: 0.14, dmg: 8, every: 0.9, slows: 1.6, note: ['让敌兵减速', 'Slows enemies'] },
   wall: { group: 'tower', zh: '拒马', en: 'Barricade', art: 'wall', cost: 30, hp: 190, note: ['挡住敌兵', 'Blocks the road'] },
-  campRunner: { group: 'camp', zh: '狐营', en: 'Fox camp', art: 'gate', unit: 'runner', cost: 50, hp: 150, note: ['每回合自动出疾狐', 'Free runners every round'] },
-  campSwarm: { group: 'camp', zh: '鬼营', en: 'Imp camp', art: 'gate', unit: 'swarm', cost: 90, hp: 150, note: ['每回合自动出小鬼群', 'A free swarm every round'] },
-  campBruiser: { group: 'camp', zh: '牛营', en: 'Ox camp', art: 'gate', unit: 'bruiser', cost: 130, hp: 180, note: ['每回合自动出铁牛', 'A free bruiser every round'] },
-  campSapper: { group: 'camp', zh: '貉营', en: 'Raccoon camp', art: 'gate', unit: 'sapper', cost: 140, hp: 150, note: ['每回合自动出雷貉', 'A free saboteur every round'] },
+  campRunner: { group: 'camp', zh: '狐营', en: 'Fox camp', art: 'denFox', unit: 'runner', cost: 50, hp: 150, note: ['每回合自动出疾狐', 'Free runners every round'] },
+  campSwarm: { group: 'camp', zh: '鬼营', en: 'Imp camp', art: 'denImp', unit: 'swarm', cost: 90, hp: 150, note: ['每回合自动出小鬼群', 'A free swarm every round'] },
+  campBruiser: { group: 'camp', zh: '牛营', en: 'Ox camp', art: 'denOx', unit: 'bruiser', cost: 130, hp: 180, note: ['每回合自动出铁牛', 'A free bruiser every round'] },
+  campSapper: { group: 'camp', zh: '貉营', en: 'Raccoon camp', art: 'denRaccoon', unit: 'sapper', cost: 140, hp: 150, note: ['每回合自动出雷貉', 'A free saboteur every round'] },
   drum: { group: 'aura', zh: '战鼓旗', en: 'War banner', art: 'banner', cost: 90, hp: 140, power: 0.25, note: ['这一路我军更猛更快', 'Your troops on this lane hit harder and move faster'] },
-  ward: { group: 'aura', zh: '护灵阵', en: 'Ward', art: 'shield', cost: 90, hp: 140, power: 0.25, note: ['这一路我方塔更强', 'Your towers on this lane hit harder and take less'] },
-  mint: { group: 'aura', zh: '聚宝箱', en: 'Treasury', art: 'mint', cost: 80, hp: 110, coins: 30, note: ['每回合生灯币', 'Coins every round'] },
+  ward: { group: 'aura', zh: '护灵阵', en: 'Ward', art: 'ward', cost: 90, hp: 140, power: 0.25, note: ['这一路我方塔更强', 'Your towers on this lane hit harder and take less'] },
+  mint: { group: 'aura', zh: '聚宝箱', en: 'Treasury', art: 'chest', cost: 80, hp: 110, coins: 30, note: ['每回合生灯币', 'Coins every round'] },
 }
 export const GROUPS = { tower: ['防御塔', 'Towers'], camp: ['兵营', 'Camps'], aura: ['光环与经济', 'Auras & coins'] }
 

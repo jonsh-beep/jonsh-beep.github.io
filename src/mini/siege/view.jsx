@@ -1,7 +1,8 @@
 // Lane Siege screens. The TV is the battlefield; every choice is made on the phones.
 import { useEffect, useState } from 'react'
 import { useT } from '../../i18n'
-import { Piece } from './art'
+import { Piece, teamArt } from './art'
+import { ART } from '../../components/art/Art'
 import { Avatar } from '../../components/art/Avatars'
 import { TEAMS, TEAM, BUILDINGS, GROUPS, UNITS, NUDGES, MODES, MAX_LVL, slotX, enemyOf, troopUpCost, laneName, onLane } from './cards'
 import { secs } from '../ui'
@@ -21,33 +22,29 @@ function useSecs(deadline) {
   return secs(deadline)
 }
 
-// a building as it looks on the field: red ones face right, blue ones face left, camps wear the troop they make
+// a building as it looks on the field: cannons face the enemy, banners fly their team's colours
 function Look({ kind, team, size }) {
   const d = BUILDINGS[kind]
-  return (
-    <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
-      <Piece k={d.art} size={size} color={TEAM[team].color} flip={team === 'red' && d.art === 'mortar'} />
-      {d.unit && <span className="absolute flex items-center justify-center rounded-full" style={{ left: '50%', bottom: -2, width: size * 0.56, height: size * 0.56, marginLeft: -size * 0.28, background: CREAM, border: `2px solid ${TEAM[team].color}` }}><Piece k={d.unit} size={size * 0.48} flip={team === 'blue'} /></span>}
-    </span>
-  )
+  return <Piece k={teamArt(d.art, team)} size={size} flip={team === 'red' && d.art === 'mortar'} />
 }
 
 // ---- TV: the battlefield only ----
-const FIELD_W = 1232, FIELD_H = 522, BASE_W = 56
+const FIELD_W = 1240, FIELD_H = 530, BASE_W = 62, GAP = 16
 // Each lane is a road from the red lantern on the left to the blue lantern on the right, with a strip of lawn above it for
 // both teams' buildings. Six lanes or more stand in two columns, so nothing gets too small to read from the sofa.
 function layout(n) {
-  const cols = n > 5 ? 2 : 1, rows = Math.ceil(n / cols), colW = FIELD_W / cols, rowH = FIELD_H / rows, span = colW - 2 * (BASE_W + 12)
+  const cols = n > 5 ? 2 : 1, rows = Math.ceil(n / cols), colW = (FIELD_W - GAP * (cols - 1)) / cols, rowH = FIELD_H / rows, span = colW - 2 * (BASE_W + 12)
   const tile = Math.min(90, Math.round(rowH * 0.53), Math.round(span * 0.13) - 2), road = Math.min(64, Math.round(rowH * 0.34)), unit = Math.min(72, Math.round(road * 1.3))
   const lanes = Array.from({ length: n }, (_, l) => {
-    const x0 = Math.floor(l / rows) * colW, top = (l % rows) * rowH + Math.max(0, (rowH - tile - road - 4) / 2 - 3)
+    const x0 = Math.floor(l / rows) * (colW + GAP), top = (l % rows) * rowH + Math.max(0, (rowH - tile - road - 4) / 2 - 3)
     const from = x0 + BASE_W + 12
     return { x0, top, towerY: top + tile / 2, roadY: top + tile + 4 + road / 2, along: (x) => from + x * span }
   })
   return { cols, rows, colW, rowH, tile, road, unit, span, lanes }
 }
-const LAWN = { backgroundColor: '#7fb547', backgroundImage: 'conic-gradient(rgba(255,255,255,.13) 25%, rgba(0,0,0,.04) 0 50%, rgba(255,255,255,.13) 0 75%, rgba(0,0,0,.04) 0)', backgroundSize: '104px 104px' }
-const DIRT = { backgroundColor: '#d3ab6e', backgroundImage: 'radial-gradient(circle at 30% 35%, rgba(122,88,45,.35) 3px, transparent 4px), radial-gradient(circle at 75% 70%, rgba(255,240,205,.55) 4px, transparent 5px)', backgroundSize: '46px 30px, 62px 38px' }
+// the garden the lanes run through, and a flagstone path between bamboo rails (both painted)
+const MEADOW = { backgroundImage: `url(${ART('siege-bg.jpg')})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+const PATH = { backgroundImage: `url(${ART('siege/road.webp')})`, backgroundSize: 'auto 100%', backgroundRepeat: 'repeat-x' }
 const Burst = ({ x, y, size }) => <svg className="absolute animate-pulse pointer-events-none" style={{ left: x - size / 2, top: y - size / 2 }} width={size} height={size} viewBox="0 0 100 100"><path d="M50 4 L61 34 L93 22 L72 50 L95 74 L62 68 L52 96 L40 68 L8 80 L28 52 L6 28 L38 34 Z" fill="#ffe14a" stroke="#c4531d" strokeWidth="6" /></svg>
 
 function Team({ side, u, by, t }) {
@@ -102,24 +99,28 @@ function Field({ u, by, t }) {
     return foe ? [{ key: o.id, lane: o.lane, x: (o.x + foe.x) / 2 }] : []
   })
   return (
-    <div className="absolute overflow-hidden" style={{ left: 20, top: 140, width: FIELD_W + 8, height: FIELD_H + 8, borderRadius: 24, border: `4px solid ${INK}`, textShadow: 'none', ...LAWN }}>
+    <div className="absolute" style={{ left: 20, top: 140, width: FIELD_W, height: FIELD_H, textShadow: 'none' }}>
+      {Array.from({ length: L.cols }, (_, c) => TEAMS.map((team) => {
+        const x = c * (L.colW + GAP) + (team === 'red' ? 0 : L.colW - BASE_W)
+        return <div key={c + team} className="absolute" style={{ left: x - 4, top: 14, bottom: 14, width: BASE_W, borderRadius: 30, background: `linear-gradient(${team === 'red' ? 90 : 270}deg, ${TEAM[team].color}77, ${TEAM[team].color}00)` }} />
+      }))}
       {L.lanes.map((lane, l) => {
         const rush = u.warn.filter((w) => w.lane === l)
         const has = (team, kind) => u.builds.some((b) => b.team === team && b.lane === l && b.kind === kind)
         return <div key={l}>
-          {TEAMS.map((team) => has(team, 'ward') && <div key={team} className="absolute animate-pulse" style={{ left: lane.along(team === 'red' ? 0.05 : 0.55), width: L.span * 0.4, top: lane.top, height: L.tile, borderRadius: '50%', background: `radial-gradient(closest-side, ${TEAM[team].color}55, transparent)` }} />)}
-          <div className="absolute" style={{ left: lane.x0 + 30, width: L.colW - 60, top: lane.roadY - L.road / 2, height: L.road, borderTop: '4px solid #9a7642', borderBottom: '4px solid #9a7642', boxShadow: '0 3px 0 rgba(40,70,20,.3)', ...DIRT }} />
-          {TEAMS.map((team) => has(team, 'drum') && <div key={team} className="absolute" style={{ left: lane.along(team === 'red' ? 0 : 0.5), width: L.span * 0.5, top: lane.roadY - L.road / 2 + 4, height: L.road - 8, background: `repeating-linear-gradient(${team === 'red' ? 60 : 120}deg, ${TEAM[team].color}40 0 12px, transparent 12px 28px)` }} />)}
-          <div className="absolute" style={{ left: lane.along(0.5) - 2, top: lane.roadY - L.road / 2 + 6, height: L.road - 12, borderLeft: '4px dashed rgba(122,88,45,.6)' }} />
-          <div className="absolute flex gap-1 justify-center" style={{ left: lane.along(0.5) - 70, width: 140, top: lane.top + 2 }}>
-            <span className="font-black rounded-full px-2 whitespace-nowrap" style={{ fontSize: 13, lineHeight: '18px', background: rush.length === 1 ? TEAM[rush[0].team].color : rush.length ? '#7b3fa0' : 'rgba(30,55,20,.7)', color: '#fff' }}>{rush.length > 0 && '❗'}{t(...laneName(l, n))}</span>
+          {TEAMS.map((team) => has(team, 'ward') && <div key={team} className="absolute animate-pulse" style={{ left: lane.along(team === 'red' ? 0.05 : 0.55), width: L.span * 0.4, top: lane.top, height: L.tile, borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(160,255,200,.6), transparent)' }} />)}
+          <div className="absolute" style={{ left: lane.x0 + 34, width: L.colW - 68, top: lane.roadY - L.road / 2, height: L.road, borderRadius: L.road / 2, boxShadow: '0 5px 10px rgba(40,60,20,.28)', ...PATH }} />
+          {TEAMS.map((team) => has(team, 'drum') && <div key={team} className="absolute animate-pulse" style={{ left: lane.along(team === 'red' ? 0 : 0.5), width: L.span * 0.5, top: lane.roadY - L.road / 2 + 6, height: L.road - 12, borderRadius: L.road / 2, background: `linear-gradient(${team === 'red' ? 90 : 270}deg, ${TEAM[team].color}77, ${TEAM[team].color}11)` }} />)}
+          <div className="absolute flex justify-center" style={{ left: lane.along(0.5) - 70, width: 140, top: lane.top + 2 }}>
+            <span className="font-black rounded-full px-2 whitespace-nowrap" style={{ fontSize: 13, lineHeight: '18px', background: rush.length === 1 ? TEAM[rush[0].team].color : rush.length ? '#7b3fa0' : 'rgba(250,246,236,.92)', color: rush.length ? '#fff' : INK, border: `2px solid ${rush.length ? '#fff' : INK}`, boxShadow: '0 2px 0 rgba(36,41,46,.3)' }}>{rush.length > 0 && '❗'}{t(...laneName(l, n))}</span>
           </div>
           {TEAMS.flatMap((team) => [0, 1, 2].map((k) => {
             const b = u.builds.find((o) => o.team === team && o.lane === l && o.slot === k), x = lane.along(slotX(team, k)), size = L.tile, wall = b?.kind === 'wall', color = TEAM[team].color
             return <div key={team + k} className="absolute" style={{ left: x - size / 2, top: lane.towerY - size / 2, width: size, height: size }}>
-              <div className="absolute" style={{ left: 3, right: 3, bottom: 0, height: size * 0.4, borderRadius: '50%', background: b ? `${color}66` : 'rgba(105,72,34,.22)', border: b ? `3px solid ${color}` : `2px dashed ${team === 'red' ? 'rgba(255,205,195,.85)' : 'rgba(205,228,255,.85)'}` }} />
-              {b && !wall && <div className="absolute" style={{ left: 0, top: -3, opacity: b.off ? 0.4 : 1, filter: 'drop-shadow(0 3px 2px rgba(30,50,10,.45))' }}><Look kind={b.kind} team={team} size={size} /></div>}
-              {wall && <span className="absolute inset-x-0 bottom-0 flex items-center justify-center font-black text-white" style={{ height: size * 0.4, fontSize: size * 0.24 }}>▼</span>}
+              {/* a round stone pad marks each spot; a built one glows in its team's colour */}
+              <div className="absolute" style={{ left: 2, right: 2, bottom: -1, height: size * 0.36, borderRadius: '50%', background: b ? `radial-gradient(closest-side, ${color}cc, ${color}44 70%, transparent)` : 'radial-gradient(closest-side, rgba(245,236,208,.85), rgba(214,199,160,.55) 70%, transparent)', border: b ? 'none' : `1.5px solid ${color}88` }} />
+              {b && !wall && <div className="absolute" style={{ left: -size * 0.08, top: -size * 0.18, opacity: b.off ? 0.4 : 1, filter: 'drop-shadow(0 4px 3px rgba(30,50,10,.4))' }}><Look kind={b.kind} team={team} size={size * 1.16} /></div>}
+              {wall && <span className="absolute inset-x-0 bottom-0 flex items-center justify-center font-black text-white" style={{ height: size * 0.36, fontSize: size * 0.22 }}>▼</span>}
               {b && <>
                 {b.lvl > 1 && <span className="absolute -bottom-1 -right-1 rounded-full px-1 font-black" style={{ fontSize: 11, lineHeight: '13px', background: '#ffd94d', color: INK, border: `2px solid ${INK}` }}>{b.lvl}★</span>}
                 <span className="absolute -top-1 -left-2"><Avatar a={by[b.by]?.avatar} size={Math.max(18, size * 0.36)} /></span>
@@ -133,10 +134,11 @@ function Field({ u, by, t }) {
         </div>
       })}
 
+      {/* each team's lantern tower guards its end of the lanes */}
       {Array.from({ length: L.cols }, (_, c) => TEAMS.map((team) => (
-        <div key={c + team} className="absolute flex flex-col items-center justify-center" style={{ left: c * L.colW + (team === 'red' ? 4 : L.colW - BASE_W - 4), top: 6, bottom: 6, width: BASE_W, borderRadius: 16, background: TEAM[team].color, border: `3px solid ${INK}` }}>
-          <div style={{ filter: 'drop-shadow(0 0 12px rgba(255,235,150,.95))' }}><Piece k="core" size={52} /></div>
-          <b className="text-lg text-white">{u.core[team]}</b>
+        <div key={c + team} className="absolute flex flex-col items-center justify-center" style={{ left: c * (L.colW + GAP) + (team === 'red' ? -14 : L.colW - BASE_W - 14), top: 0, bottom: 0, width: BASE_W + 28 }}>
+          <div style={{ filter: `drop-shadow(0 0 10px rgba(255,226,140,.9)) drop-shadow(0 6px 4px rgba(30,40,10,.35))` }}><Piece k={teamArt('tower', team)} size={BASE_W + 40} /></div>
+          <b className="rounded-full px-3 text-lg text-white -mt-1" style={{ background: TEAM[team].color, border: `3px solid ${INK}` }}>{u.core[team]}</b>
         </div>
       )))}
 
@@ -146,11 +148,13 @@ function Field({ u, by, t }) {
 
       {u.units.map((o) => {
         const lane = L.lanes[o.lane], color = TEAM[o.team].color, size = L.unit * (o.lvl > 1 ? 1 + (o.lvl - 1) * 0.08 : 1)
+        // a crowd spreads across the path, and only its leader wears the owner's face
+        const spread = ((o.id % 3) - 1) * L.road * 0.13, leads = u.units.find((p) => p.lane === o.lane && p.by === o.by).id === o.id
         return (
-          <div key={o.id} className="absolute" style={{ left: lane.along(o.x) - size / 2, top: lane.roadY - size / 2 + (o.team === 'red' ? -7 : 1), width: size, height: size, transition: 'left .2s linear' }}>
+          <div key={o.id} className="absolute" style={{ left: lane.along(o.x) - size / 2, top: lane.roadY - size / 2 + (o.team === 'red' ? -5 : 1) + spread, width: size, height: size, zIndex: 10 + (o.id % 3), transition: 'left .2s linear' }}>
             <div className="absolute" style={{ left: '8%', right: '8%', bottom: -1, height: 12, borderRadius: '50%', background: color, opacity: 0.75 }} />
             <div className="absolute inset-0" style={{ filter: o.slow ? 'drop-shadow(0 0 6px #7fd8ff) drop-shadow(0 0 4px #7fd8ff)' : o.guard ? 'drop-shadow(0 0 6px #fff27a) drop-shadow(0 0 4px #fff27a)' : 'none' }}><Piece k={o.kind} size={size} flip={o.team === 'blue'} /></div>
-            <span className="absolute -top-1 -right-2"><Avatar a={by[o.by]?.avatar} size={Math.max(16, L.unit * 0.34)} /></span>
+            {leads && <span className="absolute -top-1 -right-2"><Avatar a={by[o.by]?.avatar} size={Math.max(18, L.unit * 0.36)} /></span>}
             {o.lvl > 1 && <span className="absolute -top-2 left-0 font-black" style={{ color: '#ffe14a', textShadow: '0 1px 2px #000', fontSize: 12 }}>{'★'.repeat(o.lvl - 1)}</span>}
             <div className="absolute rounded-full overflow-hidden" style={{ left: 6, right: 6, bottom: -5, height: 7, background: '#3a241a', border: `1.5px solid ${INK}` }}><div className="h-full" style={{ width: `${o.hp * 100}%`, background: o.team === 'red' ? '#ff7a5c' : '#5cb0ff' }} /></div>
           </div>
@@ -209,7 +213,7 @@ function MiniMap({ s, t, at, setAt }) {
     </button>
   }
   return (
-    <div className="flex flex-col gap-1.5 p-2 rounded-2xl shrink-0" style={{ border: `3px solid ${INK}`, ...LAWN, backgroundSize: '64px 64px' }}>
+    <div className="flex flex-col gap-1.5 p-2 rounded-2xl shrink-0" style={{ border: `3px solid ${INK}`, ...MEADOW }}>
       {Array.from({ length: s.lanes }, (_, l) => {
         const label = laneName(l, s.lanes), queued = s.queue.filter((q) => q.lane === l), rush = s.warn.some((w) => w.lane === l && w.team !== s.mine), sel = at[0] === l
         return (
@@ -220,7 +224,7 @@ function MiniMap({ s, t, at, setAt }) {
               <span className="w-1 self-stretch rounded" style={{ background: 'rgba(255,255,255,.7)' }} />
               {[2, 1, 0].map((k) => spot('blue', l, k))}
             </div>
-            <div className="flex items-center justify-center gap-0.5 rounded-full overflow-hidden" style={{ marginLeft: 48, minHeight: queued.length ? 20 : 8, borderTop: '2px solid #9a7642', borderBottom: '2px solid #9a7642', ...DIRT }}>
+            <div className="flex items-center justify-center gap-0.5 rounded-full overflow-hidden" style={{ marginLeft: 48, height: queued.length ? 22 : 11, ...PATH }}>
               {queued.map((q, i) => <Piece key={i} k={q.kind} size={18} flip={s.mine === 'blue'} />)}
             </div>
           </div>
