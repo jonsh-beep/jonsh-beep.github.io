@@ -12,18 +12,12 @@ const idiom = (st, pid) => {
   if (st.phase !== 'turn' || st.lives[pid] <= 0) return null
   if (st.order[st.turn % st.order.length] !== pid) return null
   const need = st.chain[st.chain.length - 1].w[3]
+  // now and then a computer player is stumped too and lets the clock run out, so people can win
+  const luck = [...`${pid}:${st.chain.length}:${need}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+  if (luck % 100 < 15) return null
   const opts = (STARTS[need] || []).filter((w) => !st.used.includes(w))
-  if (opts.length) {
-    // prefer words that leave opponents with options, but just pick randomly among a few
-    return { a: 'say', text: pick(opts) }
-  }
-  // no dictionary idiom left: invent a 4-char phrase (accepted for +1)
-  const fill = '天地人心风云山水花月'
-  for (let i = 0; i < 20; i++) {
-    const w = need + pick([...fill]) + pick([...fill]) + pick([...fill])
-    if (HAN4.test(w) && !st.used.includes(w)) return { a: 'say', text: w }
-  }
-  return null
+  // no invented phrases: the dictionary running dry is what ends a chain
+  return opts.length ? { a: 'say', text: pick(opts) } : null
 }
 
 // ---- 印加宝藏 ----

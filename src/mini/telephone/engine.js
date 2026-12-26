@@ -6,6 +6,9 @@ export const TEXT_MS = 60000, DRAW_MS = 90000
 export const stepType = (step) => (step % 2 === 1 ? 'text' : 'draw')
 const dur = (step) => (stepType(step) === 'draw' ? DRAW_MS : TEXT_MS)
 
+// a long line keeps its whole shape with fewer points, instead of losing its end
+const thin = (pts, max) => { const p = (Array.isArray(pts) ? pts : []).filter(Array.isArray); return p.length <= max ? p : Array.from({ length: max }, (_, i) => p[Math.round((i * (p.length - 1)) / (max - 1))]) }
+
 export function create(ids, { steps = 3, mode = 'parallel' } = {}, ctx) {
   const n = ids.length
   const maxS = n % 2 ? n : n - 1 // nobody should get a chain they already touched
@@ -73,7 +76,7 @@ export function handle(st, pid, msg, ctx) {
     if (!text) return 'write something'
     entry = { by: pid, type, text }
   } else {
-    const strokes = (Array.isArray(msg.strokes) ? msg.strokes : []).slice(0, 80).map((k) => ({ c: String(k.c).slice(0, 9), w: Math.min(40, Number(k.w) || 8), p: (k.p || []).slice(0, 400).map((p) => [Math.round(p[0]), Math.round(p[1])]) })).filter((k) => k.p.length)
+    const strokes = (Array.isArray(msg.strokes) ? msg.strokes : []).slice(0, 80).map((k) => ({ c: String(k.c).slice(0, 9), w: Math.min(40, Number(k.w) || 8), p: thin(k.p, 400).map((p) => [Math.round(p[0]), Math.round(p[1])]) })).filter((k) => k.p.length)
     entry = { by: pid, type, strokes }
   }
   st.chains[cIdx(st, pid)].entries.push(entry)

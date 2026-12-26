@@ -261,7 +261,7 @@ function stdFans(h, F, v, waits, add) {
   chowCombo('清龙', 3, (p) => sameSuit(p) && xs(p).map(num).join() === '0,3,6')
   chowCombo('一色三步高', 3, (p) => sameSuit(p) && (stepped(p, 1) || stepped(p, 2)))
   if (combos(psuit, 3).some((p) => threeSuits(p) && new Set(p.map((s) => num(s.x))).size === 1)) add('三同刻')
-  else if (combos(psuit, 2).some((p) => suit(p[0].x) !== suit(p[1].x) && num(p[0].x) === num(p[1].x))) add('双同刻')
+  else for (const p of combos(psuit, 2)) if (suit(p[0].x) !== suit(p[1].x) && num(p[0].x) === num(p[1].x)) add('双同刻')
   if (combos(psuit, 3).some((p) => threeSuits(p) && stepped(p, 1))) add('三色三节高')
   chowCombo('花龙', 3, (p) => threeSuits(p) && p.map((s) => num(s.x)).sort().join() === '0,3,6')
   chowCombo('三色三同顺', 3, (p) => threeSuits(p) && new Set(p.map((s) => num(s.x))).size === 1)
@@ -304,7 +304,9 @@ function stdFans(h, F, v, waits, add) {
 function finishMcr(h, names) {
   const have = new Set(names)
   const banned = new Set()
-  Object.keys(EXCLUDES).forEach((k) => { if (have.has(k)) EXCLUDES[k].forEach((x) => banned.add(x)) })
+  Object.keys(EXCLUDES).forEach((k) => { if (k !== '不求人' && have.has(k)) EXCLUDES[k].forEach((x) => banned.add(x)) })
+  // 不求人 takes 自摸 with it only when it is counted itself (七对 and 四暗刻 drop it, and 自摸 then stands)
+  if (have.has('不求人') && !banned.has('不求人')) EXCLUDES.不求人.forEach((x) => banned.add(x))
   const list = names.filter((n) => !banned.has(n))
   if (!list.length) list.push('无番和')
   const tally = new Map()
@@ -342,6 +344,16 @@ function mcrScore(h) {
     add('组合龙')
     const rest = [...d.sets, ...h.melds]
     if (rest[0].type === 'chow' && d.pair < 27) add('平和')
+    for (const s of rest) { // the fourth set scores like any other
+      if (s.type === 'chow') continue
+      if (s.x >= 31) add('箭刻')
+      else {
+        if (s.x === 27 + h.roundWind) add('圈风刻')
+        if (s.x === 27 + h.seatWind) add('门风刻')
+        if (isYao(s.x) && s.x !== 27 + h.roundWind && s.x !== 27 + h.seatWind) add('幺九刻')
+      }
+      if (s.type === 'kong') add(s.open ? '明杠' : '暗杠')
+    }
     tileFans(F, add); winFans(h, F, add)
     if (waits.length === 1 && d.pair === h.win) add('单钓将')
   })

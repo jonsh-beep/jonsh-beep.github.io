@@ -15,7 +15,9 @@ export function create(ids, { rounds = 1 }, ctx) {
 const arm = (st, ms, ctx) => { st.deadline = ms ? Date.now() + ms : null; ctx?.timer('t', ms || null) }
 function startWrite(st, ctx) {
   const n = st.order.length
-  st.mus = st.order.map((p, i) => ({ prompt: st.prompts[st.pi++ % st.prompts.length], a: p, b: st.order[(i + 1) % n], ans: {}, votes: {} }))
+  // a fresh private ring each round, sides shuffled, so nobody can work out who wrote which answer
+  const ring = shuffle(st.order)
+  st.mus = shuffle(ring.map((p, i) => { const [a, b] = shuffle([p, ring[(i + 1) % n]]); return { prompt: st.prompts[st.pi++ % st.prompts.length], a, b, ans: {}, votes: {} } }))
   st.m = 0; st.phase = 'write'; st.last = null; arm(st, WRITE_MS, ctx)
 }
 const mine = (st, pid) => st.mus.map((mu, i) => ({ i, mu })).filter(({ mu }) => mu.a === pid || mu.b === pid)
@@ -86,8 +88,9 @@ export function Rules({ big }) {
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg
   const [txt, setTxt] = useState({})
-  const [typedIn, setTypedIn] = useState(pub.mg.round)
-  if (typedIn !== pub.mg.round) { setTypedIn(pub.mg.round); setTxt({}) }
+  const writing = pub.mg.phase === 'write' ? pub.mg.round : 0
+  const [typedIn, setTypedIn] = useState(writing)
+  if (typedIn !== writing) { setTypedIn(writing); setTxt({}) }
   if (!m) return <Spectator t={t} />
   const mu = u.match
   return (

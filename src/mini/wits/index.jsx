@@ -15,7 +15,7 @@ export const QS = [
   ['吉萨大金字塔的原始高度约多少？', 'Original height of the Great Pyramid?', '米 m', 147], ['自由女神像（不含基座）有多高？', 'Statue of Liberty height without pedestal?', '米 m', 46], ['成年人体内约有多少升血液？', 'Litres of blood in an adult?', '升 L', 5],
   ['中国长城（含各朝代）总长约多少公里？', 'Total length of the Great Wall (all dynasties)?', '公里 km', 21196], ['一光年约等于多少万亿公里？', 'One light-year in trillion km?', '万亿公里', 9.46], ['标准足球场（国际比赛）长度约多少米？', 'Typical pitch length for international matches?', '米 m', 105],
   ['地球上有多少个大洲（按七大洲算）？', 'Continents on Earth?', '个', 7], ['一副麻将（标准）有多少张牌？', 'Tiles in a standard mahjong set?', '张', 144], ['成年人一般有多少颗恒牙（不含智齿）？', 'Adult permanent teeth without wisdom teeth?', '颗', 28],
-  ['太阳到地球平均距离约多少百万公里？', 'Earth–Sun distance in million km?', '百万公里', 150], ['一个标准乒乓球直径是多少毫米？', 'Diameter of a ping-pong ball in mm?', '毫米 mm', 40], ['世界人口约有多少亿（2022年底突破）？', 'World population in billions ×10 (2022)?', '×0.1 十亿 (80=8 billion)', 80],
+  ['太阳到地球平均距离约多少百万公里？', 'Earth–Sun distance in million km?', '百万公里', 150], ['一个标准乒乓球直径是多少毫米？', 'Diameter of a ping-pong ball in mm?', '毫米 mm', 40], ['世界人口约有多少亿（2022年底突破）？', 'World population in hundred millions (passed late 2022)?', '亿 (×100 million)', 80],
   ['一年中有多少个周？（约，整数）', 'Weeks in a year (rounded)?', '周', 52], ['标准魔方六个面一共有多少个色块？', 'Stickers on a standard Rubik’s cube (all faces)?', '个', 54], ['人类DNA有多少对染色体？', 'Chromosome pairs in humans?', '对', 23],
 ]
 const rnd2 = (x) => Math.round(x * 100) / 100
@@ -40,8 +40,8 @@ function reveal(st, ctx) {
   st.res = { answer: ans, win: win.idx, gain }; st.phase = 'reveal'; st.deadline = Date.now() + REVEAL_MS; ctx?.timer('t', REVEAL_MS)
 }
 function next(st, ctx) {
+  if (st.round + 1 >= st.rounds || st.round + 1 >= st.qs.length) { st.phase = 'over'; st.deadline = null; ctx?.timer('t', null); const top = Math.max(...st.order.map((p) => st.scores[p])); st.winner = st.order.filter((p) => st.scores[p] === top); return }
   st.round++
-  if (st.round >= st.rounds || st.round >= st.qs.length) { st.phase = 'over'; st.deadline = null; ctx?.timer('t', null); const top = Math.max(...st.order.map((p) => st.scores[p])); st.winner = st.order.filter((p) => st.scores[p] === top); return }
   startRound(st, ctx)
 }
 export function handle(st, pid, m, ctx) {
@@ -82,8 +82,9 @@ export function Rules({ big }) {
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg, [txt, setTxt] = useState(''), [sel, setSel] = useState([])
   // a number typed or a chip picked for the last question does not carry over
-  const [qAt, setQAt] = useState(u.round)
-  if (qAt !== u.round) { setQAt(u.round); setTxt(''); setSel([]) }
+  const asked = u.phase === 'over' ? 'over' : u.round
+  const [qAt, setQAt] = useState(asked)
+  if (qAt !== asked) { setQAt(asked); setTxt(''); setSel([]) }
   if (!m) return <Spectator t={t} />
   const by = byIdOf(pub.players)
   const head = <div className="flex items-center"><span className="cute text-xl">🎰 {u.round + 1}/{u.rounds}</span><span className="ml-3">⭐ {u.scores[me.pid]}</span><span className="ml-auto font-black text-amber-300">⏱ {secs(u.deadline)}s</span></div>

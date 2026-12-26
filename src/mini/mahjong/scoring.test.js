@@ -66,3 +66,13 @@ describe('Chinese Official fan', () => {
     expect(names(r)).toContain('喜相逢')
   })
 })
+
+describe('international fans found by the audit', () => {
+  const fans = (str, win, extra) => names(score(hand(str, win, extra), 'mcr'))
+  it('keeps 自摸 when 不求人 is dropped by a bigger hand', () => {
+    expect(fans('11m 33m 55p 77p 99s 22z 44z', '4z', { selfDraw: true })).toContain('自摸')
+    expect(fans('222m 444p 666s 888m 55p', '5p', { selfDraw: true })).toContain('自摸')
+  })
+  it('scores the fourth set beside a knitted straight', () => { expect(fans('147m 258p 369s 555z 22m', '2m')).toContain('箭刻') })
+  it('counts both double pungs', () => { expect(fans('222m 222p 555m 555p 88s', '8s')).toContain('双同刻×2') })
+})

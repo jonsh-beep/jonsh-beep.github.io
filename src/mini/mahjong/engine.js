@@ -130,7 +130,7 @@ function declareKong(st, pid, t, ctx) {
   if (count(st.hands[pid], t) === 4) {
     st.hands[pid] = st.hands[pid].filter((x) => x !== t)
     st.melds[pid].push({ type: 'kong', x: t, open: false })
-    log(st, 'kong', pid, t)
+    log(st, 'kong', pid) // no tile: a concealed kong stays concealed
     return turnTo(st, pid, ctx, true)
   }
   // adding to a pung can be robbed

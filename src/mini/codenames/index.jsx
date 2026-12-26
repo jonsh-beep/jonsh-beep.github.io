@@ -27,10 +27,13 @@ export function Phone({ pub, me, send, t }) {
   const [sel, setSel] = useState(null)
   const [word, setWord] = useState('')
   const [num, setNum] = useState(1)
+  const [at, setAt] = useState(`${u.phase}:${u.turn}:${u.words[0]}`)
+  if (at !== `${u.phase}:${u.turn}:${u.words[0]}`) { setAt(`${u.phase}:${u.turn}:${u.words[0]}`); setSel(null); setWord('') }
   if (!m) return <div className="flex-1 flex items-center justify-center opacity-70 p-6 text-center">{t('这局你是围观群众～', 'Spectating this game.')}</div>
   const byId = Object.fromEntries(pub.players.map((p) => [p.id, p]))
   const myTurn = u.turn === m.team
   const canPick = u.phase === 'guess' && myTurn && !m.spy
+  const chosen = sel != null && !u.revealed[sel] ? sel : null // a teammate may have opened it first
   const keyColor = (i) => (m.colors ? m.colors[i] : u.colors[i])
   return (
     <div className="flex-1 flex flex-col p-2 gap-2 overflow-auto">
@@ -61,12 +64,12 @@ export function Phone({ pub, me, send, t }) {
         {u.words.map((w, i) => {
           const rev = u.revealed[i], kc = keyColor(i)
           const cls = rev ? BG[u.colors[i]] + ' text-white opacity-90' : m.spy && kc ? 'border-2 ' + TINT[kc] : 'bg-white/15 border-2 border-transparent'
-          return <button key={i} disabled={!canPick || rev} onClick={() => setSel(i)} className={`rounded-xl py-3 px-0.5 text-[15px] font-black leading-tight ${cls} ${sel === i ? 'ring-4 ring-amber-300' : ''}`}>{w}</button>
+          return <button key={i} disabled={!canPick || rev} onClick={() => setSel(i)} className={`rounded-xl py-3 px-0.5 text-[15px] font-black leading-tight ${cls} ${chosen === i ? 'ring-4 ring-amber-300' : ''}`}>{w}</button>
         })}
       </div>
       {canPick && (
         <div className="flex gap-2">
-          <button disabled={sel == null} onClick={() => { send({ a: 'pick', i: sel }); setSel(null) }} className="btn bg-emerald-500 flex-1 !py-2">{sel != null ? t('确认：', 'Confirm: ') + u.words[sel] : t('点选一个词', 'Tap a word')}</button>
+          <button disabled={chosen == null} onClick={() => { send({ a: 'pick', i: chosen }); setSel(null) }} className="btn bg-emerald-500 flex-1 !py-2">{chosen != null ? t('确认：', 'Confirm: ') + u.words[chosen] : t('点选一个词', 'Tap a word')}</button>
           <button onClick={() => send({ a: 'end' })} className="rounded-xl bg-white/15 px-3 font-black">{t('结束回合', 'End turn')}</button>
         </div>
       )}

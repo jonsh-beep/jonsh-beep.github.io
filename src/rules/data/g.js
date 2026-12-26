@@ -106,7 +106,7 @@ export default {
       ['猜', 'Guess', `限时 ${s(WL.GUESS_MS)} 秒。所有猜的人都锁定就马上揭晓。`, `${s(WL.GUESS_MS)} s. Reveals as soon as every guesser has locked.`],
       ['揭晓', 'Reveal', `电视显示目标和每个人的指针，停 ${s(WL.REVEAL_MS)} 秒。`, `The TV shows the target and everyone’s needle for ${s(WL.REVEAL_MS)} s.`],
       ['设置和按钮', 'Setting and buttons'],
-      ['回合数：每人一轮 / 3 / 5 / 8', 'Rounds: one each / 3 / 5 / 8', '默认每人当一次灵感者。', 'By default each player is Psychic once.'],
+      ['回合数：每人一轮 / 3 / 5 / 8', 'Rounds: one each / 3 / 5 / 8', '默认每个真人当一次灵感者（电脑不当）。', 'By default each person is Psychic once (computer players never are).'],
       ['锁定答案 🔒', 'Lock in 🔒', '交出指针位置。锁定后不能改。', 'Sends your needle position. It cannot be changed after.'],
       ready('揭晓画面', 'the reveal screen', s(WL.REVEAL_MS)),
       skip('猜的时候马上揭晓；揭晓时马上进下一回合。', 'While guessing: reveals now. On the reveal: starts the next round.'),
@@ -131,7 +131,7 @@ export default {
     items: [
       ['队伍和身份', 'Teams and roles'],
       ['红队 / 蓝队', 'Red / Blue', '开局随机分队。单数人时红队多 1 人。', 'Teams are random. With an odd number, Red has the extra player.'],
-      ['队长', 'Spymaster', '每队 1 人，整局不换（除非房主在出线索时按跳过）。手机看得到 25 张牌的颜色。轮到本队时给线索，不能点牌。', 'One per team, fixed unless the host skips during the clue step. Sees all 25 colours, gives the clue and cannot pick cards.'],
+      ['队长', 'Spymaster', '每队 1 人，整局不换（除非队长掉线，房主按跳过换人）。手机看得到 25 张牌的颜色。轮到本队时给线索，不能点牌。', 'One per team, fixed unless they disconnect and the host skips. Sees all 25 colours, gives the clue and cannot pick cards.'],
       ['队员', 'Operative', '本队其他人。只看得到已翻开的颜色，负责点牌。', 'The rest of the team. Sees only revealed colours and picks the cards.'],
       ['25 张牌', 'The 25 cards'],
       ['本队词（红 / 蓝）', 'Team words (red / blue)', '翻到本队的：还有次数就继续猜。翻到对方的：算给对方，换队。', 'Your colour: keep guessing if you have guesses left. Their colour: it counts for them and your turn ends.'],
@@ -143,7 +143,7 @@ export default {
       ['按钮', 'Buttons'],
       ['确认：某词', 'Confirm: word', '先点一张牌，再按确认才翻开。任何一个队员按了就算数。', 'Tap a card, then confirm to reveal it. Any one operative’s confirm counts.'],
       ['结束回合', 'End turn', '队员不想再猜就按，马上换队。一次都没猜也可以按。', 'Any operative can end the turn, even before guessing once.'],
-      skip('猜词阶段：结束当前队的回合。出线索阶段：队长换成本队下一位。', 'While guessing: ends the team’s turn. While waiting for a clue: the next teammate becomes Spymaster.'),
+      skip('猜词阶段：结束当前队的回合。出线索阶段：队长掉线就换本队下一位接任；队长还在就改由对方出线索。', 'While guessing: ends the team’s turn. While waiting for a clue: a disconnected Spymaster is replaced by the next teammate; otherwise the turn passes to the other team.'),
       END,
     ],
     hidden: [

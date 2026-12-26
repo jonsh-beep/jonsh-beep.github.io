@@ -25,17 +25,19 @@ function switchTurn(st) { st.turn = other(st.turn); st.phase = 'clue'; st.clue =
 export function handle(st, pid, msg, ctx) {
   const team = teamOf(st, pid)
   if (msg.a === 'next' && ctx.isHost && st.phase === 'guess') { st.log.push({ team: st.turn, ev: 'skip' }); switchTurn(st); return null }
-  // the host skipping a clue hands the spymaster's job to the next teammate, in case that phone has gone
+  // skipping a clue: a spymaster whose phone has gone is replaced. One who is still there has seen
+  // the key and must not move to the guessing side, so the team just loses the turn
   if (msg.a === 'next' && ctx.isHost && st.phase === 'clue') {
     const mates = st.teams[st.turn]
-    st.spy[st.turn] = mates[(mates.indexOf(st.spy[st.turn]) + 1) % mates.length]
+    if (!ctx.online?.(st.spy[st.turn])) st.spy[st.turn] = mates[(mates.indexOf(st.spy[st.turn]) + 1) % mates.length]
+    else { st.log.push({ team: st.turn, ev: 'skip' }); switchTurn(st) }
     return null
   }
   if (!team) return null
   if (msg.a === 'clue' && st.phase === 'clue') {
     if (team !== st.turn || pid !== st.spy[team]) return 'not your turn'
     const word = String(msg.word || '').trim().slice(0, 12)
-    const num = Math.max(0, Math.min(9, Math.round(Number(msg.num))))
+    const num = Math.max(0, Math.min(9, Math.round(Number(msg.num) || 0)))
     if (!word) return 'give a clue word'
     if (st.words.some((w, i) => !st.revealed[i] && (w === word || (w.length > 1 && word.includes(w)) || (word.length > 1 && w.includes(word))))) return 'the clue cannot be a word on the board'
     st.clue = { word, num, team }; st.left = num + 1; st.phase = 'guess'

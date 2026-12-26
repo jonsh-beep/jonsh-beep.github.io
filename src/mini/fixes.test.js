@@ -5,6 +5,7 @@ import * as chaos from './chaos/engine'
 import * as gate from './gate/engine'
 import * as doudizhu from './doudizhu/engine'
 import * as arch from './architects/engine'
+import * as codenames from './codenames/engine'
 import { MINI } from './registry'
 import { winnerNames } from '../views/TVScreen'
 
@@ -78,5 +79,36 @@ describe('wrong results', () => {
     expect(winnerNames({ players, mg: { order: ['p0', 'p1'], scores: { p0: 5, p1: 5 }, winner: 'p1' } })).toBe('B')
     expect(winnerNames({ players, mg: { order: ['p0', 'p1'], scores: { p0: 5, p1: 5 } } })).toBe('A、B')
     expect(winnerNames({ players, mg: { order: ['p0', 'p1'] } })).toBe(null)
+  })
+})
+
+describe('phones', () => {
+  it('a human thief can move (the message type is the envelope, not the transport)', () => {
+    const st = MINI.thief.create(ids(3), { ...MINI.thief.defaults }, clock().ctx())
+    const o = MINI.thief.priv(st, st.thief).options[0]
+    expect(MINI.thief.handle(st, st.thief, { type: 'mg', a: 'move', to: o.to }, clock().ctx())).toBeNull()
+    expect(st.thiefAt).toBe(o.to)
+  })
+  it('the camel screens never carry the dice order', () => {
+    const st = MINI.camel.create(ids(3), { ...MINI.camel.defaults }, clock().ctx())
+    st.dice = ['purple', 'red', 'blue']
+    expect(MINI.camel.pub(st).dice).toEqual(['red', 'blue', 'purple'])
+  })
+  it('the bomb keypad still works on a game read back from storage', () => {
+    const made = bomb.create(ids(3), { ...bomb.defaults }, clock().ctx())
+    const st = JSON.parse(JSON.stringify(made))
+    st.phase = 'play'; st.stage = st.stages.findIndex((s) => s.type === 'symbols')
+    const s = st.stages[st.stage], i = s.show.findIndex((x) => x[0] === s.order[0][0])
+    bomb.handle(st, bomb.defuser(st), { a: 'sym', i }, clock().ctx())
+    expect(s.done).toEqual([i])
+  })
+  it('a codenames skip keeps a spymaster who is still there', () => {
+    const st = codenames.create(ids(6), { ...MINI.codenames.defaults }, clock().ctx())
+    const team = st.turn, was = st.spy[team]
+    codenames.handle(st, 'host', { a: 'next' }, { ...clock().ctx(true), online: () => true })
+    expect([st.spy[team], st.turn === team]).toEqual([was, false])
+    st.turn = team
+    codenames.handle(st, 'host', { a: 'next' }, { ...clock().ctx(true), online: (p) => p !== was })
+    expect(st.spy[st.turn]).not.toBe(was)
   })
 })

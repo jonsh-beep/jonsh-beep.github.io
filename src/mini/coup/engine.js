@@ -133,7 +133,7 @@ export function handle(st, pid, m, ctx) {
     const k = st.cards[pid][m.i]; if (!k || k.dead) return 'bad card'
     doLose(st, pid, m.i, st.lose.next, ctx)
   } else if (st.phase === 'exchange' && m.a === 'keep' && pid === st.exch.pid) {
-    const picks = [...new Set(m.idx || [])].filter((i) => i >= 0 && i < st.exch.options.length)
+    const picks = [...new Set(m.idx || [])].filter((i) => Number.isInteger(i) && i >= 0 && i < st.exch.options.length)
     if (picks.length !== st.exch.keep) return `选 ${st.exch.keep} 张 / pick ${st.exch.keep}`
     finishExchange(st, picks, ctx)
   }

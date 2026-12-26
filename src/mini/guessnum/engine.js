@@ -93,7 +93,7 @@ export function handle(st, pid, msg, ctx) {
 export function pub(st) {
   return {
     phase: st.phase, mode: st.mode, max: st.max, digits: st.digits, round: st.round, rounds: st.rounds, order: st.order, scores: st.scores,
-    turn: st.phase === 'play' ? st.turn : null, deadline: st.deadline, lo: st.lo, hi: st.hi, history: st.history.slice(-24), used: st.history.length, result: st.result,
+    turn: st.phase === 'play' ? st.turn : null, deadline: st.deadline, lo: st.lo, hi: st.hi, history: st.mode === 'code' ? st.history : st.history.slice(-24), used: st.history.length, result: st.result,
   }
 }
 export const priv = (st, pid) => (st.order.includes(pid) ? { mine: st.phase === 'play' && st.turn === pid } : null)

@@ -423,7 +423,7 @@ export function pub(st) {
     counts: Object.fromEntries(st.order.map((p) => [p, total(st.res[p])])),
     scrollCounts: Object.fromEntries(st.order.map((p) => [p, st.scrolls[p].length])),
     merits: over ? Object.fromEntries(st.order.map((p) => [p, st.scrolls[p].filter((s) => s.k === 'merit').length])) : null,
-    guards: st.guards, roadLen: st.roadLen, longest: st.longest, largest: st.largest, need: st.need, offer: st.offer,
+    guards: st.guards, roadLen: st.roadLen, longest: st.longest, largest: st.largest, need: st.need, offer: st.offer, offers: st.offers,
     setupStep: st.phase === 'setup' ? st.setup.step : null, freeRoads: st.freeRoads, deckLeft: st.deck.length, winner: st.winner, events: st.events,
   }
 }

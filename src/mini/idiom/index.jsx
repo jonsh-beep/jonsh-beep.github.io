@@ -60,6 +60,8 @@ export function Rules({ big }) {
 export function Phone({ pub, me, send, t, err }) {
   const u = pub.mg, m = me.mg
   const [text, setText] = useState('')
+  const [saidAt, setSaidat] = useState(`${pub.mg.turn}:${pub.mg.total}`)
+  if (saidAt !== `${pub.mg.turn}:${pub.mg.total}`) { setSaidat(`${pub.mg.turn}:${pub.mg.total}`); setText('') }
   if (!m) return <Spectator t={t} />
   const by = byIdOf(pub.players)
   const mine = u.turn === me.pid, dead = u.lives[me.pid] <= 0

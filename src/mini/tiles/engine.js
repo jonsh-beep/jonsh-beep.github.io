@@ -154,7 +154,7 @@ export function handle(st, pid, msg, ctx) {
 
 export function pub(st) {
   return {
-    phase: st.phase, order: st.phase === 'over' ? ranking(st) : st.order, scores: Object.fromEntries(st.order.map((p) => [p, st.boards[p].score])),
+    phase: st.phase, winner: st.phase === 'over' ? ranking(st)[0] : null, order: st.phase === 'over' ? ranking(st) : st.order, scores: Object.fromEntries(st.order.map((p) => [p, st.boards[p].score])),
     turn: st.turn, first: st.first, deadline: st.deadline, round: st.round, factories: st.factories, center: st.center, marker: st.marker,
     boards: st.boards, bag: st.bag.length, result: st.result, events: st.events,
   }

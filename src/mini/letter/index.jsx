@@ -105,7 +105,7 @@ export function Phone({ pub, me, send, t }) {
       {m.must7 && <div className="text-center text-amber-300">{t('手上有 5 或 6，必须打出月姬', 'You hold a 5 or 6: you must play the Moon Maiden')}</div>}
 
       {u.result && <div className="rounded-2xl bg-amber-400/20 border-4 border-amber-400 p-3 text-center pop">
-        <div className="cute text-2xl">{u.phase === 'over' ? '🏆 ' : ''}{u.result.winners.map((x) => <Who key={x} p={by[x]} />)} {u.phase === 'over' ? t('赢得比赛！', 'wins the match!') : t('赢下本局！', 'takes the round!')}</div>
+        <div className="cute text-2xl">{u.phase === 'over' ? '🏆 ' : ''}{(u.phase === 'over' ? [u.result.champ] : u.result.winners).map((x) => <Who key={x} p={by[x]} />)} {u.phase === 'over' ? t('赢得比赛！', 'wins the match!') : t('赢下本局！', 'takes the round!')}</div>
         {u.phase === 'result' && mePid === pub.hostId && <button onClick={() => send({ a: 'next' })} className="btn bg-emerald-500 !py-2 mt-2 w-full">{t('下一局', 'Next round')}</button>}
       </div>}
 
@@ -206,7 +206,7 @@ export function TV({ v, t, name }) {
         </div>
         <div className="flex-1 flex flex-col items-center text-center gap-1">
           <div className={`cute ${u.phase === 'over' ? 'text-5xl text-amber-300' : 'text-3xl'}`}>
-            {u.phase === 'play' ? <>{t('轮到', 'Turn:')} {name(u.turn)}</> : <>{u.phase === 'over' ? '🏆 ' : '💌 '}{r.winners.map(name).join(t('、', ' & '))} {u.phase === 'over' ? t('赢得比赛！', 'wins the match!') : t('赢下本局！', 'takes the round!')}</>}
+            {u.phase === 'play' ? <>{t('轮到', 'Turn:')} {name(u.turn)}</> : <>{u.phase === 'over' ? '🏆 ' : '💌 '}{(u.phase === 'over' ? [r.champ] : r.winners).map(name).join(t('、', ' & '))} {u.phase === 'over' ? t('赢得比赛！', 'wins the match!') : t('赢下本局！', 'takes the round!')}</>}
           </div>
           {recent.map((e, i) => <div key={e.seq} className={i === recent.length - 1 ? 'text-2xl font-black pop' : 'text-lg'} style={{ opacity: i === recent.length - 1 ? 1 : 0.7 }}>{eventText(e, name, t)}</div>)}
         </div>

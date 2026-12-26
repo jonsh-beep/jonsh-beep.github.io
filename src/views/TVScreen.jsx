@@ -20,7 +20,9 @@ import { GameIcon } from '../components/art/Art'
 // who to congratulate: the game's own winner when it names one, otherwise everyone on the top score
 export function winnerNames(v) {
   const sc = v.mg.scores || v.mg.nw, order = v.mg.order || []
-  const named = [v.mg.winner].flat().filter((p) => v.players.some((q) => q.id === p))
+  // a team game names a team number: congratulate everyone on it
+  const given = typeof v.mg.winner === 'number' && v.mg.team ? order.filter((p) => v.mg.team[p] === v.mg.winner) : [v.mg.winner].flat()
+  const named = given.filter((p) => v.players.some((q) => q.id === p))
   const best = sc ? Math.max(...order.map((p) => sc[p])) : null
   const top = named.length ? named : sc ? order.filter((p) => sc[p] === best) : []
   return top.map((id) => v.players.find((p) => p.id === id)?.name).filter(Boolean).join('、') || null

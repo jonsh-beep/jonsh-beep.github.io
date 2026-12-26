@@ -8,9 +8,12 @@ export const pointsFor = (d) => (d <= 3 ? 4 : d <= 8 ? 3 : d <= 14 ? 2 : 0)
 
 export function create(ids, { rounds = 0 } = {}, ctx) {
   const n = ids.length
-  const total = rounds > 0 ? rounds : n
-  const st = { phase: 'guess', round: 0, rounds: total, order: shuffle(ids), spectra: shuffle(SPECTRA).slice(0, total), psychics: Array.from({ length: total }, (_, i) => shuffle(ids)[0] && 0), scores: Object.fromEntries(ids.map((id) => [id, 0])), guesses: {}, target: 0, last: null, deadline: null }
-  st.psychics = Array.from({ length: total }, (_, i) => st.order[i % n]) // everyone takes a turn
+  // the clue is spoken out loud, so computer players never have to give one
+  const people = ids.filter((id) => !String(id).startsWith('bot-')), givers = people.length ? people.length : n
+  const total = rounds > 0 ? rounds : givers
+  const st = { phase: 'guess', round: 0, rounds: total, order: shuffle(ids), spectra: shuffle(SPECTRA).slice(0, total), scores: Object.fromEntries(ids.map((id) => [id, 0])), guesses: {}, target: 0, last: null, deadline: null }
+  const pool = people.length ? st.order.filter((id) => !String(id).startsWith('bot-')) : st.order
+  st.psychics = Array.from({ length: total }, (_, i) => pool[i % pool.length]) // every person takes a turn
   startRound(st, ctx)
   return st
 }

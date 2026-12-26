@@ -6,6 +6,9 @@ export const defaults = { laps: 2 }
 export const TURN_MS = 40000, VOTE_MS = 60000, GUESS_MS = 45000
 const norm = (s) => String(s || '').trim().replace(/\s+/g, '').toLowerCase()
 
+// a long line keeps its whole shape with fewer points, instead of losing its end
+const thin = (pts, max) => { const p = (Array.isArray(pts) ? pts : []).filter(Array.isArray); return p.length <= max ? p : Array.from({ length: max }, (_, i) => p[Math.round((i * (p.length - 1)) / (max - 1))]) }
+
 export function create(ids, { laps = 2 } = {}, ctx) {
   const row = DRAW_WORDS[Math.floor(Math.random() * DRAW_WORDS.length)]
   const word = row[1 + Math.floor(Math.random() * (row.length - 1))]
@@ -41,7 +44,7 @@ export function handle(st, pid, msg, ctx) {
   }
   if (msg.a === 'stroke' && st.phase === 'draw') {
     if (current(st) !== pid) return 'not your turn'
-    const p = (msg.stroke?.p || []).slice(0, 500).map((q) => [Math.round(q[0]), Math.round(q[1])])
+    const p = thin(msg.stroke?.p, 500).map((q) => [Math.round(q[0]), Math.round(q[1])])
     if (!p.length) return 'draw something'
     st.strokes.push({ by: pid, c: String(msg.stroke.c || '#000').slice(0, 9), w: Math.min(30, Number(msg.stroke.w) || 10), p })
     nextTurn(st, ctx)

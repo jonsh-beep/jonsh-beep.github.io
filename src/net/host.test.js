@@ -22,6 +22,21 @@ describe('host', () => {
   })
   afterEach(() => { vi.useRealTimers(); delete globalThis.localStorage })
 
+  it('keeps a seat for the phone that took it, even after a TV reload', () => {
+    const l = link(host)
+    l.say({ type: 'hello', pid: 'a', key: 'mine', name: 'a', avatar: '🦊' })
+    for (const h of [host, (host.save(), new Host())]) {
+      const thief = link(h)
+      thief.say({ type: 'hello', pid: 'a', name: 'x', avatar: '🦊' })
+      thief.say({ type: 'hello', pid: 'a', key: 'wrong', name: 'x', avatar: '🦊' })
+      expect(thief.last('kicked').why).toBe('seat')
+      expect(h.table.players.a.name).toBe('a')
+      const back = link(h)
+      back.say({ type: 'hello', pid: 'a', key: 'mine', name: 'a', avatar: '🦊' })
+      expect(back.last('kicked')).toBeUndefined()
+    }
+  })
+
   it('shows a second screen the room without making it a player', () => {
     const a = player(host, 'a'), w = link(host)
     w.say({ type: 'watch' })

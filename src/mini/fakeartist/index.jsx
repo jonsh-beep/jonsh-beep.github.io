@@ -39,8 +39,9 @@ export function Phone({ pub, me, send, t }) {
   const [guess, setGuess] = useState('')
   const [padKey, setPadKey] = useState(0)
   // a line drawn but never sent (time ran out) must not sit there for the next turn
-  const [drawnAt, setDrawnAt] = useState(pub.mg.turn)
-  if (drawnAt !== pub.mg.turn) { setDrawnAt(pub.mg.turn); setStroke(null); setPadKey((k) => k + 1) }
+  const step = `${pub.mg.phase}:${pub.mg.turn}`
+  const [drawnAt, setDrawnAt] = useState(step)
+  if (drawnAt !== step) { setDrawnAt(step); setStroke(null); setGuess(''); setPadKey((k) => k + 1) }
   if (!m) return <div className="flex-1 flex items-center justify-center opacity-70 p-6 text-center">{t('这局你是围观群众～', 'Spectating this game.')}</div>
   const byId = Object.fromEntries(pub.players.map((p) => [p.id, p]))
   const nm = (id) => <Who p={byId[id]} />

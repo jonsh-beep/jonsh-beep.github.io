@@ -79,7 +79,7 @@ export function handle(st, pid, m, ctx) {
 }
 export function onTimer(st, n, ctx) { if (st.phase === 'play') roll(st, turnPid(st), ctx) }
 export const pub = (st) => ({
-  phase: st.phase, order: st.order, coins: st.coins, track: st.track, stacks: st.stacks, tiles: st.tiles, leg: st.leg, dice: st.dice, legBets: st.legBets, tickets: Object.fromEntries(CAMELS.map((c) => [c, st.tickets[c][0] || 0])),
+  phase: st.phase, order: st.order, coins: st.coins, track: st.track, stacks: st.stacks, tiles: st.tiles, leg: st.leg, dice: CAMELS.filter((c) => st.dice.includes(c)) /* which are left, never the order */, legBets: st.legBets, tickets: Object.fromEntries(CAMELS.map((c) => [c, st.tickets[c][0] || 0])),
   raceCount: Object.fromEntries(st.order.map((p) => [p, st.used[p].length])), turn: turnPid(st), deadline: st.deadline, log: st.log.slice(-6), lastMove: st.lastMove, final: st.final,
 })
 export const priv = (st, pid) => (st.order.includes(pid) ? { used: st.used[pid], race: [...st.race.win.filter((b) => b.pid === pid).map((b) => ({ ...b, kind: 'win' })), ...st.race.lose.filter((b) => b.pid === pid).map((b) => ({ ...b, kind: 'lose' }))] } : null)

@@ -210,6 +210,7 @@ function answer(st, pid, msg) {
     if (o.no.length >= st.order.length - 1) { st.offer = null; log(st, 'refused', from) }
     return null
   }
+  if (o.no.includes(pid)) return '你已经拒绝了这个请求 / you already said no'
   if (st.goods[pid][o.want] < o.m) return '你的货不够 / you do not have enough'
   const deal = { give: o.give, n: o.n, want: o.want, m: o.m }
   st.offer = null

@@ -21,6 +21,10 @@ const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.ra
 const SAVE = 'ph_tv_state'
 const USED = 'ph_uc_used'
 
+// built-in names such as "toString" pass "is this a key?" checks; no screen ever sends one except as typed text
+const BUILTIN = new Set(Object.getOwnPropertyNames(Object.prototype))
+const fishy = (m) => Object.entries(m).some(([k, v]) => k !== 'text' && k !== 'word' && typeof v === 'string' && BUILTIN.has(v))
+
 // The TV is the authoritative server. Private data (hole cards) is only ever sent
 // down the one DataConnection that belongs to that player.
 export class Host {
@@ -36,6 +40,7 @@ export class Host {
     this.hostLang = saved?.hostLang || null // the host phone's language; the TV follows it
     setTimeout(() => this.checkHost(), 25000) // restored room: if the saved host never comes back, pass the crown on
     this.order = saved?.order || [] // join order
+    this.keys = saved?.keys || {} // pid -> the secret of the phone that holds that seat
     this.game = saved?.game || 'poker' // poker | undercover
     this.uc = saved?.uc || null
     this.ucSettings = saved?.ucSettings || { spies: 1, white: false }
@@ -113,7 +118,7 @@ export class Host {
   }
   save() {
     if (this.dead) return // a host that has been taken down must not overwrite what comes after it
-    try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgDue: this.mgDue, mgIds: this.mgIds, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
+    try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgDue: this.mgDue, mgIds: this.mgIds, mgSettings: this.mgSettings, votes: this.votes, keys: this.keys })) } catch {}
   }
   // a tick of a realtime game: the screens get every frame, each phone only when something on it changed
   frame() {
@@ -143,6 +148,9 @@ export class Host {
     let pid = null
     c.on('data', (m) => {
       if (m.type === 'hello') {
+        // player ids are visible to everyone, so taking a seat back also needs that phone's own key
+        if (this.keys[m.pid] && this.keys[m.pid] !== m.key) { c.send({ type: 'kicked', why: 'seat' }); setTimeout(() => c.close(), 200); return }
+        if (m.key) this.keys[m.pid] = String(m.key)
         pid = m.pid
         const old = this.conns[pid]
         if (old && old !== c) { try { old.close() } catch {} }
@@ -263,7 +271,7 @@ export class Host {
       case 'hostTrSettings': if (this.isHost(pid)) this.trSettings = { rounds: Math.max(6, Math.min(8, Math.floor(m.rounds) || 7)) }; break
       case 'hostMgSettings': if (this.isHost(pid) && MINI[this.game]) this.mgSettings[this.game] = { ...(this.mgSettings[this.game] || {}), ...m.settings }; break
       case 'skipWait': { const s = this.skipState(); if (s?.ids.includes(pid)) { if (m.on === false) this.skip.on.delete(pid); else this.skip.on.add(pid); this.checkSkip(pid) } break }
-      case 'mg': { const G = MINI[this.game]; if (G && this.mg) err = G.handle(this.mg, pid, m, this.mgCtx(pid)) || null; break }
+      case 'mg': { const G = MINI[this.game]; if (G && this.mg && !fishy(m)) { try { err = G.handle(this.mg, pid, m, this.mgCtx(pid)) || null } catch (e) { console.warn('mg', this.game, e); err = 'invalid' } } break }
       case 'hostMgAgain': if (this.isHost(pid) && this.mg?.phase === 'over') { this.mgStart(); this.countRound() } break
       case 'tLock': if (this.tr) err = T.submit(this.tr, pid, m.bids, m.trap); break
       case 'hostTrNext': if (this.isHost(pid) && this.tr) { if (this.tr.phase === 'plan') T.resolve(this.tr); else if (this.tr.phase === 'reveal') T.nextRound(this.tr) } break
@@ -283,7 +291,7 @@ export class Host {
       case 'hostDealNow': if (this.isHost(pid) && t.phase === 'cut') { P.dealHole(t); this.afterChange() } break
       case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; this.uc = null; this.tr = null; this.mgClear(); if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
       case 'hostTransfer': if (this.isHost(pid) && m.pid !== pid && this.conns[m.pid] && !this.bots.has(m.pid) && t.players[m.pid]) { this.hostId = m.pid; this.emit() } break
-      case 'hostKick': if (this.isHost(pid) && m.pid !== pid) { const c = this.conns[m.pid]; P.leave(t, m.pid); this.order = this.order.filter((x) => x !== m.pid); if (c) { c.send({ type: 'kicked' }); setTimeout(() => c.close(), 200); delete this.conns[m.pid] } } break
+      case 'hostKick': if (this.isHost(pid) && m.pid !== pid) { const c = this.conns[m.pid]; P.leave(t, m.pid); this.order = this.order.filter((x) => x !== m.pid); if (c) { c.send({ type: 'kicked' }); setTimeout(() => c.close(), 200); delete this.conns[m.pid]; this.presence(m.pid, false); this.checkSkip() } } break
     }
     if (err) this.conns[pid]?.send({ type: 'error', msg: err })
     this.ucAfter()
@@ -291,7 +299,7 @@ export class Host {
     this.emit()
   }
   mgCtx(pid = null) {
-    return { pid, isHost: pid === this.hostId, now: Date.now(), timer: (name, ms) => this.mgTimer(name, ms) }
+    return { pid, isHost: pid === this.hostId, now: Date.now(), online: (id) => !!this.conns[id] || this.bots.has(id), timer: (name, ms) => this.mgTimer(name, ms) }
   }
   mgTimer(name, ms) {
     clearTimeout(this.mgTimers[name]); delete this.mgDue[name]

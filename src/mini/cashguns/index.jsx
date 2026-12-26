@@ -59,7 +59,9 @@ export function handle(st, pid, m, ctx) {
 export function onTimer(st, n, ctx) { if (st.phase === 'load') toDecide(st, ctx); else if (st.phase === 'decide') resolve(st, ctx); else if (st.phase === 'result') next(st, ctx) }
 export const pub = (st) => ({
   book: forTV(st), phase: st.phase, round: st.round, rounds: st.rounds, order: st.order, alive: st.alive, cash: st.cash, wounds: st.wounds, loot: st.loot, deadline: st.deadline, winner: st.winner,
-  locked: Object.keys(st.aims), targets: st.phase === 'load' ? null : Object.fromEntries(Object.entries(st.aims).map(([p, a]) => [p, a.to])), chosen: Object.keys(st.choice), res: st.res,
+  locked: Object.keys(st.aims), targets: st.phase === 'load' ? null : Object.fromEntries(Object.entries(st.aims).map(([p, a]) => [p, a.to])), chosen: Object.keys(st.choice),
+  // only a shot that lands shows it was live
+  res: st.res && { ...st.res, aims: Object.fromEntries(Object.entries(st.res.aims).map(([p, a]) => [p, { to: a.to, real: a.real && st.res.choice[p] !== 'duck' && st.res.choice[a.to] !== 'duck' }])) },
 })
 export const priv = (st, pid) => (st.order.includes(pid) ? { reals: st.reals[pid], aim: st.aims[pid] || null, choice: st.choice[pid] || null, alive: st.alive.includes(pid), book: forMe(st, pid) } : null)
 

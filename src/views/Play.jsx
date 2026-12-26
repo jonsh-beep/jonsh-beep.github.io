@@ -66,7 +66,7 @@ export default function Play({ room }) {
 
   if (!room) return <div className="p-8 text-center text-xl">{t('缺少房间码，请重新扫码。', 'Missing room code – scan the QR again.')}</div>
   if (!profile) return <Join key="new" onDone={(n, a) => setProfile(saveProfile(n, a))} />
-  if (d.conn === 'kicked') return <div className="p-8 text-center text-xl">{t('你已被房主移出房间。', 'You were removed by the host.')}</div>
+  if (d.conn === 'kicked') return <div className="p-8 text-center text-xl">{d.why === 'seat' ? t('这个座位属于另一台手机。', 'This seat belongs to another phone.') : t('你已被房主移出房间。', 'You were removed by the host.')}</div>
   const { pub, me } = d
   if (editing && pub?.stage !== 'game') return <Join key="edit" initial={profile} onDone={rename} onCancel={() => setEditing(false)} onLogout={logout} />
   return (

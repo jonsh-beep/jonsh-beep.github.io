@@ -90,7 +90,9 @@ export function handle(st, pid, m, ctx) {
     s.cut.push(i); if (i === s.target) solve(st, ctx); else strike(st, ctx)
   } else if (s.type === 'symbols' && m.a === 'sym') {
     const i = Number(m.i); if (!(i >= 0 && i < 4) || s.done.includes(i)) return null
-    if (s.show[i] === s.order[s.done.length]) { s.done.push(i); if (s.done.length === 4) solve(st, ctx) } else strike(st, ctx)
+    if (s.show[i][0] === s.order[s.done.length][0]) { // by value: a saved game comes back as copies
+      s.done.push(i); if (s.done.length === 4) solve(st, ctx)
+    } else strike(st, ctx)
   } else if (s.type === 'button') {
     if (m.a === 'press') s.pressAt = Date.now()
     else if (m.a === 'release' && s.pressAt) {

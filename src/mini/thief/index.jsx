@@ -47,7 +47,7 @@ export function handle(st, pid, m, ctx) {
   if (m.a === 'next' && ctx.isHost) { if (st.phase === 'thief') autoThief(st, ctx); else if (st.phase === 'hunt') hunt(st, ctx); return null }
   if (st.phase === 'thief' && pid === st.thief) {
     if (m.a === 'double') { if (st.tickets.double > 0 && !st.dbl && st.left === 1) { st.tickets.double--; st.dbl = true; st.left = 2 } return null }
-    if (m.a === 'move') return thiefMove(st, Number(m.to), m.type, ctx)
+    if (m.a === 'move') return thiefMove(st, Number(m.to), m.by, ctx) // m.type is the envelope's own 'mg'
   } else if (st.phase === 'hunt' && st.dets.includes(pid) && st.moves[pid] === undefined) {
     if (m.a === 'stay') st.moves[pid] = st.detAt[pid]
     else if (m.a === 'move') { const to = Number(m.to); if (!adj(st.detAt[pid]).some((o) => o.to === to)) return 'illegal move'; st.moves[pid] = to } else return null
@@ -114,7 +114,7 @@ export function Phone({ pub, me, send, t }) {
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">{head}
       <div className="text-center text-sm">{m.role === 'thief' ? (u.phase === 'thief' ? t('你是怪盗！选择一个发亮的车站逃跑', "You're the Thief! Pick a glowing station") + (m.left > 1 ? ' ×2' : '') : t('侦探们正在行动…', 'Detectives are moving…')) : (m.moved ? t('已移动，等待队友…', 'Moved – waiting…') : u.phase === 'hunt' ? t('商量好后点选发亮的相邻车站', 'Discuss, then tap a glowing neighbour') : t('怪盗正在逃跑…', 'Thief is moving…'))}</div>
       <MapSvg by={by} detAt={u.detAt} thiefAt={m.role === 'thief' ? m.at : null} thief={u.thief} ghost={m.role === 'det' && u.seen ? u.seen.node : null} options={canMove ? m.options : []} locked={u.locked} me={me.pid} onPick={go} />
-      {ways.length > 1 && <div className="flex gap-2">{ways.map((o) => <button key={o.type} onClick={() => { setFork(null); send({ a: 'move', to: o.to, type: o.type }) }} className="btn flex-1 rounded-2xl py-3 bg-amber-400 text-[#35165f] font-black">{ICON[o.type]} #{o.to + 1}</button>)}</div>}
+      {ways.length > 1 && <div className="flex gap-2">{ways.map((o) => <button key={o.type} onClick={() => { setFork(null); send({ a: 'move', to: o.to, by: o.type }) }} className="btn flex-1 rounded-2xl py-3 bg-amber-400 text-[#35165f] font-black">{ICON[o.type]} #{o.to + 1}</button>)}</div>}
       {m.role === 'thief' && u.phase === 'thief' && u.tickets.double > 0 && m.left === 1 && <button onClick={() => send({ a: 'double' })} className="btn rounded-2xl py-2 bg-fuchsia-500 font-black">⚡ {t('双倍移动', 'Double Move')}</button>}
       {m.role === 'det' && u.phase === 'hunt' && !m.moved && <button onClick={() => send({ a: 'stay' })} className="btn rounded-2xl py-2 bg-white/15 font-black">⏸ {t('原地不动', 'Stay')}</button>}
       <div className="text-xs opacity-80 text-center">{t('怪盗足迹', 'Thief trail')}: {u.trail.map((x) => (u.seen && x.turn === u.seen.turn ? '📍' : '') + ICON[x.type]).join(' ')}</div>

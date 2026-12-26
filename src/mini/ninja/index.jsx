@@ -67,6 +67,7 @@ export function Phone({ pub, me, send, t }) {
     if (cur !== 'swap') return send({ a: 'act', mode: cur, to })
     if (!first) return setFirst(to)
     if (to === first) return setFirst(null)
+    setFirst(null)
     send({ a: 'act', mode: 'swap', to: first, to2: to })
   }
   return (

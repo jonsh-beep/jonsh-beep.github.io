@@ -120,6 +120,7 @@ function endRound(st, ctx) {
   const leaders = st.order.filter((p) => st.scores[p] === top)
   if (top >= st.target && leaders.length === 1) {
     st.phase = 'over'
+    st.result.champ = leaders[0] // a shared last round still has only one match winner
     log(st, 'win', leaders[0])
     arm(st, ctx, null)
   } else {

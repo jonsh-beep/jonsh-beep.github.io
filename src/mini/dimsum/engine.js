@@ -210,7 +210,7 @@ export const ranking = (st) => st.order.slice().sort((a, b) => st.scores[b] - st
 export function pub(st) {
   const open = st.phase === 'score' || st.phase === 'over'
   return {
-    phase: st.phase, order: st.phase === 'over' ? ranking(st) : st.order, seats: st.order, scores: st.scores, round: st.round, rounds: st.rounds, pick: st.pick, handSize: st.handSize,
+    phase: st.phase, winner: st.phase === 'over' ? ranking(st)[0] : null, order: st.phase === 'over' ? ranking(st) : st.order, seats: st.order, scores: st.scores, round: st.round, rounds: st.rounds, pick: st.pick, handSize: st.handSize,
     left: st.hands[st.order[0]].length, deadline: st.deadline, locked: st.phase === 'pick' ? Object.keys(st.picked) : [], table: st.table,
     last: st.phase === 'reveal' ? st.last : null, result: open ? st.result : null, history: st.history,
     puddings: Object.fromEntries(st.order.map((p) => [p, st.puddings[p] + (open ? 0 : count(st.table[p], 'pudding'))])),

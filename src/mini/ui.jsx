@@ -5,10 +5,10 @@ export const secs = (deadline) => (deadline ? Math.max(0, Math.ceil((deadline - 
 export const byIdOf = (players) => Object.fromEntries(players.map((p) => [p.id, p]))
 
 export function Scores({ order, scores, players, highlight = null, gain = null, tv = false, unit = '' }) {
-  const by = byIdOf(players)
+  const { t } = useT(), by = byIdOf(players)
   return (
     <div className={tv ? '' : 'rounded-2xl bg-white/10 p-2 mt-auto'}>
-      <div className={tv ? 'cute text-2xl mb-2' : 'font-bold text-sm mb-1'}>🏆 {tv ? '积分榜' : '积分 Scores'}</div>
+      <div className={tv ? 'cute text-2xl mb-2' : 'font-bold text-sm mb-1'}>🏆 {tv ? t('积分榜', 'Scores') : '积分 Scores'}</div>
       {[...order].sort((a, b) => scores[b] - scores[a]).map((id) => (
         <div key={id} className={`flex items-center gap-2 ${tv ? 'rounded-2xl px-2 py-1.5 mb-1 text-lg' : 'text-sm'} ${id === highlight ? 'bg-amber-300/20' : ''}`}>
           <Avatar a={by[id]?.avatar} size={tv ? 36 : 24} /><span className="font-extrabold truncate flex-1">{by[id]?.name}</span>

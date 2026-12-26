@@ -38,7 +38,7 @@ export function handle(st, pid, m, ctx) {
   if (m.a === 'next' && ctx.isHost) { if (st.phase === 'bid') reveal(st, ctx); else if (st.phase === 'reveal') next(st, ctx); return null }
   if (m.a === 'bid' && st.phase === 'bid') {
     if (!st.order.includes(pid) || st.bids[pid] !== undefined) return null
-    const v = Math.max(0, Math.min(st.cash[pid], Math.round(Number(m.value) / 10) * 10))
+    const v = Math.max(0, Math.min(st.cash[pid], Math.round((Number(m.value) || 0) / 10) * 10))
     st.bids[pid] = v
     if (st.order.every((i) => st.bids[i] !== undefined)) reveal(st, ctx)
   }

@@ -30,6 +30,7 @@ const codenames = (st, pid) => {
   if (st.phase === 'guess') {
     const team = st.turn
     if (!st.teams[team].includes(pid) || st.spy[team] === pid) return null
+    if (pid.startsWith('bot-') && st.teams[team].some((p) => p !== st.spy[team] && !p.startsWith('bot-'))) return null // leave the guessing to people
     const hidden = st.words.map((_, i) => i).filter((i) => !st.revealed[i])
     const made = st.clue ? st.clue.num + 1 - st.left : 0
     if (made >= 1 && Math.random() < 0.3) return { a: 'end' }

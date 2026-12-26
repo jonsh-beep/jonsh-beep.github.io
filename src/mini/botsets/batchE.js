@@ -76,7 +76,7 @@ const thief = (st, pid) => {
     const dets = Object.values(st.detAt)
     const score = (o) => { const D = dist(o.to); return Math.min(...dets.map((d) => D[d] ?? 9)) + Math.random() * 1.5 - (o.type === 'subway' ? 0.5 : 0) }
     const best = [...opts].sort((a, b) => score(b) - score(a))[0]
-    return { a: 'move', to: best.to, type: best.type }
+    return { a: 'move', to: best.to, by: best.type }
   }
   if (st.phase === 'hunt' && st.dets.includes(pid) && st.moves[pid] === undefined) {
     const at = st.detAt[pid], nb = adj(at)

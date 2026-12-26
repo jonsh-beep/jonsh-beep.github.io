@@ -143,7 +143,7 @@ export function honestBag(hand) {
 function auto(st, ctx) {
   if (st.phase === 'pack') {
     // a clock running out must never smuggle for someone: with nothing legal in hand the bag goes up empty
-    for (const p of merchants(st)) if (!st.bags[p]) { const b = honestBag(st.hands[p]); pack(st, p, LEGAL.includes(kindOf(b.cards[0] || '')) ? b.cards : [], b.good, 0, ctx) }
+    for (const p of merchants(st)) if (!st.bags[p]) { const b = honestBag(st.hands[p]); pack(st, p, LEGAL.includes(kindOf(b.cards[0] ?? '')) ? b.cards : [], b.good, 0, ctx) }
   } else if (st.phase === 'inspect') decide(st, pending(st)[0], false, ctx)
   else if (st.phase === 'result') {
     st.round++

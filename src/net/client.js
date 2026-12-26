@@ -4,14 +4,21 @@ import { MirrorWorld } from './world'
 
 // `&as=2` in the URL gives a separate identity, so two phones can be tested in one browser
 const KEY = 'ph_player' + (new URLSearchParams(location.hash.split('?')[1] || '').get('as') || '')
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2))
+// `key` never leaves this phone except to the TV: it proves a later "hello" comes from the same phone
 export function loadProfile() {
-  try { const p = JSON.parse(localStorage.getItem(KEY)); if (p?.pid) return p } catch {}
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY))
+    if (p?.pid) {
+      if (!p.key) { p.key = newId(); localStorage.setItem(KEY, JSON.stringify(p)) }
+      return p
+    }
+  } catch {}
   return null
 }
 export function saveProfile(name, avatar) {
   const old = loadProfile()
-  const pid = old?.pid || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2))
-  const p = { pid, name, avatar }
+  const p = { pid: old?.pid || newId(), key: old?.key || newId(), name, avatar }
   localStorage.setItem(KEY, JSON.stringify(p))
   return p
 }
@@ -75,7 +82,7 @@ export class Client {
         else if (m.type === 'world') this.world.set(m.p)
         else if (m.type === 'wfx') this.world.fire(m.kind, m.d)
         else if (m.type === 'error') { this.set({ error: m.msg }); setTimeout(() => this.set({ error: null }), 2500) }
-        else if (m.type === 'kicked') { this.stopped = true; this.set({ conn: 'kicked' }) }
+        else if (m.type === 'kicked') { this.stopped = true; this.set({ conn: 'kicked', why: m.why }) }
       })
       conn.on('close', fail)
       conn.on('error', fail)

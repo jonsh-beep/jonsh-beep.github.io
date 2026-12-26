@@ -212,7 +212,7 @@ export function handle(st, pid, msg, ctx) {
 
 export function pub(st) {
   return {
-    phase: st.phase, order: st.phase === 'over' ? ranking(st) : st.order, scores: Object.fromEntries(st.order.map((i) => [i, scoreOf(st.p[i])])),
+    phase: st.phase, winner: st.phase === 'over' ? ranking(st)[0] : null, order: st.phase === 'over' ? ranking(st) : st.order, scores: Object.fromEntries(st.order.map((i) => [i, scoreOf(st.p[i])])),
     turn: st.turn, deadline: st.deadline, bank: st.bank, final: st.final, round: Math.floor(st.turns / st.order.length) + 1,
     table: st.table.map((row) => row.map((id) => (id === null ? null : CARDS[id]))), decks: st.decks.map((d) => d.length), elders: st.elders,
     players: Object.fromEntries(st.order.map((i) => { const p = st.p[i]; return [i, { gems: p.gems, bonus: bonusOf(p), cards: p.cards.length, reserved: p.reserved.map((id) => CARDS[id].tier), elders: p.elders }] })),

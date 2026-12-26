@@ -214,7 +214,7 @@ export function Phone({ pub, me, send, t }) {
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button disabled={!RES.some((r) => have[r] >= 4)} onClick={() => open('bank')} className="btn bg-sky-500 !py-2 !text-base">🏦 {t('仓库 4:1', 'Bank 4:1')}</button>
-          <button disabled={!total(have) || !!offer} onClick={() => open('offer')} className="btn bg-violet-500 !py-2 !text-base">🤝 {t('发起交易', 'Offer trade')}</button>
+          <button disabled={!total(have) || !!offer || u.offers >= 4} onClick={() => open('offer')} className="btn bg-violet-500 !py-2 !text-base">🤝 {t('发起交易', 'Offer trade')}</button>
         </div>
         <button onClick={() => send({ a: 'end' })} className="btn bg-emerald-500 !py-3">{t('结束回合', 'End turn')}</button>
       </>}

@@ -95,7 +95,7 @@ export function pub(st) {
 export function priv(st, pid) {
   if (!st.order.includes(pid)) return null
   const role = st.roles[pid], alive = st.alive[pid]
-  const out = { role, alive, lastGuard: st.lastGuard }
+  const out = { role, alive, lastGuard: role === 'guard' ? st.lastGuard : null }
   if (role === 'wolf') { out.mates = st.order.filter((i) => st.roles[i] === 'wolf'); out.wolfVotes = st.wolfVotes }
   if (role === 'seer') out.seerLog = st.seerLog
   out.acted = role === 'wolf' ? !!st.wolfVotes[pid] : role === 'seer' ? !!st.seerPick : role === 'guard' ? !!st.guardPick : false
