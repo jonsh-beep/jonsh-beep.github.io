@@ -2,7 +2,7 @@
 // 标准: four landmarks wins. 长夜版 / 超级长夜版: dearer landmarks, four more shops, a night event every round, and the
 // 天灯台 (lit after any five of the other six) wins.
 export const defaults = { coins: 3, mode: 'standard' }
-const T = { roll: 30000, reroll: 15000, steal: 30000, buy: 45000 }
+const T = { roll: 15000, reroll: 10000, steal: 20000, buy: 20000 }
 export const CAP = 70 // rounds after which the richest builder wins
 export const STOCK = 6
 // the God of Wealth helps whoever is worth the least, so a slow start is not the end of the game
@@ -39,8 +39,8 @@ export const MARK_KEYS = Object.keys(MARKS)
 // ---- the long nights ----
 export const MODES = {
   standard: { zh: '标准', en: 'Standard', cap: 70 },
-  long: { zh: '长夜版', en: 'Long Night', cap: 80, target: 34 },
-  super: { zh: '超级长夜版', en: 'Super Long Night', cap: 120, target: 50 },
+  long: { zh: '长夜版', en: 'Long Night', cap: 80, target: 25 },
+  super: { zh: '超级长夜版', en: 'Super Long Night', cap: 120, target: 32 },
 }
 export const NIGHT_SHOPS = {
   flower: { zh: '花圃', en: 'Flower Garden', cost: 2, on: [4], type: 'all', pay: 1, produce: true },
@@ -52,13 +52,13 @@ export const ALL_SHOPS = { ...SHOPS, sugar: { ...SHOPS.sugar, indoor: true }, ..
 export const TAX_CAP = 5
 const nightMark = (zh, en, long, sup, zhd, end) => ({ zh, en, cost: { long, super: sup }, zhd, end })
 export const NIGHT_MARKS = {
-  station: nightMark('石桥', 'Bridge', 22, 30, '可掷 2 颗：自己回合两颗骰子和总数都算', 'Roll 2: on your turn each die and the total count'),
-  arch: nightMark('灵门', 'Spirit Gate', 50, 90, '包子铺、茶摊、酒楼每张多收 1；夜巡夜轮流当巡夜人收钱', 'Bakery, Cafe and Restaurant +1; on watch nights take turns collecting as the watchman'),
-  harbor: nightMark('码头', 'Harbour', 60, 115, '掷出 10 以上可选择加 2；渔船收入翻倍', 'On 10+ you may add 2; boats pay double'),
-  bank: nightMark('钱庄', 'Bank', 70, 135, '每轮挡掉最大的一笔付款，不怕夜巡，回合开始 +1', 'Blocks your biggest charge once a round, safe from the watch, +1 a turn'),
-  stage: nightMark('茶楼', 'Tea House', 95, 175, '掷出对子再走一回合', 'Doubles give another turn'),
-  tower: nightMark('钟楼', 'Bell Tower', 110, 210, '每回合可重掷一次', 'Re-roll once per turn'),
-  lantern: nightMark('天灯台', 'Sky Lantern', 170, 110, '先建另外六座中的任意五座；点亮即获胜', 'Needs any 5 of the other 6; lighting it wins'),
+  station: nightMark('石桥', 'Bridge', 10, 15, '可掷 2 颗：自己回合两颗骰子和总数都算', 'Roll 2: on your turn each die and the total count'),
+  arch: nightMark('灵门', 'Spirit Gate', 30, 50, '包子铺、茶摊、酒楼每张多收 1；夜巡夜轮流当巡夜人收钱', 'Bakery, Cafe and Restaurant +1; on watch nights take turns collecting as the watchman'),
+  harbor: nightMark('码头', 'Harbour', 35, 65, '掷出 10 以上可选择加 2；渔船收入翻倍', 'On 10+ you may add 2; boats pay double'),
+  bank: nightMark('钱庄', 'Bank', 40, 75, '每轮挡掉最大的一笔付款，不怕夜巡，回合开始 +1', 'Blocks your biggest charge once a round, safe from the watch, +1 a turn'),
+  stage: nightMark('茶楼', 'Tea House', 50, 95, '掷出对子再走一回合', 'Doubles give another turn'),
+  tower: nightMark('钟楼', 'Bell Tower', 60, 115, '每回合可重掷一次', 'Re-roll once per turn'),
+  lantern: nightMark('天灯台', 'Sky Lantern', 95, 60, '先建另外六座中的任意五座；点亮即获胜', 'Needs any 5 of the other 6; lighting it wins'),
 }
 export const BEACONS = 3 // 超级长夜版: the lantern is lit in three payments
 export const EVENTS = {

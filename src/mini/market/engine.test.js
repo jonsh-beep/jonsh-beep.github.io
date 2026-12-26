@@ -211,10 +211,10 @@ describe('long nights', () => {
     const long = simulate('long', 4, 12), sup = simulate('super', 4, 8)
     expect(long.capped).toBe(0)
     expect(sup.capped).toBe(0)
-    expect(long.turns).toBeGreaterThan(26)
-    expect(long.turns).toBeLessThan(42)
-    expect(sup.turns).toBeGreaterThan(38)
-    expect(sup.turns).toBeLessThan(62)
+    expect(long.turns).toBeGreaterThan(18)
+    expect(long.turns).toBeLessThan(31)
+    expect(sup.turns).toBeGreaterThan(25)
+    expect(sup.turns).toBeLessThan(41)
   }, 600000)
   it('renders both long nights on TV and phones', () => {
     const t = (zh) => zh, name = (p) => p
