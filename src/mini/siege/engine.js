@@ -15,7 +15,8 @@ export const teamOf = (st, side) => st.order.filter((p) => st.side[p] === side)
 export const sideCap = (st) => Math.ceil(st.order.length / 2)
 export const roomOn = (st, side, pid) => st.side[pid] === side || teamOf(st, side).length < sideCap(st)
 export const towerAt = (st, lane, slot) => st.towers.find((t) => t.lane === lane && t.slot === slot)
-export const sellValue = (t) => Math.round(t.spent * SELL)
+// selling gives everyone back their own share of what they put in; this is the builder's
+export const sellValue = (t) => Math.round((t.paid[t.by] || 0) * SELL)
 export const upCost = (t) => (t.lvl < 3 ? TOWERS[t.kind].cost : 0)
 const wallMax = (t) => TOWERS.wall.hp * LEVEL[t.lvl].hp
 
@@ -280,7 +281,7 @@ export function handle(st, pid, msg, ctx) {
     const cost = TOWERS[msg.kind].cost
     if (st.coins[pid] < cost) return '灯币不够 / Not enough coins'
     st.coins[pid] -= cost
-    const tower = { id: st.nextId++, lane, slot, kind: msg.kind, lvl: 1, by: pid, spent: cost, mode: 'first', off: 0, cd: 0 }
+    const tower = { id: st.nextId++, lane, slot, kind: msg.kind, lvl: 1, by: pid, spent: cost, paid: { [pid]: cost }, mode: 'first', off: 0, cd: 0 }
     if (msg.kind === 'wall') tower.hp = wallMax(tower)
     st.towers.push(tower)
     st.stats[pid].built++
@@ -294,12 +295,16 @@ export function handle(st, pid, msg, ctx) {
     if (st.coins[pid] < cost) return '灯币不够 / Not enough coins'
     st.coins[pid] -= cost
     t.spent += cost; t.lvl++
+    t.paid[pid] = (t.paid[pid] || 0) + cost
     if (t.kind === 'wall') t.hp = wallMax(t)
     return null
   }
   if (a === 'sell') {
     if (t.by !== pid) return '只能拆自己的塔 / You can only sell your own'
-    st.coins[pid] += sellValue(t)
+    for (const [who, put] of Object.entries(t.paid)) {
+      st.coins[who] += Math.round(put * SELL)
+      if (who !== pid) note(st, st.round, who, Math.round(put * SELL), ['队友拆塔退款', 'Tower sold, your share'])
+    }
     st.towers = st.towers.filter((o) => o !== t)
     return null
   }

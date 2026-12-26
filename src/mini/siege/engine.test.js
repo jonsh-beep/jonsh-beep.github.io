@@ -35,6 +35,16 @@ describe('lane siege', () => {
     expect([st.coins.p2, st.queue.length]).toEqual([has, 0])
     expect(E.handle(st, 'p2', { a: 'build', lane: 0, slot: 0, kind: 'pulse' }, ctx)).toBeTruthy()
   })
+  it('gives a teammate their own share back when a tower they upgraded is sold', () => {
+    const st = E.create(ids(4), {}, ctx)
+    E.onTimer(st, 't', ctx)
+    const [a, b] = E.teamOf(st, 'def')
+    st.coins[a] = st.coins[b] = 100
+    E.handle(st, a, { a: 'build', lane: 0, slot: 0, kind: 'pulse' }, ctx)
+    E.handle(st, b, { a: 'up', lane: 0, slot: 0 }, ctx)
+    E.handle(st, a, { a: 'sell', lane: 0, slot: 0 }, ctx)
+    expect([st.coins[a], st.coins[b]]).toEqual([88, 88])
+  })
   it('keeps the attack queue off the TV and the defenders’ phones', () => {
     const st = duel()
     E.handle(st, 'p2', { a: 'queue', lane: 1, kind: 'bruiser' }, ctx)
