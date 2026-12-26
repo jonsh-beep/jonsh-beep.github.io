@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
 import * as E from './engine'
@@ -292,5 +292,73 @@ describe('comeback gift', () => {
   it('waits until round 20 in the long modes', () => {
     expect(startRound('long', 10, rich).relief).toBeUndefined()
     expect(startRound('super', 20, rich).relief.n).toBe(50)
+  })
+})
+
+describe('late market', () => {
+  const late = (mode = 'long') => {
+    const st = E.create(ids(3), { ...E.defaults, mode }, ctx())
+    st.lap = 20
+    st.night = 'calm'
+    st.coins = { p0: 5, p1: 41, p2: 10 }
+    return st
+  }
+  const rollThree = (st, dice) => {
+    const spy = vi.spyOn(Math, 'random')
+    dice.forEach((d) => spy.mockReturnValueOnce((d - 1) / 6))
+    E.handle(st, 'p0', { a: 'roll', n: 3 }, ctx())
+    spy.mockRestore()
+  }
+  it('allows the third die only late', () => {
+    const early = fresh(3)
+    expect(E.handle(early, 'p0', { a: 'roll', n: 3 }, ctx())).toBeTruthy()
+    expect(early.dice).toBeNull()
+    const st = late()
+    rollThree(st, [1, 1, 1])
+    expect(st.dice).toHaveLength(3)
+  })
+  it('13 takes half from the richest rival', () => {
+    const st = late()
+    rollThree(st, [6, 6, 1])
+    expect(st.coins).toEqual({ p0: 25, p1: 21, p2: 10 })
+    expect(st.ledger.at(-1).rows).toContainEqual({ from: 'p1', to: 'p0', n: 20, k: 'raid' })
+    expect(st.phase).toBe('buy')
+  })
+  it('14 takes a chosen shop, and the clock picks one if nobody does', () => {
+    const st = late()
+    st.shops.p1 = { jade: 1 }
+    rollThree(st, [6, 6, 2])
+    expect(st.phase).toBe('steal')
+    expect(E.priv(st, 'p0').stealable).toContainEqual({ from: 'p1', k: 'jade' })
+    expect(E.handle(st, 'p0', { a: 'steal', from: 'p1', k: 'tea' }, ctx())).toBeTruthy()
+    const auto = structuredClone(st)
+    E.handle(st, 'p0', { a: 'steal', from: 'p2', k: 'candy' }, ctx())
+    expect([st.shops.p0.candy, st.shops.p2.candy, st.phase]).toEqual([2, 0, 'buy'])
+    E.onTimer(auto, 't', ctx())
+    expect([auto.shops.p0.jade, auto.shops.p1.jade, auto.phase]).toEqual([1, 0, 'buy'])
+  })
+  it('never hands out a second one-each shop', () => {
+    const st = late()
+    st.shops.p0 = { puppet: 1 }; st.shops.p1 = { puppet: 1, taxman: 1 }; st.shops.p2 = {}
+    expect(E.stealable(st, 'p0')).toEqual([{ from: 'p1', k: 'taxman' }])
+  })
+  it('restocks at round 20 and every five rounds', () => {
+    for (const [lap, filled] of [[19, false], [20, true], [22, false], [25, true]]) {
+      const st = E.create(ids(3), { ...E.defaults, mode: 'long' }, ctx())
+      st.lap = lap - 1; st.turn = 'p2'; st.supply.jade = 0; st.supply.tea = 5
+      toBuy(st)
+      E.handle(st, 'p2', { a: 'pass' }, ctx())
+      expect([st.supply.jade, st.supply.tea], `round ${lap}`).toEqual([filled ? 3 : 0, 5])
+    }
+  })
+  it('lets one player own several Tax Booths, each raising what it takes', () => {
+    const st = E.create(ids(2), { ...E.defaults, mode: 'long' }, ctx())
+    st.coins = { p0: 30, p1: 60 }
+    st.shops.p0 = { taxman: 1 }
+    st.turn = 'p0'
+    expect(E.canBuy(st, 'p0', 'taxman')).toBe(true)
+    st.shops.p0.taxman = 2
+    E.settle(st, 'p0', 8)
+    expect(st.coins).toEqual({ p0: 40, p1: 50 })
   })
 })

@@ -2,12 +2,17 @@
 // 标准: four landmarks wins. 长夜版 / 超级长夜版: dearer landmarks, four more shops, a night event every round, and the
 // 天灯台 (lit after any five of the other six) wins.
 export const defaults = { coins: 3, mode: 'standard' }
-const T = { roll: 30000, reroll: 15000, buy: 45000 }
+const T = { roll: 30000, reroll: 15000, steal: 30000, buy: 45000 }
 export const CAP = 70 // rounds after which the richest builder wins
 export const STOCK = 6
 // the God of Wealth helps whoever is worth the least, so a slow start is not the end of the game
 export const RELIEF = { from: { standard: 10, long: 20, super: 20 }, every: 10, coins: { standard: 10, long: 30, super: 50 } }
 export const reliefLap = (lap, mode = 'standard') => RELIEF.from[mode] + Math.max(0, Math.ceil((lap - RELIEF.from[mode]) / RELIEF.every)) * RELIEF.every // this round or the next one that pays
+
+// 深夜场: late on the shops sell out, so from this round the market gets wilder. A third die brings 13 and 14 into play,
+// and the shelves are filled again every few rounds.
+export const LATE = { from: 20, restockEvery: 5 }
+export const isLate = (st) => (st.lap || 1) >= LATE.from
 
 // type: all = pays on anyone's roll, own = only your roll, take = the roller pays you, grab = your roll, everyone pays you
 export const SHOPS = {
@@ -41,7 +46,7 @@ export const NIGHT_SHOPS = {
   flower: { zh: '花圃', en: 'Flower Garden', cost: 2, on: [4], type: 'all', pay: 1, produce: true },
   boat: { zh: '渔船', en: 'Fishing Boat', cost: 4, on: [8], type: 'all', pay: 2 },
   pawn: { zh: '当铺', en: 'Pawn Shop', cost: 3, on: [4], type: 'own', pay: 1, indoor: true },
-  taxman: { zh: '税吏亭', en: 'Tax Booth', cost: 7, on: [8], type: 'grab', pay: 0, stock: 5, unique: true },
+  taxman: { zh: '税吏亭', en: 'Tax Booth', cost: 7, on: [8], type: 'grab', pay: 0, stock: 5 }, // the one purple shop you may own several of
 }
 export const ALL_SHOPS = { ...SHOPS, sugar: { ...SHOPS.sugar, indoor: true }, ...NIGHT_SHOPS }
 export const TAX_CAP = 5
@@ -139,7 +144,12 @@ export function settle(st, roller, sum, own = [sum]) {
   for (const k of firing('own', own)) move(null, roller, earn(st, roller, k), k, tag(k, true))
   for (const k of firing('grab', own)) {
     if (!st.shops[roller][k]) continue
-    for (const q of others) move(q, roller, k === 'taxman' ? Math.min(TAX_CAP, Math.floor((st.coins[q] - st.coins[roller]) / 2)) : ALL_SHOPS[k].pay, k, tag(k, true))
+    // each Tax Booth raises the most it takes, never past half the gap
+    for (const q of others) move(q, roller, k === 'taxman' ? Math.min(TAX_CAP * st.shops[roller][k], Math.floor((st.coins[q] - st.coins[roller]) / 2)) : ALL_SHOPS[k].pay, k, tag(k, true))
+  }
+  if (isLate(st) && sum === 13 && others.length) {
+    const rich = others.reduce((a, q) => (st.coins[q] > st.coins[a] ? q : a))
+    move(rich, roller, Math.floor(st.coins[rich] / 2), 'raid')
   }
   if (st.coins[roller] === 0) move(null, roller, 1, 'alms')
   return flows
@@ -182,8 +192,35 @@ function resolve(st, ctx) {
   entry(st).sum = total(st)
   st.flows.forEach((f) => note(st, f))
   log(st, 'pay', st.turn, { sum: total(st) })
+  const raid = st.flows.find((f) => f.k === 'raid')
+  if (raid) log(st, 'raid', st.turn, { from: raid.from, n: raid.n })
+  if (isLate(st) && total(st) >= 14 && stealable(st, st.turn).length) { st.phase = 'steal'; return arm(st, ctx, T.steal) }
+  toShop(st, ctx)
+}
+function toShop(st, ctx) {
   st.phase = 'buy'
   arm(st, ctx, T.buy)
+}
+
+// every rival's shop the thief may take: never a second copy of a one-each shop
+export const stealable = (st, thief) => st.order.filter((q) => q !== thief).flatMap((from) =>
+  Object.keys(st.shops[from]).filter((k) => st.shops[from][k] > 0 && !(ALL_SHOPS[k].unique && st.shops[thief][k])).map((k) => ({ from, k })))
+// the dearest shop, from whoever holds the most coins
+const bestSteal = (st, thief) => stealable(st, thief).sort((a, b) => ALL_SHOPS[b.k].cost - ALL_SHOPS[a.k].cost || st.coins[b.from] - st.coins[a.from])[0]
+function steal(st, { from, k }, ctx) {
+  const thief = st.turn
+  st.shops[from][k]--
+  st.shops[thief][k] = (st.shops[thief][k] || 0) + 1
+  note(st, { from, to: thief, n: 0, k: 'steal', key: k })
+  log(st, 'steal', thief, { from, key: k })
+  toShop(st, ctx)
+}
+
+function restock(st) {
+  if (!isLate(st) || (st.lap - LATE.from) % LATE.restockEvery) return
+  // one for each player, but never a full shelf (the price rise counts a full shelf as untouched)
+  for (const k of shopKeys(st)) st.supply[k] = Math.max(st.supply[k], Math.min(st.order.length, stockOf(k) - 1))
+  log(st, 'restock', undefined, { first: st.lap === LATE.from })
 }
 
 export function canBuy(st, pid, key) {
@@ -246,6 +283,7 @@ function endTurn(st, ctx) {
       st.lap = (st.lap || 1) + 1
       if (isNight(st)) fined = newRound(st)
       gifted = relieve(st)
+      restock(st)
     }
   } else log(st, 'again', pid)
   nextEntry(st)
@@ -277,6 +315,7 @@ function auto(st, ctx) {
   if (st.phase === 'roll') throwDice(st, 1, ctx)
   else if (st.phase === 'reroll') rolled(st, ctx)
   else if (st.phase === 'boost') resolve(st, ctx)
+  else if (st.phase === 'steal') { const pick = bestSteal(st, st.turn); if (pick) steal(st, pick, ctx); else toShop(st, ctx) }
   else if (st.phase === 'buy') endTurn(st, ctx)
 }
 export function onTimer(st, name, ctx) { auto(st, ctx) }
@@ -286,12 +325,12 @@ export function handle(st, pid, msg, ctx) {
   if (msg.a === 'next' && ctx?.isHost) { auto(st, ctx); return null }
   if (!st.order.includes(pid) || st.phase === 'over') return null
   const a = msg.a
-  if (!['roll', 'keep', 'reroll', 'boost', 'buy', 'pass'].includes(a)) return null
+  if (!['roll', 'keep', 'reroll', 'boost', 'steal', 'buy', 'pass'].includes(a)) return null
   if (pid !== st.turn) return '还没轮到你 / not your turn'
   if (a === 'roll' || a === 'reroll') {
     if (st.phase !== (a === 'roll' ? 'roll' : 'reroll')) return '现在不能掷骰子 / cannot roll now'
     const n = msg.n === undefined ? 1 : msg.n
-    if (n !== 1 && n !== 2) return '只能掷 1 或 2 颗 / roll 1 or 2 dice'
+    if (n !== 1 && n !== 2 && !(n === 3 && isLate(st))) return '现在只能掷 1 或 2 颗 / roll 1 or 2 dice for now'
     if (n === 2 && !has(st, pid, 'station')) return '先建石桥才能掷 2 颗 / build the Bridge first'
     if (a === 'reroll') st.rerolled = true
     throwDice(st, n, ctx)
@@ -303,6 +342,11 @@ export function handle(st, pid, msg, ctx) {
     if (st.phase !== 'boost') return '现在不能这样做 / not now'
     st.boost = true
     resolve(st, ctx)
+  } else if (a === 'steal') {
+    if (st.phase !== 'steal') return '现在不能这样做 / not now'
+    const pick = stealable(st, pid).find((x) => x.from === msg.from && x.k === msg.k)
+    if (!pick) return '这家拿不了 / cannot take that'
+    steal(st, pick, ctx)
   } else {
     if (st.phase !== 'buy') return '现在不能购买 / cannot buy now'
     if (a === 'pass') { endTurn(st, ctx); return null }
@@ -326,7 +370,8 @@ export function priv(st, pid) {
   if (!st.order.includes(pid)) return null
   const mine = st.turn === pid && st.phase !== 'over'
   return {
-    mine, canTwo: has(st, pid, 'station'),
+    mine, canTwo: has(st, pid, 'station'), canThree: isLate(st),
+    stealable: mine && st.phase === 'steal' ? stealable(st, pid) : [],
     buyable: mine && st.phase === 'buy' ? [...markKeys(st), ...shopKeys(st)].filter((k) => canBuy(st, pid, k)) : [],
   }
 }
@@ -334,7 +379,9 @@ export function priv(st, pid) {
 // ---- computer player ----
 // every way the dice can fall, as [dice, chance]
 const FACES = [1, 2, 3, 4, 5, 6]
-const ROLLS = { 1: FACES.map((a) => [[a], 1 / 6]), 2: FACES.flatMap((a) => FACES.map((b) => [[a, b], 1 / 36])) }
+// three dice only ever count as their total, so they are listed by total
+const THREE = [1, 3, 6, 10, 15, 21, 25, 27, 27, 25, 21, 15, 10, 6, 3, 1].map((ways, i) => [[i + 3], ways / 216])
+const ROLLS = { 1: FACES.map((a) => [[a], 1 / 6]), 2: FACES.flatMap((a) => FACES.map((b) => [[a, b], 1 / 36])), 3: THREE }
 const fires = (key, nums) => ALL_SHOPS[key].on.some((v) => nums.includes(v))
 
 // expected coins from your own roll of n dice
@@ -347,12 +394,23 @@ function ownIncome(st, pid, n) {
     for (const k in st.shops[pid]) {
       const s = ALL_SHOPS[k]
       if (!st.shops[pid][k] || s.type === 'take' || !fires(k, nums)) continue
-      sum += p * (s.type === 'grab' ? (k === 'taxman' ? 2 : s.pay) * foes : earn(st, pid, k))
+      sum += p * (s.type === 'grab' ? (k === 'taxman' ? 2 * st.shops[pid][k] : s.pay) * foes : earn(st, pid, k))
     }
   }
   return sum
 }
-const bestDice = (st, pid) => (has(st, pid, 'station') && ownIncome(st, pid, 2) > ownIncome(st, pid, 1) ? 2 : 1)
+// what a 13 or a 14 is worth on top of the shops
+function lateBonus(st, pid, n) {
+  if (!isLate(st) || n !== 3) return 0
+  const half = Math.max(0, ...st.order.filter((q) => q !== pid).map((q) => Math.floor(st.coins[q] / 2)))
+  const shop = stealable(st, pid).length ? Math.max(...stealable(st, pid).map((x) => ALL_SHOPS[x.k].cost)) : 0
+  return (21 / 216) * half + (35 / 216) * shop
+}
+function bestDice(st, pid) {
+  const options = [1, ...(has(st, pid, 'station') ? [2] : []), ...(isLate(st) ? [3] : [])]
+  const worthOf = (n) => ownIncome(st, pid, n) + lateBonus(st, pid, n)
+  return options.reduce((a, n) => (worthOf(n) > worthOf(a) ? n : a))
+}
 
 // expected coins a full round brings: your own roll, plus what rivals' rolls pay you
 function income(st, pid) {
@@ -419,6 +477,7 @@ export function botMove(st, pid) {
   if (st.phase === 'roll') return { a: 'roll', n: bestDice(st, pid) }
   if (st.phase === 'reroll') return payNow(st, false) >= ownIncome(st, pid, st.dice.length) * 0.7 ? { a: 'keep' } : { a: 'reroll', n: bestDice(st, pid) }
   if (st.phase === 'boost') return payNow(st, true) > payNow(st, false) ? { a: 'boost' } : { a: 'keep' }
+  if (st.phase === 'steal') { const pick = bestSteal(st, pid); return pick ? { a: 'steal', ...pick } : null }
   if (st.phase !== 'buy') return null
   const k = shopping(st, pid)
   return k ? { a: 'buy', k } : { a: 'pass' }
