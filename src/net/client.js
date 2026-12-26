@@ -1,5 +1,6 @@
 import Peer from 'peerjs'
 import { ICE, peerIdFor } from './host'
+import { MirrorWorld } from './world'
 
 // `&as=2` in the URL gives a separate identity, so two phones can be tested in one browser
 const KEY = 'ph_player' + (new URLSearchParams(location.hash.split('?')[1] || '').get('as') || '')
@@ -22,6 +23,7 @@ export class Client {
   constructor(room, profile, onUpdate, onSay) {
     this.room = room; this.profile = profile; this.onUpdate = onUpdate; this.onSay = onSay
     this.narrate = false
+    this.world = new MirrorWorld(); this.map = false // the walking map, for a second screen
     this.data = { conn: 'connecting', pub: null, me: null, error: null }
     this.stopped = false
     this.retry = 0
@@ -63,12 +65,15 @@ export class Client {
         this.retry = 0
         conn.send(this.profile ? { type: 'hello', ...this.profile } : { type: 'watch' }) // no profile: a second screen
         if (this.narrate) conn.send({ type: 'narrate', on: true })
+        if (this.map) conn.send({ type: 'map', on: true })
         this.set({ conn: 'online', error: null, tries: 0 })
         this.onOpen?.()
       })
       conn.on('data', (m) => {
         if (m.type === 'state') this.set({ pub: m.pub, me: m.me })
         else if (m.type === 'say') this.onSay?.(m)
+        else if (m.type === 'world') this.world.set(m.p)
+        else if (m.type === 'wfx') this.world.fire(m.kind, m.d)
         else if (m.type === 'error') { this.set({ error: m.msg }); setTimeout(() => this.set({ error: null }), 2500) }
         else if (m.type === 'kicked') { this.stopped = true; this.set({ conn: 'kicked' }) }
       })
@@ -77,6 +82,7 @@ export class Client {
     })
   }
   send(m) { if (this.conn?.open) this.conn.send(m) }
+  setMap(on) { this.map = on; this.send({ type: 'map', on }) }
   setNarrate(on) { this.narrate = on; this.send({ type: 'narrate', on }) }
   updateProfile(p) { this.profile = p; this.send({ type: 'hello', ...p }) }
   logout() { this.send({ type: 'logout' }); this.stopped = true }

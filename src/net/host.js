@@ -25,6 +25,7 @@ export class Host {
   constructor() {
     this.world = new World(); this.portals = {}
     this.world.ai.host = () => this.hostId
+    this.world.on?.((kind, d) => this.sendMap({ type: 'wfx', kind, d }))
     const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE)) } catch { return null } })()
     this.room = saved?.room || newCode()
     this.table = saved?.table || P.createTable({ sb: 1, bb: 2 })
@@ -55,6 +56,7 @@ export class Host {
     this.watchers = new Set() // second screens: they see what the TV sees and can send nothing
     this.voice = {} // pid -> { id, muted }: who is in the voice call and how to reach them
     this.narrators = new Set() // phones that speak the narration themselves
+    this.mapPhones = new Set(); this.mapTimer = null // phones showing the big screen; see mapLoop
     this.tvSound = 'ok'; this.tvUpdate = false // reported by the TV page, shown on the host's phone
     this.tvAct = null // set by the TV page: acts on what the host's phone asks of the TV
     this.cutDeadline = null
@@ -82,6 +84,18 @@ export class Host {
         setTimeout(() => { try { peer.destroy() } catch {}; this.open() }, 1500)
       } else { this.status = 'error:' + e.type; this.emit() }
     })
+  }
+  // second screens draw the walking map too, so while one is looking they are told where everyone is
+  sendMap(msg) {
+    for (const c of [...this.watchers, ...[...this.mapPhones].map((p) => this.conns[p])]) if (c?.open) c.send(msg)
+  }
+  mapLoop() {
+    if (this.mapTimer) return
+    this.mapTimer = setInterval(() => {
+      if (!this.watchers.size && !this.mapPhones.size) { clearInterval(this.mapTimer); this.mapTimer = null; return }
+      if (this.stage !== 'lobby') return
+      this.sendMap({ type: 'world', p: Object.entries(this.world.p).map(([id, q]) => [id, Math.round(q.dx), Math.round(q.dy), q.face, (q.moving ? 1 : 0) | (q.sprint ? 2 : 0)]) })
+    }, 100)
   }
   subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn) }
   emit() {
@@ -134,7 +148,8 @@ export class Host {
         this.emit()
         return
       }
-      if (!pid && m.type === 'watch') { this.watchers.add(c); c.send({ type: 'state', pub: this.publicView() }); return }
+      if (!pid && m.type === 'watch') { this.watchers.add(c); c.send({ type: 'state', pub: this.publicView() }); this.mapLoop(); return }
+      if (pid && m.type === 'map') { if (m.on) { this.mapPhones.add(pid); this.mapLoop() } else this.mapPhones.delete(pid); return }
       if (pid && (m.type === 'move' || m.type === 'teleport' || m.type === 'emote')) { this.world.input(pid, m); return } // overworld input: high-rate, never re-broadcast state
       if (pid && m.type === 'mg' && m.rt) { const G = MINI[this.game]; if (G?.rt && this.mg) G.rt(this.mg, pid, m); return } // realtime game input: never re-broadcast
       if (pid) this.handle(pid, m)
@@ -438,5 +453,5 @@ export class Host {
       })(),
     }
   }
-  destroy() { clearTimeout(this.cutTimer); try { this.peer.destroy() } catch {} }
+  destroy() { clearTimeout(this.cutTimer); clearInterval(this.mapTimer); try { this.peer.destroy() } catch {} }
 }

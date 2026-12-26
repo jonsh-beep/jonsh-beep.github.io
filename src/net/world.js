@@ -7,6 +7,21 @@ export const SPEED = 320, SPRINT = 470
 const EMOTES = ['wave', 'heart', 'laugh']
 const TURNS = [0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35] // try the wanted heading, then slide along the edge of the road
 
+// a copy of the walking map for another screen: the host TV sends where everyone is, this glides between updates
+export class MirrorWorld {
+  constructor() { this.p = {}; this.ls = new Set() }
+  on(fn) { this.ls.add(fn); return () => this.ls.delete(fn) }
+  fire(kind, d) { this.ls.forEach((f) => f(kind, d)) }
+  set(list) {
+    for (const [id, x, y, face, flags] of list) {
+      const q = this.p[id] || (this.p[id] = { dx: x, dy: y })
+      Object.assign(q, { x, y, face, moving: !!(flags & 1), sprint: !!(flags & 2) })
+    }
+  }
+  step(dt) { const k = Math.min(1, dt * 14); for (const q of Object.values(this.p)) { q.dx += (q.x - q.dx) * k; q.dy += (q.y - q.dy) * k } }
+  portals() { return {} } // the host TV decides who is in which district
+}
+
 export class World {
   constructor() { this.p = {}; this.ls = new Set(); this.ai = { bots: new Set(), host: () => null }; this.aiS = {} }
   on(fn) { this.ls.add(fn); return () => this.ls.delete(fn) }

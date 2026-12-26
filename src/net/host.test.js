@@ -34,6 +34,21 @@ describe('host', () => {
     w.drop()
     expect(host.watchers.size).toBe(0)
   })
+  it('tells a second screen where everyone is walking', () => {
+    const a = player(host, 'a'), w = link(host)
+    w.say({ type: 'watch' })
+    host.world.input('a', { type: 'emote', k: 'heart' })
+    vi.advanceTimersByTime(250)
+    expect(w.last('world').p.map((q) => q[0])).toEqual(['a'])
+    expect(w.last('wfx')).toEqual({ type: 'wfx', kind: 'emote', d: { pid: 'a', k: 'heart' } })
+    expect(a.last('world')).toBeUndefined() // a phone is told only while it shows the big screen
+    a.say({ type: 'map', on: true })
+    vi.advanceTimersByTime(250)
+    expect(a.last('world')).toBeDefined()
+    w.drop(); a.say({ type: 'map', on: false })
+    vi.advanceTimersByTime(250)
+    expect(host.mapTimer).toBe(null)
+  })
   it('sends narration only to phones that asked', () => {
     const a = player(host, 'a'), b = player(host, 'b')
     b.say({ type: 'narrate', on: true })
