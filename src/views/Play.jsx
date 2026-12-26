@@ -77,8 +77,8 @@ export default function Play({ room }) {
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
       <PhoneDock t={t} narrate={narrate} setNarrate={setNarrate}>
         {pub && me && <VoiceButton t={t} pub={pub} me={me} state={voiceState} voice={() => voiceRef.current} />}
-        {pub && me && <button onClick={() => { unlockVoice(); setBig(true) }} className={chip} style={chipStyle}>📺 {t('大屏', 'Big screen')}</button>}
-        {pub?.stage === 'game' && me && <button onClick={() => setRules(true)} className={chip} style={chipStyle}>📖 {t('规则', 'Rules')}</button>}
+        {pub && me && !(pub.stage === 'game' && MINI[pub.game]?.tvOnly) && <button onClick={() => { unlockVoice(); setBig(true) }} className={chip} style={chipStyle}>📺 {t('大屏', 'Big screen')}</button>}
+        {pub?.stage === 'game' && me && !(MINI[pub.game]?.rulesInGame && me.mg) && <button onClick={() => setRules(true)} className={chip} style={chipStyle}>📖 {t('规则', 'Rules')}</button>}
       </PhoneDock>
       {big && pub && <PhoneBigScreen pub={pub} t={t} onClose={() => setBig(false)} />}
       {rules && pub?.stage === 'game' && <GameSheet game={allGames().find((g) => g.id === pub.game)} onClose={() => setRules(false)} />}

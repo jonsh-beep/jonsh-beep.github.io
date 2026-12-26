@@ -16,6 +16,7 @@ import { botMove as istanbul } from './istanbul/engine'
 import { botMove as island } from './island/engine'
 import { botMove as land } from './land/engine'
 import { botMove as market } from './market/engine'
+import { botMove as worksite } from './worksite/engine'
 import { botMove as architects } from './architects/engine'
 import { botMove as smallworld } from './smallworld/engine'
 import { botMove as dimsum } from './dimsum/engine'
@@ -145,6 +146,7 @@ const mahjong = (st, pid) => {
 }
 
 export const BOTS = {
+  worksite,
   island, land, market, architects, smallworld, dimsum, letter, gems, mine, sky, gate, tiles, rummy, ludo,
   ninja, cabo, wonders, everdell, istanbul, // dixit needs real imagination: humans only
   guessnum,

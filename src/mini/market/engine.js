@@ -21,7 +21,7 @@ export const SHOPS = {
 }
 export const MARKS = {
   station: { zh: '石桥', en: 'Bridge', cost: 4, zhd: '可以掷 2 颗骰子', end: 'You may roll 2 dice' },
-  arch: { zh: '灵门', en: 'Spirit Gate', cost: 10, zhd: '你的小吃/商铺每张多收 1', end: 'Your stalls each earn +1' },
+  arch: { zh: '灵门', en: 'Spirit Gate', cost: 10, zhd: '包子铺、茶摊、酒楼每张多收 1', end: 'Bakery, Cafe and Restaurant each earn +1' },
   stage: { zh: '茶楼', en: 'Tea House', cost: 16, zhd: '掷出对子再走一回合', end: 'Doubles give another turn' },
   tower: { zh: '钟楼', en: 'Bell Tower', cost: 22, zhd: '每回合可重掷一次', end: 'Re-roll once per turn' },
 }
@@ -45,7 +45,7 @@ export const TAX_CAP = 5
 const nightMark = (zh, en, long, sup, zhd, end) => ({ zh, en, cost: { long, super: sup }, zhd, end })
 export const NIGHT_MARKS = {
   station: nightMark('石桥', 'Bridge', 22, 30, '可掷 2 颗：自己回合两颗骰子和总数都算', 'Roll 2: on your turn each die and the total count'),
-  arch: nightMark('灵门', 'Spirit Gate', 50, 90, '你的小吃/商铺每张多收 1', 'Your stalls each earn +1'),
+  arch: nightMark('灵门', 'Spirit Gate', 50, 90, '包子铺、茶摊、酒楼每张多收 1', 'Bakery, Cafe and Restaurant each earn +1'),
   harbor: nightMark('码头', 'Harbour', 60, 115, '掷出 10 以上可选择加 2；渔船收入翻倍', 'On 10+ you may add 2; boats pay double'),
   bank: nightMark('钱庄', 'Bank', 70, 135, '每轮挡一次付款，不怕夜巡，回合开始 +1', 'Blocks one payment a round, safe from the watch, +1 a turn'),
   stage: nightMark('茶楼', 'Tea House', 95, 175, '掷出对子再走一回合', 'Doubles give another turn'),
@@ -55,7 +55,7 @@ export const NIGHT_MARKS = {
 export const BEACONS = 3 // 超级长夜版: the lantern is lit in three payments
 export const EVENTS = {
   calm: { zh: '晴夜', en: 'Clear night', zhd: '一切照常', end: 'Nothing changes', icon: '🌙' },
-  rain: { zh: '雨夜', en: 'Rainy night', zhd: '露天小摊不收钱，室内铺子多收 1', end: 'Stalls earn nothing; indoor shops +1', icon: '🌧️' },
+  rain: { zh: '雨夜', en: 'Rainy night', zhd: '包子铺、茶摊、酒楼不收钱；乳酪坊、当铺多收 1', end: 'Bakery, Cafe, Restaurant earn 0; Cheese and Pawn +1', icon: '🌧️' },
   fair: { zh: '庙会', en: 'Temple fair', zhd: '蓝铺收入翻倍', end: 'Blue shops pay double', icon: '🎪' },
   watch: { zh: '夜巡', en: 'Night watch', zhd: '超过限额的铜钱罚一半', end: 'Lose half of what you hold above the limit', icon: '🏮' },
   price: { zh: '涨价', en: 'Price rise', zhd: '店铺贵 1，还没人买过的店便宜 1', end: 'Shops +1; shops nobody has bought -1', icon: '📈' },

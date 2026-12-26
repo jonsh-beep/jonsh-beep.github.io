@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, Spectator, Who, R, TVPanel } from '../ui'
 import { say } from '../../utils/voiceModerator'
+import { useT } from '../../i18n'
 import { Sprite } from '../../components/art/Art'
 import * as E from './engine'
 import { MARKS, ALL_SHOPS as SHOPS, NIGHT_MARKS, MODES, EVENTS, BEACONS, WATCH_LIMIT, isNight, shopKeys, markKeys, markInfo, costOf, total } from './engine'
 
 export const id = 'market', icon = '🏮', zh = '妖灵夜市', en = 'Spirit Night Market', min = 2, max = 5
 export { defaults } from './engine'
+export const rulesInGame = true // the rules button sits in this game's own top bar
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
 export function Settings({ settings, set }) {
@@ -19,6 +22,65 @@ export function Settings({ settings, set }) {
       <div className="flex gap-2"><Btn on={s.mode === 'standard'} onClick={() => set({ mode: 'standard' })}>标准<br />Standard<br /><span className="text-xs">~20 分钟</span></Btn><Btn on={s.mode === 'long'} onClick={() => set({ mode: 'long' })}>长夜版<br />Long Night<br /><span className="text-xs">~45 分钟</span></Btn><Btn on={s.mode === 'super'} onClick={() => set({ mode: 'super' })}>超级长夜版<br />Super<br /><span className="text-xs">60+ 分钟</span></Btn></div>
       <div className="font-bold mt-1">起始铜钱 / Starting coins</div>
       <div className="flex gap-2"><Btn on={s.coins === 3} onClick={() => set({ coins: 3 })}>3 · 标准 Normal</Btn><Btn on={s.coins === 8} onClick={() => set({ coins: 8 })}>8 · 快速 Quick</Btn></div>
+    </div>
+  )
+}
+
+// every shop, landmark and night event spelled out, read from the game's own numbers
+const GROUPS = [['all', '蓝铺：任何人掷到都收', 'Blue: pays on anyone\'s roll'], ['own', '绿铺：自己掷到才收', 'Green: your own roll only'], ['take', '红铺：别人掷到要付你', 'Red: the roller pays you'], ['grab', '紫铺：自己掷到向对手收（每人限一座）', 'Purple: rivals pay you (one each)']]
+function Details() {
+  const { t } = useT()
+  const card = { background: '#faf6ec', color: '#24292e', border: '2px solid #24292e', textShadow: 'none' }
+  const head = (zh, en) => <div className="cute text-xl mt-2" style={{ color: '#fdeec4' }}>{t(zh, en)}</div>
+  const tags = (k) => (
+    <>{SHOPS[k].stall && <span className="rounded px-1 text-xs font-black whitespace-nowrap" style={{ background: '#ffd166' }}>{t('小吃/商铺', 'stall')}</span>}
+      {SHOPS[k].indoor && <span className="rounded px-1 text-xs font-black whitespace-nowrap" style={{ background: '#cfe6fb' }}>{t('室内', 'indoor')}</span>}
+      {E.NIGHT_SHOPS[k] && <span className="rounded px-1 text-xs font-black whitespace-nowrap" style={{ background: '#e6dbf7' }}>{t('长夜版', 'long nights')}</span>}</>
+  )
+  const stalls = Object.keys(SHOPS).filter((k) => SHOPS[k].stall)
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      {head('什么是「小吃/商铺」', 'What counts as a stall')}
+      <div className="rounded-2xl p-2" style={card}>{t(`只有 ${stalls.map((k) => SHOPS[k].zh).join('、')} 这三种。灵门让它们每张多收 1；雨夜它们一分不收。`, `Only ${stalls.map((k) => SHOPS[k].en).join(', ')}. The Spirit Gate gives each +1; on a rainy night they earn nothing.`)}</div>
+
+      {head('地标', 'Landmarks')}
+      {Object.entries(NIGHT_MARKS).map(([k, m]) => (
+        <div key={k} className="rounded-2xl p-2 flex gap-2 items-center" style={card}>
+          <Art k={k} size={30} />
+          <div className="flex-1 leading-tight">
+            <div className="font-black">{t(m.zh, m.en)} <span className="font-bold opacity-70">{MARKS[k] ? t(`标准 ${MARKS[k].cost} · `, `standard ${MARKS[k].cost} · `) : ''}{t(`长夜 ${m.cost.long} · 超级 ${m.cost.super}`, `long ${m.cost.long} · super ${m.cost.super}`)}</span></div>
+            <div>{t(m.zhd, m.end)}{k === 'bank' && t('（每轮只挡第一笔付给别人的钱）', ' (only the first payment to a rival each round)')}{k === 'lantern' && t('（超级版分 3 次付款点 3 盏）', ' (Super: paid in 3 lights)')}</div>
+          </div>
+        </div>
+      ))}
+
+      {head('店铺', 'Shops')}
+      {GROUPS.map(([type, zhg, eng]) => (
+        <div key={type} className="rounded-2xl p-2 flex flex-col gap-1" style={{ ...card, background: TINT[type] }}>
+          <div className="font-black">{t(zhg, eng)}</div>
+          {Object.keys(SHOPS).filter((k) => SHOPS[k].type === type).map((k) => (
+            <div key={k} className="flex gap-2 items-center rounded-xl px-1" style={{ background: 'rgba(255,255,255,.7)' }}>
+              <Art k={k} size={26} />
+              <div className="flex-1 leading-tight py-0.5">
+                <div className="font-black">{t(SHOPS[k].zh, SHOPS[k].en)} <span className="font-bold">🎲{nums(k)} · 🪙{SHOPS[k].cost}</span> {tags(k)}</div>
+                <div>{effect(k, t)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+      <div className="rounded-2xl p-2" style={card}>{t('每种店有限量（一般 6 张，紫铺 5 张），卖完就没有了。', 'Each shop is limited (usually 6 copies, purple 5).')}</div>
+
+      {head('夜象（长夜版和超级长夜版）', 'Night events (long modes)')}
+      {[
+        ['calm', '一切照常。', 'Nothing changes.'],
+        ['rain', '包子铺、茶摊、酒楼这一轮一分不收；乳酪坊和当铺（室内）每张多收 1。', 'Bakery, Cafe and Restaurant earn nothing this round; Cheese Works and Pawn Shop (indoor) earn +1 each.'],
+        ['fair', '所有蓝铺（麦田、灵木林、灵矿、花圃、渔船）收入翻倍。', 'Every blue shop (Wheat, Forest, Mine, Flower, Boat) pays double.'],
+        ['watch', `这一轮开始时巡夜人清点钱袋：超过限额（长夜版 ${WATCH_LIMIT.long}、超级 ${WATCH_LIMIT.super}）的部分没收一半（进位）。例：长夜版手上 60，超出 20，罚 10，剩 50。有钱庄的人不罚。下一夜会提前显示，可以先花掉。`, `As the round starts the watch counts your purse: half of anything above the limit (Long ${WATCH_LIMIT.long}, Super ${WATCH_LIMIT.super}) is taken, rounded up. Example: holding 60 in Long, 20 over, you lose 10. The Bank protects you. The next night is shown ahead, so spend first.`],
+        ['price', '这一轮每家店贵 1；还一张都没卖出的店反而便宜 1（最少 1）。地标价格不变。', 'Shops cost 1 more this round; shops nobody has bought cost 1 less (at least 1). Landmarks are unchanged.'],
+      ].map(([k, zhd, end]) => (
+        <div key={k} className="rounded-2xl p-2" style={card}><div className="font-black">{EVENTS[k].icon} {t(EVENTS[k].zh, EVENTS[k].en)}</div><div>{t(zhd, end)}</div></div>
+      ))}
     </div>
   )
 }
@@ -36,6 +98,7 @@ export function Rules({ big }) {
       <R k="长夜版 Long Night">地标更贵，多 4 家店和码头、钱庄、天灯台。先建任意 5 座，再点亮天灯台获胜（超级版要点 3 盏）。 / Dearer landmarks, four more shops. Build any 5 of 6, then light the Sky Lantern (3 lights in Super).</R>
       <R k="石桥 Bridge">长夜版里掷 2 颗时，你的店对两颗骰子和总数都生效，每家店每次只收一次。 / Long nights: rolling two, your shops answer to each die and the total, once per roll.</R>
       <R k="夜象 Nights">每一轮有一个夜象，下一个会提前显示。 / Each round has a night event, and the next one is shown ahead.</R>
+      {big ? <R k="完整说明 Full list">每家店、地标和夜象的细节，在手机上点 📖 规则。 / Every shop, landmark and night is listed under 📖 Rules on the phone.</R> : <Details />}
     </div>
   )
 }
@@ -43,23 +106,19 @@ export function Rules({ big }) {
 // ---- art ----
 const INK = '#3a2321'
 // painted picture of each card (mk-*)
-const PIC = { candy: 'wheat', bun: 'bakery', tea: 'cafe', lotus: 'forest', sugar: 'cheese', jade: 'mine', hotpot: 'restaurant', bazaar: 'market', relay: 'relay', puppet: 'puppet', station: 'bridge', arch: 'gate', stage: 'teahouse', tower: 'tower' }
-const EMOJI = { flower: '🌸', boat: '🛶', pawn: '🏪', taxman: '📜', harbor: '⚓', bank: '🏦', lantern: '🏮' }
-export const Art = ({ k, size = 40 }) => (PIC[k]
-  ? <Sprite name={`mk-${PIC[k]}`} w={Math.round(size * 1.6)} h={size} style={{ display: 'inline-block', flexShrink: 0, borderRadius: size / 8 }} />
-  : <span aria-hidden className="inline-flex items-center justify-center" style={{ width: Math.round(size * 1.6), height: size, flexShrink: 0, borderRadius: size / 8, background: '#fff3d6', fontSize: Math.round(size * 0.66), lineHeight: 1 }}>{EMOJI[k]}</span>)
+const PIC = { candy: 'wheat', bun: 'bakery', tea: 'cafe', lotus: 'forest', sugar: 'cheese', jade: 'mine', hotpot: 'restaurant', bazaar: 'market', relay: 'relay', puppet: 'puppet', station: 'bridge', arch: 'gate', stage: 'teahouse', tower: 'tower', harbor: 'harbor', bank: 'bank', lantern: 'lantern', flower: 'flower', boat: 'boat', pawn: 'pawn', taxman: 'taxman' }
+export const Art = ({ k, size = 40 }) => <Sprite name={`mk-${PIC[k]}`} w={Math.round(size * 1.6)} h={size} style={{ display: 'inline-block', flexShrink: 0, borderRadius: size / 8 }} />
 
 const PIPS = { 1: [[20, 20]], 2: [[11, 11], [29, 29]], 3: [[11, 11], [20, 20], [29, 29]], 4: [[11, 11], [29, 11], [11, 29], [29, 29]], 5: [[11, 11], [29, 11], [20, 20], [11, 29], [29, 29]], 6: [[11, 10], [29, 10], [11, 20], [29, 20], [11, 30], [29, 30]] }
 const Die = ({ n, size = 56 }) => <svg viewBox="0 0 40 40" width={size} height={size}><rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#fffdf5" stroke={INK} strokeWidth="2.6" />{PIPS[n].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={n === 1 ? 5.5 : 3.6} fill={n === 1 || n === 4 ? '#c8473a' : INK} />)}</svg>
 
 const TINT = { all: '#cfe6f8', own: '#d7f0cd', take: '#fbd3cb', grab: '#e4d9f8' }
-const names = (keys, t) => keys.map((k) => t(SHOPS[k].zh, SHOPS[k].en.split(' ')[0])).join('/')
 export function effect(k, t) {
   const s = SHOPS[k]
   if (k === 'boat') return t('任何人掷出：得 2（有码头得 4）', 'Any roll: +2 (4 with Harbour)')
   if (k === 'pawn') return t('自己掷出：每座地标得 1', 'Your roll: 1 per landmark')
   if (k === 'taxman') return t('自己掷出：向更富的人收差额一半（最多 5）', 'Your roll: half the gap from richer rivals (max 5)')
-  if (s.per) return t(`自己掷出：每张${s.per.length > 1 ? '田林矿' : names(s.per, t)}得 ${s.pay}`, `Your roll: ${s.pay} per ${s.per.length > 1 ? 'farm card' : SHOPS[s.per[0]].en}`)
+  if (s.per) return t(`自己掷出：${s.per.map((x) => SHOPS[x].zh).join('、')}，每张得 ${s.pay}`, `Your roll: ${s.pay} for each ${s.per.map((x) => SHOPS[x].en).join(', ')}`)
   if (s.type === 'all') return t(`任何人掷出：得 ${s.pay}`, `Any roll: +${s.pay}`)
   if (s.type === 'own') return t(`自己掷出：得 ${s.pay}`, `Your roll: +${s.pay}`)
   if (s.type === 'take') return t(`别人掷出：付你 ${s.pay}`, `Roller pays you ${s.pay}`)
@@ -146,6 +205,7 @@ export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg
   const [sel, setSel] = useState(null)
   const [turnKey, setTurnKey] = useState(u.turnNo)
+  const [help, setHelp] = useState(false)
   if (turnKey !== u.turnNo) { setTurnKey(u.turnNo); setSel(null) }
   if (!m) return <Spectator t={t} />
   const by = byIdOf(pub.players), mine = m.mine
@@ -153,12 +213,21 @@ export function Phone({ pub, me, send, t }) {
   const info = (k) => SHOPS[k] || markInfo(u, k)
   const ok = (k) => m.buyable.includes(k)
   const night = isNight(u), marks = markKeys(u), shops = shopKeys(u)
+  const sheet = help && createPortal(
+    <div className="fixed inset-0 z-[100] bg-black/70 flex items-center justify-center p-3" style={{ paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }} onClick={() => setHelp(false)}>
+      <div className="neon-card w-full max-w-md max-h-full flex flex-col text-[#fdf6e3]" style={{ background: '#1d3f3b' }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 p-4 pb-2"><div className="flex-1 cute text-2xl">🏮 {t('妖灵夜市 · 完整规则', 'Night Market: full rules')}</div><button onClick={() => setHelp(false)} aria-label="close" className="w-9 h-9 rounded-full bg-white/15 font-black">✕</button></div>
+        <div className="flex-1 min-h-0 overflow-auto px-4 pb-4"><Rules /></div>
+      </div>
+    </div>, document.body)
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
+      {sheet}
       <div className="sticky -top-3 z-10 -mx-3 -mt-3 px-3 pt-2 pb-2 flex flex-col gap-2 shrink-0 text-white" style={{ background: '#1d4d52', boxShadow: '0 4px 8px rgba(0,0,0,.3)' }}>
         <div className="flex justify-between items-center font-black">
           <span className="rounded-full px-4 py-0.5 text-2xl" style={{ background: '#ffe39a', color: '#24292e', border: '2px solid #24292e', textShadow: 'none' }}>🪙 {u.coins[me.pid]}</span>
           <span className="text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</span>
+          <button onClick={() => setHelp(true)} className="rounded-full px-3 py-1 text-sm font-black" style={{ background: '#faf6ec', color: '#24292e', border: '2px solid #24292e', textShadow: 'none' }}>📖 {t('规则', 'Rules')}</button>
           <span>{t('地标', 'Landmarks')} {u.marks[me.pid].length}/{marks.length}</span>
         </div>
         {buying && <div className="flex gap-2">
@@ -259,7 +328,7 @@ export function TV({ v, t, name }) {
         {shops.map((k) => (
           <div key={k + (paid(k) ? u.rollNo : '')} className="no-outline rounded-2xl flex flex-col items-center text-center leading-tight p-1" style={{ height: night ? 150 : 160, background: TINT[SHOPS[k].type], color: '#24292e', border: `3px solid ${paid(k) ? '#e07b00' : '#24292e'}`, boxShadow: '0 3px 0 rgba(36,41,46,.35)', animation: paid(k) ? `mkglow .7s ${beat(k)}s ease-out both` : 'none', opacity: u.supply[k] > 0 ? 1 : 0.45, textShadow: 'none' }}>
             <div className="flex justify-between w-full font-black text-base"><span className="rounded-md px-1" style={{ background: '#fffdf5' }}>{nums(k)}</span><span>🪙{costOf(u, k)}</span></div>
-            <Art k={k} size={night ? 46 : 70} />
+            <Art k={k} size={SHOPS[k].per?.length > 1 ? (night ? 34 : 54) : night ? 46 : 70} />
             <div className="font-black text-base whitespace-nowrap">{t(SHOPS[k].zh, SHOPS[k].en)}</div>
             <div className="font-bold flex-1 overflow-hidden" style={{ fontSize: night ? 11 : 12 }}>{effect(k, t)}</div>
             <div className="text-xs font-black opacity-70">{t(`余 ${u.supply[k]}`, `${u.supply[k]} left`)}</div>

@@ -59,4 +59,37 @@ describe('host', () => {
     a.drop()
     expect(b.last('state').pub.voice).toEqual({})
   })
+  it('keeps computer players playing after the TV page reloads', () => {
+    const a = player(host, 'a')
+    a.say({ type: 'hostGame', game: 'worksite' }); a.say({ type: 'hostAddBot' }); a.say({ type: 'hostRules' }); a.say({ type: 'hostStart' })
+    host.mgClear(); clearInterval(host.botTimer)
+    const again = new Host()
+    try {
+      expect(again.mg.phase).toBe('pick')
+      vi.advanceTimersByTime(3000)
+      const bot = [...again.bots][0]
+      expect([again.mg.p[bot].char, again.mg.p[bot].ready]).toEqual(['brick', true])
+    } finally { again.mgClear(); clearInterval(again.botTimer) }
+  })
+  it('runs a realtime game in frames, sends phones only changes, and pauses when one drops', () => {
+    vi.useFakeTimers()
+    try {
+      const a = player(host, 'a'), b = player(host, 'b')
+      a.say({ type: 'hostGame', game: 'worksite' }); a.say({ type: 'hostRules' }); a.say({ type: 'hostStart' })
+      a.say({ type: 'mg', a: 'pick', c: 'brick' }); b.say({ type: 'mg', a: 'pick', c: 'pip' })
+      a.say({ type: 'mg', a: 'ready' }); b.say({ type: 'mg', a: 'ready' })
+      vi.advanceTimersByTime(3200)
+      expect(host.mg.phase).toBe('play')
+      const before = a.sent.length
+      let screen = 0
+      const off = host.subscribe(() => screen++)
+      a.say({ type: 'mg', a: 'dir', d: 'down', rt: true })
+      vi.advanceTimersByTime(2000)
+      off()
+      expect(screen).toBeGreaterThan(15) // the TV follows every tick
+      expect(a.sent.length - before).toBeLessThan(10) // the phone does not
+      b.drop()
+      expect([host.mg.phase, host.mg.why]).toEqual(['paused', 'away'])
+    } finally { host.mgClear(); vi.useRealTimers() }
+  })
 })

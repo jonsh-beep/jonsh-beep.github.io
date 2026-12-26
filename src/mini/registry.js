@@ -5,6 +5,8 @@
 //   onTimer(state, name, ctx)                                    (ctx.timer(name, ms) schedules it)
 //   pub(state) / priv(state, pid)                                (what the TV+phones / one phone may see)
 //   TV, Phone, Rules (React components), optional Settings
+// Realtime games also give rt(state, pid, msg) (input applied without re-broadcast), and may give
+//   resume(state, ctx), presence(state, pid, online), tvOnly (phones never show the big screen); onTimer returns 'frame'.
 import * as telephone from './telephone/index.jsx'
 import * as fakeartist from './fakeartist/index.jsx'
 import * as wavelength from './wavelength/index.jsx'
@@ -75,8 +77,9 @@ import * as gate from './gate/index.jsx'
 import * as tiles from './tiles/index.jsx'
 import * as rummy from './rummy/index.jsx'
 import * as ludo from './ludo/index.jsx'
+import * as worksite from './worksite/index.jsx'
 
-export const MINI = { monopoly, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief, mirror, mahjong, doudizhu, guessnum, stack, battleship, ducks, kitten, ninja, dixit, cabo, wonders, everdell, istanbul, island, land, market, architects, smallworld, dimsum, letter, gems, mine, sky, gate, tiles, rummy, ludo }
+export const MINI = { monopoly, telephone, fakeartist, wavelength, trivia, codenames, likely, quicktap, justone, auction, idiom, werewolf, take5, incan, quiplash, coup, avalon, chaos, bomb, liars, cashguns, camel, wits, stock, thief, mirror, mahjong, doudizhu, guessnum, stack, battleship, ducks, kitten, ninja, dixit, cabo, wonders, everdell, istanbul, island, land, market, architects, smallworld, dimsum, letter, gems, mine, sky, gate, tiles, rummy, ludo, worksite }
 
 export const CORE = [
   { id: 'poker', icon: '🃏', zh: '德州扑克', en: "Hold'em" },

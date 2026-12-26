@@ -62,9 +62,12 @@ export class Host {
     this.eggN = 0
     this.eggAt = {}
     this.listeners = new Set()
+    this.sent = {}; this.savedAt = 0 // for realtime frames
     this.status = 'connecting'
     this.tries = 0
     this.open()
+    if (this.mg) MINI[this.game]?.resume?.(this.mg, this.mgCtx()) // a realtime game restored from storage needs its clock again
+    if (this.bots.size) this.startBotLoop() // and restored computer players need to keep playing
   }
   open() {
     const peer = new Peer(peerIdFor(this.room), { config: ICE, debug: 1 })
@@ -90,6 +93,20 @@ export class Host {
   save() {
     try { localStorage.setItem(SAVE, JSON.stringify({ bots: [...this.bots], hostLang: this.hostLang, room: this.room, table: this.table, stage: this.stage, hostId: this.hostId, order: this.order, game: this.game, uc: this.uc, ucSettings: this.ucSettings, tr: this.tr, trSettings: this.trSettings, mg: this.mg, mgSettings: this.mgSettings, votes: this.votes })) } catch {}
   }
+  // a tick of a realtime game: the screens get every frame, each phone only when something on it changed
+  frame() {
+    const now = Date.now()
+    if (now - this.savedAt > 2000) { this.savedAt = now; this.save() }
+    const view = this.publicView()
+    this.listeners.forEach((f) => f(view))
+    this.watchers.forEach((c) => { if (c.open) c.send({ type: 'state', pub: view }) })
+    for (const [pid, c] of Object.entries(this.conns)) {
+      if (!c.open) continue
+      const me = this.privateView(pid), k = JSON.stringify([me.mg, view.mg?.phase, view.mg?.level])
+      if (this.sent[pid] !== k) { this.sent[pid] = k; c.send({ type: 'state', pub: view, me }) }
+    }
+  }
+  presence(pid, on) { const G = MINI[this.game]; if (this.mg && G?.presence) G.presence(this.mg, pid, on) }
   setTvStatus({ sound, update }) {
     if (sound === this.tvSound && update === this.tvUpdate) return
     this.tvSound = sound; this.tvUpdate = update
@@ -112,6 +129,8 @@ export class Host {
         if (!this.hostId || !this.table.players[this.hostId] && !this.order.includes(this.hostId)) this.hostId = pid
         this.world.ensure(pid)
         P.addPlayer(this.table, { id: pid, name: String(m.name || '玩家').slice(0, 10), avatar: normAvatar(m.avatar) })
+        delete this.sent[pid]
+        this.presence(pid, true)
         this.emit()
         return
       }
@@ -120,7 +139,7 @@ export class Host {
       if (pid && m.type === 'mg' && m.rt) { const G = MINI[this.game]; if (G?.rt && this.mg) G.rt(this.mg, pid, m); return } // realtime game input: never re-broadcast
       if (pid) this.handle(pid, m)
     })
-    c.on('close', () => { this.watchers.delete(c); if (pid && this.conns[pid] === c) { delete this.conns[pid]; delete this.voice[pid]; this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
+    c.on('close', () => { this.watchers.delete(c); if (pid && this.conns[pid] === c) { delete this.conns[pid]; delete this.voice[pid]; this.presence(pid, false); this.emit(); if (pid === this.hostId) this.scheduleHostCheck(8000) } })
     c.on('error', () => {})
   }
   // ---- computer players: fill empty seats; each game may export bot(st, pid) -> message | null ----
@@ -256,8 +275,8 @@ export class Host {
     this.mgTimers[name] = setTimeout(() => {
       const G = MINI[this.game]
       if (!G || !this.mg) return
-      G.onTimer?.(this.mg, name, this.mgCtx())
-      this.emit()
+      if (G.onTimer?.(this.mg, name, this.mgCtx()) === 'frame') this.frame()
+      else this.emit()
     }, ms)
   }
   mgClear() { Object.values(this.mgTimers).forEach(clearTimeout); this.mgTimers = {}; this.mg = null }
