@@ -8,6 +8,7 @@ import { MINI } from '../mini/registry'
 import { BOTS, territoryPlan } from '../mini/bots'
 import { WORD_PAIRS } from '../data/undercoverWords'
 import { World } from './world'
+import { loadStats, countPlay } from './stats'
 import { botIdentity } from './botNames'
 
 export const ICE = {
@@ -23,7 +24,7 @@ const USED = 'ph_uc_used'
 // down the one DataConnection that belongs to that player.
 export class Host {
   constructor() {
-    this.world = new World(); this.portals = {}
+    this.world = new World(); this.portals = {}; this.stats = loadStats()
     this.world.ai.host = () => this.hostId
     this.world.on?.((kind, d) => this.sendMap({ type: 'wfx', kind, d }))
     const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE)) } catch { return null } })()
@@ -256,7 +257,7 @@ export class Host {
       case 'hostTrSettings': if (this.isHost(pid)) this.trSettings = { rounds: Math.max(6, Math.min(8, Math.floor(m.rounds) || 7)) }; break
       case 'hostMgSettings': if (this.isHost(pid) && MINI[this.game]) this.mgSettings[this.game] = { ...(this.mgSettings[this.game] || {}), ...m.settings }; break
       case 'mg': { const G = MINI[this.game]; if (G && this.mg) err = G.handle(this.mg, pid, m, this.mgCtx(pid)) || null; break }
-      case 'hostMgAgain': if (this.isHost(pid) && this.mg?.phase === 'over') this.mgStart(); break
+      case 'hostMgAgain': if (this.isHost(pid) && this.mg?.phase === 'over') { this.mgStart(); this.countRound() } break
       case 'tLock': if (this.tr) err = T.submit(this.tr, pid, m.bids, m.trap); break
       case 'hostTrNext': if (this.isHost(pid) && this.tr) { if (this.tr.phase === 'plan') T.resolve(this.tr); else if (this.tr.phase === 'reveal') T.nextRound(this.tr) } break
       case 'hostTrAgain': if (this.isHost(pid) && this.tr?.phase === 'over') this.trStart(); break
@@ -270,7 +271,7 @@ export class Host {
       case 'hostAddBot': if (this.isHost(pid)) this.addBot(); break
       case 'hostFillBots': if (this.isHost(pid)) { const G = MINI[this.game] || { min: 2 }; while ((BOTS[this.game] || this.game === 'territory') && (Object.keys(this.table.players).length < G.min || G.counts && !G.counts.includes(Object.keys(this.table.players).length))) { const n = Object.keys(this.table.players).length; this.addBot(); if (Object.keys(this.table.players).length === n) break } } break
       case 'hostRemoveBots': if (this.isHost(pid)) this.removeBots(); break
-      case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; for (const k in this.votes) if (this.votes[k] === this.game) delete this.votes[k]; if (this.game === 'undercover') this.ucStart(); else if (this.game === 'territory') this.trStart(); else if (MINI[this.game]) this.mgStart(); else this.deal() } break
+      case 'hostStart': if (this.isHost(pid) && this.stage === 'rules') { this.stage = 'game'; for (const k in this.votes) if (this.votes[k] === this.game) delete this.votes[k]; if (this.game === 'undercover') this.ucStart(); else if (this.game === 'territory') this.trStart(); else if (MINI[this.game]) this.mgStart(); else this.deal(); if (this.stage === 'game') this.countRound() } break
       case 'hostNext': if (this.isHost(pid) && this.stage === 'game') this.deal(); break
       case 'hostDealNow': if (this.isHost(pid) && t.phase === 'cut') { P.dealHole(t); this.afterChange() } break
       case 'hostLobby': if (this.isHost(pid)) { this.stage = 'lobby'; this.uc = null; this.tr = null; this.mgClear(); if (!['waiting', 'showdown'].includes(t.phase)) this.abortHand() } break
@@ -296,6 +297,7 @@ export class Host {
     }, ms)
   }
   mgClear() { Object.values(this.mgTimers).forEach(clearTimeout); this.mgTimers = {}; this.mg = null }
+  countRound() { this.stats = countPlay(this.stats, this.game, this.order.filter((id) => this.table.players[id] && !this.bots.has(id)).length) }
   mgStart() {
     const G = MINI[this.game]
     this.mgClear()
@@ -426,7 +428,7 @@ export class Host {
     return {
       tvSound: this.tvSound, tvUpdate: this.tvUpdate, voice: { ...this.voice },
       room: this.room, status: this.status, stage: this.stage, hostId: this.hostId, hostLang: this.hostLang, portals: this.portals,
-      ready: [...this.ready], players, seats: t.seats, sb: t.sb, bb: t.bb, phase: t.phase,
+      ready: [...this.ready], stats: this.stats, players, seats: t.seats, sb: t.sb, bb: t.bb, phase: t.phase,
       dealer: t.dealer, sbId: t.sbId, bbId: t.bbId, board: t.board, pot: P.potTotal(t), currentBet: t.currentBet,
       toAct: t.toAct, handNo: t.handNo, results: t.results, cutDeadline: this.cutDeadline,
       canStart: this.canStart(), botSupport: BOTS[this.game] || this.game === 'territory' ? 'full' : 'humanOnly', botCount: this.bots.size, fx: this.fx,

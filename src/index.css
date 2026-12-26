@@ -164,6 +164,13 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .corner.tl { left: -8px; top: -8px; } .corner.tr { right: -8px; top: -8px; transform: scaleX(-1); } .corner.bl { left: -8px; bottom: -8px; transform: scaleY(-1); } .corner.br { right: -8px; bottom: -8px; transform: scale(-1); }
 .pl-title { display: flex; align-items: baseline; gap: 6px; padding: 0 16px 4px; }
 .pl-title b { font-size: 21px; color: #4a2f1b; } .pl-title small { margin-left: auto; font-size: 11px; font-weight: 800; opacity: .6; }
+.pl-tabs { display: flex; gap: 4px; padding: 0 4px 4px; }
+.pl-tabs button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0; border-radius: 12px; border: 2px solid #c9a878; background: #fbf3df; color: #4a2f1b; font-size: 11px; font-weight: 900; line-height: 1.1; }
+.pl-tabs button span { font-size: 17px; }
+.pl-tabs button.on { background: #e8833a; border-color: #8a603a; color: #fff; }
+.pl-shelf .pl-rank { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; border: 2px solid #8a603a; background: #fbf3df; color: #4a2f1b; font-weight: 900; text-align: left; }
+.pl-shelf .pl-rank > b { width: 24px; text-align: center; } .pl-shelf .pl-rank > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .pl-shelf .pl-rank small { font-size: 11px; opacity: .7; white-space: nowrap; }
+.pl-shelf .pl-empty { grid-column: 1 / -1; text-align: center; padding: 24px 8px; font-weight: 800; opacity: .6; }
 .pl-shelfwrap { position: relative; flex: 1; min-height: 0; }
 .pl-shelf { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 10px 8px; overflow-x: hidden; overflow-y: auto; padding: 6px 6px 22px; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .pl-shelf::-webkit-scrollbar { display: none; }
@@ -250,6 +257,7 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .valley .walker.carrying .wk-name { bottom: calc(-26px * var(--k, 1)); }
 .valley .wk-bubble { bottom: calc(70px + var(--lift, 0px) + 26px * var(--k, 1)); transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; animation: none; }
 .valley .signboard { right: auto; left: 16px; top: auto; bottom: 14px; }
+.rankboard { position: absolute; right: 16px; bottom: 14px; z-index: 950; width: 220px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; color: #24292e; background: #faf6ec; border: 3px solid #24292e; border-radius: 16px; box-shadow: 0 4px 0 rgba(36,41,46,.35); text-shadow: none; }
 .zone-sign { position: absolute; z-index: 50; transform: translate(-50%, -100%) scale(var(--k, 1)); transform-origin: 50% 100%; white-space: nowrap; text-align: center; color: #3a2411; font-size: 15px; padding: 5px 14px 6px; border-radius: 10px; border: 3px solid #6b431f; background: linear-gradient(#f8ecd0, #e9d3a6); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
 .zone-sign::after { content: ''; position: absolute; left: 50%; top: 100%; width: 6px; height: 14px; margin-left: -3px; background: #6b431f; }
 .zone-sign { margin-top: calc(-14px * var(--k, 1)); }

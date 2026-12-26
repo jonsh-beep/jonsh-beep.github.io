@@ -6,6 +6,7 @@ import { Avatar } from '../components/art/Avatars'
 import { MINI, allGames } from '../mini/registry'
 import { useT } from '../i18n'
 import { GameIcon } from '../components/art/Art'
+import { CATEGORIES } from '../mini/categories'
 
 const RANGE = { poker: [2, 9], undercover: [3, 12], territory: [2, 8] }
 export const rangeOf = (id) => (MINI[id] ? [MINI[id].min, MINI[id].max] : RANGE[id])
@@ -39,6 +40,8 @@ export function GameSheet({ game, onClose, children }) {
   return typeof document === 'undefined' ? sheet : createPortal(sheet, document.body)
 }
 
+const Shelf = ({ c, t, children }) => <div className="flex flex-col gap-2"><div className="font-black">{c.icon} {t(c.zh, c.en)}</div><div className="grid grid-cols-3 gap-2">{children}</div></div>
+
 export default function GamePicker({ pub, me, send }) {
   const { t } = useT()
   const [open, setOpen] = useState(null)
@@ -57,15 +60,13 @@ export default function GamePicker({ pub, me, send }) {
           <span className="flex">{who.map((p) => <Avatar key={p.id} a={p.avatar} size={24} />)}</span><b>×{who.length}</b>
         </button>)}
       </div>}
-      <div className="grid grid-cols-3 gap-2">
-        {allGames().map((g) => (
+      {CATEGORIES.map((c) => <Shelf key={c.id} c={c} t={t}>{allGames().filter((g) => c.games.includes(g.id)).map((g) => (
           <button key={g.id} onClick={() => setOpen(g.id)}
             className={`relative rounded-2xl py-2 px-1 text-sm font-black border-4 leading-tight ${pub.game === g.id ? 'bg-amber-400 text-[#35165f] border-white' : mine === g.id ? 'bg-white/20 border-amber-400' : 'bg-white/10 border-transparent opacity-80'}`}>
             <div className="text-2xl"><GameIcon id={g.id} icon={g.icon} size={2.5} /></div>{t(g.zh, g.en)}
             {count[g.id] > 0 && <span className="absolute -top-2 -right-1 min-w-6 h-6 px-1 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center">{count[g.id]}</span>}
           </button>
-        ))}
-      </div>
+        ))}</Shelf>)}
       {game && <GameSheet game={game} onClose={() => setOpen(null)}>
         <button onClick={() => { want(game.id); setOpen(null) }} className={`btn !py-3 ${mine === game.id ? 'bg-white/20' : 'bg-amber-400'}`}>{mine === game.id ? t('取消想玩', 'Remove my wish') : `🙋 ${t('我想玩这个', 'I want to play this')}`}</button>
         {me.isHost && pub.stage === 'lobby' && <button onClick={() => { send({ type: 'hostGame', game: game.id }); setOpen(null) }} className="btn bg-emerald-500 !py-3">👑 {pub.game === game.id ? t('已选中 ✓', 'Selected ✓') : t('选这个游戏', 'Choose this game')}</button>}
@@ -83,7 +84,7 @@ export function GameBrowser() {
   return (
     <div className="flex flex-col gap-2">
       <button type="button" onClick={() => setShow(!show)} className="btn bg-white/20 !py-2 !text-base">📖 {t('看看有哪些游戏和规则', 'Browse games and rules')} {show ? '▲' : '▼'}</button>
-      {show && <div className="grid grid-cols-3 gap-2">{allGames().map((g) => <button type="button" key={g.id} onClick={() => setOpen(g.id)} className="rounded-2xl bg-white/10 py-2 px-1 text-sm font-black leading-tight"><div className="text-2xl"><GameIcon id={g.id} icon={g.icon} size={2.5} /></div>{t(g.zh, g.en)}</button>)}</div>}
+      {show && CATEGORIES.map((c) => <Shelf key={c.id} c={c} t={t}>{allGames().filter((g) => c.games.includes(g.id)).map((g) => <button type="button" key={g.id} onClick={() => setOpen(g.id)} className="rounded-2xl bg-white/10 py-2 px-1 text-sm font-black leading-tight"><div className="text-2xl"><GameIcon id={g.id} icon={g.icon} size={2.5} /></div>{t(g.zh, g.en)}</button>)}</Shelf>)}
       {game && <GameSheet game={game} onClose={() => setOpen(null)} />}
     </div>
   )

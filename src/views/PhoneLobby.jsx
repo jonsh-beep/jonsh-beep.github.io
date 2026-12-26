@@ -10,6 +10,8 @@ import { Avatar } from '../components/art/Avatars'
 import { LangToggle } from '../components'
 import { GameSheet, rangeOf, wishes } from './GamePicker'
 import LobbyPad from './LobbyPad'
+import { CATEGORIES } from '../mini/categories'
+import { ranking } from '../net/stats'
 
 const Corner = ({ at }) => (
   <svg viewBox="0 0 30 30" aria-hidden className={`corner ${at}`}>
@@ -22,6 +24,7 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
   const [drawer, setDrawer] = useState(false)
   const [open, setOpen] = useState(null) // the game whose rules are on screen
   const [atEnd, setAtEnd] = useState(false)
+  const [tab, setTab] = useState('all') // all, one of the four shelves, or the ranking
   const mine = pub.players.find((p) => p.id === me.pid)
   const all = allGames(), byId = (id) => all.find((g) => g.id === id)
   const here = ZONES.find((z) => (pub.portals?.[z.id] || []).includes(me.pid))
@@ -31,7 +34,9 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
   // wished-for games come first; inside a district, that district's games get their own shelf on top
   const everything = [...wanted.map((x) => x.game), ...all.filter((g) => !count[g.id])]
   const local = zone ? zone.games.map(byId).filter(Boolean) : []
-  const shelves = local.length ? [local, everything.filter((g) => !local.includes(g))] : [everything]
+  const shelf = CATEGORIES.find((c) => c.id === tab)
+  const shelves = shelf ? [everything.filter((g) => shelf.games.includes(g.id))] : local.length ? [local, everything.filter((g) => !local.includes(g))] : [everything]
+  const ranked = ranking(pub.stats).filter((r) => byId(r.id))
 
   const look = (g) => { haptic(20); sfx.chime(4); setOpen(g.id) }
   const want = (id) => { send({ type: 'wish', game: pub.votes?.[me.pid] === id ? null : id }); setOpen(null) }
@@ -74,9 +79,17 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
             <b className="cute">{zone ? t(zone.zh, zone.en) : here ? t(here.zh, here.en) : t('路上', 'On the road')}</b>
             <small>{t('点游戏看规则', 'tap for rules')}</small>
           </div>
+          <nav className="pl-tabs" aria-label={t('游戏分类', 'Categories')}>
+            {[{ id: 'all', icon: '🏠', zh: '全部', en: 'All' }, ...CATEGORIES, { id: 'top', icon: '🏆', zh: '排行', en: 'Top' }].map((c) => (
+              <button key={c.id} className={tab === c.id ? 'on' : ''} aria-pressed={tab === c.id} onClick={() => { haptic(10); setTab(c.id); setAtEnd(false) }}><span aria-hidden>{c.icon}</span>{t(c.zh, c.en)}</button>
+            ))}
+          </nav>
           <div className="pl-shelfwrap">
-            <div className="pl-shelf" key={zone?.id || 'all'} onScroll={(e) => { const el = e.currentTarget; setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 8) }}>
-              {shelves.map((games, i) => (
+            <div className="pl-shelf" key={tab === 'all' ? zone?.id || 'all' : tab} onScroll={(e) => { const el = e.currentTarget; setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 8) }}>
+              {tab === 'top' ? <>
+                {!ranked.length && <p className="pl-empty">{t('还没有记录，开一局就有排行了', 'No games played yet. Finish one and the ranking starts.')}</p>}
+                {ranked.map((r, i) => { const g = byId(r.id); return <button key={r.id} className="pl-rank" onClick={() => look(g)}><b>{['🥇', '🥈', '🥉'][i] || i + 1}</b><GameIcon id={g.id} icon={g.icon} size={1.5} /><span>{t(g.zh, g.en)}</span><small>{t(`${r.p} 人次 · ${r.n} 局`, `${r.p} players · ${r.n} rounds`)}</small></button> })}
+              </> : shelves.map((games, i) => (
                 <Fragment key={i}>
                   {i > 0 && <h4>{t('其他游戏', 'More games')}</h4>}
                   {games.map((g) => (

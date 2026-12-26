@@ -6,6 +6,7 @@ import { fx } from '../components/ui/ParticleOverlay'
 import { sfx } from '../utils/soundEngine'
 import { GameRules, FitBox } from '../components'
 import { wishes } from './GamePicker'
+import { ranking } from '../net/stats'
 import { allGames } from '../mini/registry'
 import { ZONES, W, H } from '../net/valley'
 import { GameIcon } from '../components/art/Art'
@@ -99,6 +100,10 @@ export function LobbyTV({ v, t, url, header, host }) {
       {wishes(v.votes, v.players).length > 0 && <div className="lobby-bar" style={{ bottom: 62 }}>
         <span className="font-black">🙋 {t('大家想玩', 'Wanted')}</span>
         {wishes(v.votes, v.players).slice(0, 4).map(({ game: g, who }) => <span key={g.id} className="flex items-center gap-1 font-bold"><GameIcon id={g.id} icon={g.icon} size={1.6} /> {t(g.zh, g.en)}{who.map((p) => <Avatar key={p.id} a={p.avatar} size={26} />)}</span>)}
+      </div>}
+      {ranking(v.stats).length > 0 && <div className="rankboard">
+        <div className="cute text-lg leading-tight">🏆 {t('热门榜', 'Most played')}</div>
+        {ranking(v.stats).filter((r) => have.has(r.id)).slice(0, 5).map((r, i) => { const g = allGames().find((x) => x.id === r.id); return <div key={r.id} className="flex items-center gap-1.5 text-sm font-black"><b className="w-5 text-center">{['🥇', '🥈', '🥉'][i] || i + 1}</b><GameIcon id={g.id} icon={g.icon} size={1.4} /><span className="flex-1 truncate">{t(g.zh, g.en)}</span><span className="opacity-70">{r.p}{t('人次', '')}</span></div> })}
       </div>}
       <div className="lobby-bar">
         <span className="cute text-2xl"><GameIcon id={game.id} icon={game.icon} /> {t(game.zh, game.en)}</span>
