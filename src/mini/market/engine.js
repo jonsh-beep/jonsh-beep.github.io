@@ -2,16 +2,18 @@
 // 标准: four landmarks wins. 长夜版 / 超级长夜版: dearer landmarks, four more shops, a night event every round, and the
 // 天灯台 (lit after any five of the other six) wins.
 export const defaults = { coins: 3, mode: 'standard' }
-const T = { roll: 15000, reroll: 10000, steal: 20000, buy: 20000 }
+const T = { roll: 15000, reroll: 10000, steal: 20000, buy: 30000 }
 export const CAP = 70 // rounds after which the richest builder wins
 export const STOCK = 6
 // the God of Wealth helps whoever is worth the least, so a slow start is not the end of the game
-export const RELIEF = { from: { standard: 10, long: 20, super: 20 }, every: 5, coins: { standard: 10, long: 30, super: 50 } }
+export const RELIEF = { from: { standard: 10, long: 10, super: 10 }, every: 5, coins: { standard: 10, long: 30, super: 50 }, rise: { standard: 0, long: 10, super: 20 } }
 export const reliefLap = (lap, mode = 'standard') => RELIEF.from[mode] + Math.max(0, Math.ceil((lap - RELIEF.from[mode]) / RELIEF.every)) * RELIEF.every // this round or the next one that pays
+// what the gift at that round is worth: in the long modes each one is bigger than the last
+export const reliefCoins = (lap, mode = 'standard') => RELIEF.coins[mode] + RELIEF.rise[mode] * ((reliefLap(lap, mode) - RELIEF.from[mode]) / RELIEF.every)
 
 // 深夜场: late on the shops sell out, so from this round the market gets wilder. A third die brings 13 and 14 into play,
 // and the shelves are filled again every few rounds.
-export const LATE = { from: 20, restockEvery: 5 }
+export const LATE = { from: 15, restockEvery: 5 }
 export const isLate = (st) => (st.lap || 1) >= LATE.from
 
 // type: all = pays on anyone's roll, own = only your roll, take = the roller pays you, grab = your roll, everyone pays you
@@ -39,8 +41,8 @@ export const MARK_KEYS = Object.keys(MARKS)
 // ---- the long nights ----
 export const MODES = {
   standard: { zh: '标准', en: 'Standard', cap: 70 },
-  long: { zh: '长夜版', en: 'Long Night', cap: 80, target: 25 },
-  super: { zh: '超级长夜版', en: 'Super Long Night', cap: 120, target: 32 },
+  long: { zh: '长夜版', en: 'Long Night', cap: 80, target: 21 },
+  super: { zh: '超级长夜版', en: 'Super Long Night', cap: 120, target: 30 },
 }
 export const NIGHT_SHOPS = {
   flower: { zh: '花圃', en: 'Flower Garden', cost: 2, on: [4], type: 'all', pay: 1, produce: true },
@@ -52,13 +54,13 @@ export const ALL_SHOPS = { ...SHOPS, sugar: { ...SHOPS.sugar, indoor: true }, ..
 export const TAX_CAP = 5
 const nightMark = (zh, en, long, sup, zhd, end) => ({ zh, en, cost: { long, super: sup }, zhd, end })
 export const NIGHT_MARKS = {
-  station: nightMark('石桥', 'Bridge', 10, 15, '可掷 2 颗：自己回合两颗骰子和总数都算', 'Roll 2: on your turn each die and the total count'),
-  arch: nightMark('灵门', 'Spirit Gate', 30, 50, '包子铺、茶摊、酒楼每张多收 1；夜巡夜轮流当巡夜人收钱', 'Bakery, Cafe and Restaurant +1; on watch nights take turns collecting as the watchman'),
-  harbor: nightMark('码头', 'Harbour', 35, 65, '掷出 10 以上可选择加 2；渔船收入翻倍', 'On 10+ you may add 2; boats pay double'),
-  bank: nightMark('钱庄', 'Bank', 40, 75, '每轮挡掉最大的一笔付款，不怕夜巡，回合开始 +1', 'Blocks your biggest charge once a round, safe from the watch, +1 a turn'),
-  stage: nightMark('茶楼', 'Tea House', 50, 95, '掷出对子再走一回合', 'Doubles give another turn'),
-  tower: nightMark('钟楼', 'Bell Tower', 60, 115, '每回合可重掷一次', 'Re-roll once per turn'),
-  lantern: nightMark('天灯台', 'Sky Lantern', 95, 60, '先建另外六座中的任意五座；点亮即获胜', 'Needs any 5 of the other 6; lighting it wins'),
+  station: nightMark('石桥', 'Bridge', 22, 30, '可掷 2 颗：自己回合两颗骰子和总数都算', 'Roll 2: on your turn each die and the total count'),
+  arch: nightMark('灵门', 'Spirit Gate', 50, 90, '包子铺、茶摊、酒楼每张多收 1；夜巡夜轮流当巡夜人收钱', 'Bakery, Cafe and Restaurant +1; on watch nights take turns collecting as the watchman'),
+  harbor: nightMark('码头', 'Harbour', 60, 115, '掷出 10 以上可选择加 2；渔船收入翻倍', 'On 10+ you may add 2; boats pay double'),
+  bank: nightMark('钱庄', 'Bank', 70, 135, '每轮挡掉最大的一笔付款，不怕夜巡，回合开始 +1', 'Blocks your biggest charge once a round, safe from the watch, +1 a turn'),
+  stage: nightMark('茶楼', 'Tea House', 95, 175, '掷出对子再走一回合', 'Doubles give another turn'),
+  tower: nightMark('钟楼', 'Bell Tower', 110, 210, '每回合可重掷一次', 'Re-roll once per turn'),
+  lantern: nightMark('天灯台', 'Sky Lantern', 170, 110, '先建另外六座中的任意五座；点亮即获胜', 'Needs any 5 of the other 6; lighting it wins'),
 }
 export const BEACONS = 3 // 超级长夜版: the lantern is lit in three payments
 export const EVENTS = {
@@ -72,6 +74,7 @@ export const WATCH_LIMIT = { long: 40, super: 90 } // coins you may hold on a wa
 // on a night-watch night the owners of this landmark take turns as the watchman, and everyone else pays them
 export const WATCH_MARK = 'arch'
 export const WATCH_MIN = { long: 5, super: 10 } // the least each rival pays the watchman
+export const NIGHT_PAY = 2 // long modes: blue and green shops draw this many times as much from the bank
 export const isNight = (st) => !!st.mode && st.mode !== 'standard'
 export const shopKeys = (st) => (isNight(st) ? Object.keys(ALL_SHOPS) : SHOP_KEYS)
 export const markKeys = (st) => (isNight(st) ? Object.keys(NIGHT_MARKS) : MARK_KEYS)
@@ -115,6 +118,7 @@ export function earn(st, pid, key) {
   let pay = s.pay
   if (key === 'boat' && has(st, pid, 'harbor')) pay *= 2
   if (key === 'pawn') pay = Math.max(1, st.marks[pid].length)
+  if (isNight(st) && (s.type === 'all' || s.type === 'own')) pay *= NIGHT_PAY
   const mult = s.per ? s.per.reduce((a, k) => a + (st.shops[pid][k] || 0), 0) : 1
   let unit = pay * mult + (s.stall && has(st, pid, 'arch') ? 1 : 0)
   if (s.indoor && st.night === 'rain') unit += 1
@@ -255,7 +259,7 @@ function relieve(st) {
   const all = st.order.map((p) => wealth(st, p)), low = Math.min(...all)
   const who = st.order.filter((p, i) => all[i] === low)
   if (who.length === st.order.length) return [] // everyone level: nobody is behind
-  const n = RELIEF.coins[st.mode || 'standard']
+  const n = reliefCoins(st.lap, st.mode || 'standard')
   for (const p of who) st.coins[p] += n
   st.relief = { lap: st.lap, who, n }
   log(st, 'relief', undefined, { who, n })

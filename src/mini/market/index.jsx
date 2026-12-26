@@ -6,7 +6,7 @@ import { say } from '../../utils/voiceModerator'
 import { useT } from '../../i18n'
 import { Sprite } from '../../components/art/Art'
 import * as E from './engine'
-import { WATCH_MIN, LATE, RELIEF, reliefLap, MARKS, ALL_SHOPS as SHOPS, NIGHT_MARKS, MODES, EVENTS, BEACONS, WATCH_LIMIT, isNight, shopKeys, markKeys, markInfo, costOf, total } from './engine'
+import { NIGHT_PAY, WATCH_MIN, LATE, RELIEF, reliefCoins, reliefLap, MARKS, ALL_SHOPS as SHOPS, NIGHT_MARKS, MODES, EVENTS, BEACONS, WATCH_LIMIT, isNight, shopKeys, markKeys, markInfo, costOf, total } from './engine'
 
 export const id = 'market', icon = '🏮', zh = '妖灵夜市', en = 'Spirit Night Market', min = 2, max = 5
 export { defaults } from './engine'
@@ -55,6 +55,7 @@ function Details() {
       ))}
 
       {head('店铺', 'Shops')}
+      <div className="rounded-2xl p-2 font-black" style={card}>{t(`长夜版和超级长夜版：蓝铺和绿铺的收入 ×${NIGHT_PAY}（下面写的是标准版）。`, `Long modes: blue and green shops pay ×${NIGHT_PAY} (the figures below are Standard).`)}</div>
       {GROUPS.map(([type, zhg, eng]) => (
         <div key={type} className="rounded-2xl p-2 flex flex-col gap-1" style={{ ...card, background: TINT[type] }}>
           <div className="font-black">{t(zhg, eng)}</div>
@@ -90,12 +91,13 @@ export function Rules({ big }) {
     <div className={`flex flex-col ${big ? 'text-xl gap-3' : 'text-base gap-3'}`}>
       <R k="目标 Goal">标准：最先建成 4 座地标（石桥、灵门、茶楼、钟楼）的人获胜。 / Standard: be first to build all 4 landmarks.</R>
       <R k="回合 Turn">掷骰子，店铺按点数收钱，然后最多买 1 家店或 1 座地标。建了石桥可掷 2 颗。 / Roll, shops pay on their numbers, then buy one shop or landmark. The Bridge lets you roll two dice.</R>
+      <R k="收入 Income">{`长夜版和超级长夜版：蓝铺、绿铺从银行收到的钱是 ${NIGHT_PAY} 倍。 / Long modes: blue and green shops earn ${NIGHT_PAY} times as much from the bank.`}</R>
       <R k="蓝铺 Blue">任何人掷到都向银行收钱。 / Pays you from the bank on anyone's roll.</R>
       <R k="绿铺 Green">只有自己掷到才收钱。 / Pays only on your own roll.</R>
       <R k="红铺 Red">别人掷到时，掷骰的人付钱给你（先结算）。 / Whoever rolls the number pays you, before anything else.</R>
       <R k="紫铺 Purple">自己掷到时，每位对手付你钱。每人限一座，只有税吏亭可以买多座。 / On your roll every rival pays you. One per player, except the Tax Booth.</R>
       <R k="保底 Broke">结算后身无分文，送 1 枚铜钱。 / End a roll with no coins and you get 1.</R>
-      <R k="财神接济 Comeback">{`身家最少的人会得到财神接济：标准版第 ${RELIEF.from.standard} 轮开始时得 ${RELIEF.coins.standard} 铜钱；长夜版和超级长夜版第 ${RELIEF.from.long} 轮开始时得 ${RELIEF.coins.long} 和 ${RELIEF.coins.super}。之后每 ${RELIEF.every} 轮再来一次。身家 = 手上铜钱 + 店铺原价 + 地标价，所以花光铜钱不算穷。并列最少的人各得一份；大家一样多就不发。 / Whoever is worth the least gets a gift: ${RELIEF.coins.standard} coins at the start of round ${RELIEF.from.standard} in Standard; ${RELIEF.coins.long} (Long) or ${RELIEF.coins.super} (Super) at round ${RELIEF.from.long}. It repeats every ${RELIEF.every} rounds. Worth = coins + shops at list price + landmarks, so spending everything does not make you poor. Players tied for least each get it; nobody does if all are level.`}</R>
+      <R k="财神接济 Comeback">{`身家最少的人会得到财神接济：所有模式都从第 ${RELIEF.from.standard} 轮开始时发，之后每 ${RELIEF.every} 轮再发一次。标准版每次 ${RELIEF.coins.standard} 铜钱。长夜版第一次 ${RELIEF.coins.long}，以后每次多 ${RELIEF.rise.long}；超级长夜版第一次 ${RELIEF.coins.super}，以后每次多 ${RELIEF.rise.super}。身家 = 手上铜钱 + 店铺原价 + 地标价，所以花光铜钱不算穷。并列最少的人各得一份；大家一样多就不发。 / Whoever is worth the least gets a gift at the start of round ${RELIEF.from.standard} in every mode, then every ${RELIEF.every} rounds. Standard: ${RELIEF.coins.standard} coins each time. Long: ${RELIEF.coins.long}, then ${RELIEF.rise.long} more each time. Super: ${RELIEF.coins.super}, then ${RELIEF.rise.super} more each time. Worth = coins + shops at list price + landmarks, so spending everything does not make you poor. Players tied for least each get it; nobody does if all are level.`}</R>
       <R k="深夜场 Late market">{`第 ${LATE.from} 轮起人人可以掷 3 颗。掷出 13：劫走最有钱对手一半铜钱。掷出 14 以上：挑一家对手的店拿走。卖完的店开始补货。 / From round ${LATE.from} anyone may roll 3 dice. A 13 takes half the coins of the richest rival; 14 or more lets you take one shop from a rival. Sold-out shops are restocked.`}</R>
       <R k="长夜版 Long Night">地标更贵，多 4 家店和码头、钱庄、天灯台。先建任意 5 座，再点亮天灯台获胜（超级版要点 3 盏）。 / Dearer landmarks, four more shops. Build any 5 of 6, then light the Sky Lantern (3 lights in Super).</R>
       <R k="石桥 Bridge">长夜版里掷 2 颗时，你的店对两颗骰子和总数都生效，每家店每次只收一次。 / Long nights: rolling two, your shops answer to each die and the total, once per roll.</R>
@@ -116,14 +118,15 @@ const PIPS = { 1: [[20, 20]], 2: [[11, 11], [29, 29]], 3: [[11, 11], [20, 20], [
 const Die = ({ n, size = 56 }) => <svg viewBox="0 0 40 40" width={size} height={size}><rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#fffdf5" stroke={INK} strokeWidth="2.6" />{PIPS[n].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={n === 1 ? 5.5 : 3.6} fill={n === 1 || n === 4 ? '#c8473a' : INK} />)}</svg>
 
 const TINT = { all: '#cfe6f8', own: '#d7f0cd', take: '#fbd3cb', grab: '#e4d9f8' }
-export function effect(k, t) {
-  const s = SHOPS[k]
-  if (k === 'boat') return t('任何人掷出：得 2（有码头得 4）', 'Any roll: +2 (4 with Harbour)')
-  if (k === 'pawn') return t('自己掷出：每座地标得 1', 'Your roll: 1 per landmark')
+// `x` multiplies what the bank pays (blue and green shops) in the long modes
+export function effect(k, t, x = 1) {
+  const s = SHOPS[k], pay = s.pay * x
+  if (k === 'boat') return t(`任何人掷出：得 ${pay}（有码头得 ${pay * 2}）`, `Any roll: +${pay} (${pay * 2} with Harbour)`)
+  if (k === 'pawn') return t(`自己掷出：每座地标得 ${x}`, `Your roll: ${x} per landmark`)
   if (k === 'taxman') return t('自己掷出：收差额一半（每座≤5）', 'Your roll: half the gap (max 5 each)')
-  if (s.per) return t(`自己掷出：${s.per.map((x) => SHOPS[x].zh).join('、')}，每张得 ${s.pay}`, `Your roll: ${s.pay} for each ${s.per.map((x) => SHOPS[x].en).join(', ')}`)
-  if (s.type === 'all') return t(`任何人掷出：得 ${s.pay}`, `Any roll: +${s.pay}`)
-  if (s.type === 'own') return t(`自己掷出：得 ${s.pay}`, `Your roll: +${s.pay}`)
+  if (s.per) return t(`自己掷出：${s.per.map((x) => SHOPS[x].zh).join('、')}，每张得 ${pay}`, `Your roll: ${pay} for each ${s.per.map((x) => SHOPS[x].en).join(', ')}`)
+  if (s.type === 'all') return t(`任何人掷出：得 ${pay}`, `Any roll: +${pay}`)
+  if (s.type === 'own') return t(`自己掷出：得 ${pay}`, `Your roll: +${pay}`)
   if (s.type === 'take') return t(`别人掷出：付你 ${s.pay}`, `Roller pays you ${s.pay}`)
   return t(`自己掷出：每人付你 ${s.pay}`, `Your roll: ${s.pay} from each`)
 }
@@ -131,14 +134,14 @@ export function effect(k, t) {
 const inOrder = (keys) => [...keys].sort((a, b) => SHOPS[a].on[0] - SHOPS[b].on[0] || SHOPS[a].on.at(-1) - SHOPS[b].on.at(-1))
 const nums = (k) => (SHOPS[k].on.length > 1 ? `${SHOPS[k].on[0]}–${SHOPS[k].on.at(-1)}` : `${SHOPS[k].on[0]}`)
 
-function ShopCard({ k, t, onClick, sel, dim, count, left, cost }) {
+function ShopCard({ k, t, onClick, sel, dim, count, left, cost, x }) {
   const s = SHOPS[k]
   return (
     <button type="button" onClick={onClick} className="rounded-2xl p-1.5 flex flex-col items-center text-center leading-tight w-full" style={{ background: TINT[s.type], color: '#24292e', border: `3px solid ${sel ? '#e07b00' : '#24292e'}`, boxShadow: sel ? '0 0 0 3px #f6c667' : '0 3px 0 rgba(36,41,46,.35)', opacity: dim ? 0.55 : 1 }}>
       <div className="flex justify-between w-full font-black text-sm"><span className="rounded-md px-1" style={{ background: '#fffdf5' }}>🎲{nums(k)}</span><span>🪙{cost ?? s.cost}</span></div>
       <Art k={k} size={36} />
       <div className="font-black text-sm">{t(s.zh, s.en)}</div>
-      <div className="text-xs font-bold">{effect(k, t)}</div>
+      <div className="text-xs font-bold">{effect(k, t, x)}</div>
       {(count > 0 || left !== undefined) && <div className="text-xs font-black opacity-70">{count > 0 && t(`已有 ${count}`, `own ${count}`)}{left !== undefined && ` ${t(`余 ${left}`, `${left} left`)}`}</div>}
     </button>
   )
@@ -203,7 +206,7 @@ function ReliefLine({ u, by, t }) {
   return (
     <div className="rounded-xl px-2 py-1 text-sm font-black text-center leading-tight" style={{ background: just ? '#ffd166' : '#ffefc4', color: '#24292e', border: '2px solid #24292e', textShadow: 'none', animation: just ? 'pop .4s ease-out' : 'none' }}>
       💰 {just ? t(`财神接济 ${u.relief.who.map((p) => by[p]?.name).join('、')}：+${u.relief.n}`, `Comeback gift for ${u.relief.who.map((p) => by[p]?.name).join(', ')}: +${u.relief.n}`)
-        : t(`第 ${reliefLap(u.lap + 1, u.mode)} 轮：身家最少的人 +${RELIEF.coins[u.mode]}（现在第 ${u.lap} 轮）`, `Round ${reliefLap(u.lap + 1, u.mode)}: the poorest gets +${RELIEF.coins[u.mode]} (now ${u.lap})`)}
+        : t(`第 ${reliefLap(u.lap + 1, u.mode)} 轮：身家最少的人 +${reliefCoins(u.lap + 1, u.mode)}（现在第 ${u.lap} 轮）`, `Round ${reliefLap(u.lap + 1, u.mode)}: the poorest gets +${reliefCoins(u.lap + 1, u.mode)} (now ${u.lap})`)}
     </div>
   )
 }
@@ -323,7 +326,7 @@ export function Phone({ pub, me, send, t }) {
 
       <div className="font-black text-sm">{t('夜市店铺', 'Shops for sale')}</div>
       <div className="grid grid-cols-2 gap-2">
-        {shops.map((k) => <ShopCard key={k} k={k} t={t} cost={costOf(u, k)} sel={sel === k} dim={u.supply[k] <= 0 || (buying && !ok(k))} count={u.shops[me.pid][k] || 0} left={u.supply[k]} onClick={() => setSel(k)} />)}
+        {shops.map((k) => <ShopCard key={k} k={k} t={t} x={night ? NIGHT_PAY : 1} cost={costOf(u, k)} sel={sel === k} dim={u.supply[k] <= 0 || (buying && !ok(k))} count={u.shops[me.pid][k] || 0} left={u.supply[k]} onClick={() => setSel(k)} />)}
       </div>
 
       <div className="rounded-2xl bg-white/10 p-2 text-sm">
@@ -379,7 +382,7 @@ export function TV({ v, t, name }) {
             <div className="flex justify-between w-full font-black text-base"><span className="rounded-md px-1" style={{ background: '#fffdf5' }}>{nums(k)}</span><span>🪙{costOf(u, k)}</span></div>
             <Art k={k} size={SHOPS[k].per?.length > 1 ? (night ? 34 : 54) : night ? 46 : 70} />
             <div className="font-black text-base whitespace-nowrap">{t(SHOPS[k].zh, SHOPS[k].en)}</div>
-            <div className="font-bold flex-1 overflow-hidden" style={{ fontSize: night ? 11 : 12 }}>{effect(k, t)}</div>
+            <div className="font-bold flex-1 overflow-hidden" style={{ fontSize: night ? 11 : 12 }}>{effect(k, t, night ? NIGHT_PAY : 1)}</div>
             <div className="text-xs font-black opacity-70">{t(`余 ${u.supply[k]}`, `${u.supply[k]} left`)}</div>
           </div>
         ))}

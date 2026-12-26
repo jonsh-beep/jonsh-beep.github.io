@@ -144,7 +144,7 @@ describe('long nights', () => {
     st.shops.p0 = { bun: 1, lotus: 1, sugar: 1, candy: 1 }; st.shops.p1 = { lotus: 1 }
     rig([2, 5], () => E.handle(st, 'p0', { a: 'roll', n: 2 }, ctx()))
     expect(st.fired).toEqual([2, 5, 7])
-    expect(st.coins).toEqual({ p0: 3 + 1 + 2 + 3, p1: 3, p2: 3 }) // bun on 2, forest on 5, cheese on 7; p1's forest only answers the total
+    expect(st.coins).toEqual({ p0: 3 + 2 + 4 + 6, p1: 3, p2: 3 }) // doubled in the long modes: bun on 2, forest on 5, cheese on 7; p1's forest only answers the total
     expect(st.flows.filter((f) => f.via === 'bridge').map((f) => f.k).sort()).toEqual(['bun', 'lotus'])
     st.phase = 'roll'
     st.coins.p0 = 3
@@ -170,21 +170,21 @@ describe('long nights', () => {
   it('harbour boost is a choice, and boats pay double with it', () => {
     const st = night(2)
     st.marks.p0 = ['station', 'harbor']; st.shops.p0 = { boat: 1 }
-    expect(E.earn(st, 'p0', 'boat')).toBe(4)
+    expect(E.earn(st, 'p0', 'boat')).toBe(8)
     rig([5, 5], () => E.handle(st, 'p0', { a: 'roll', n: 2 }, ctx()))
     expect(st.phase).toBe('boost')
     E.handle(st, 'p0', { a: 'boost' }, ctx())
     expect(E.total(st)).toBe(12)
     expect(st.fired).toEqual([5, 12])
     st.marks.p0 = []
-    expect(E.earn(st, 'p0', 'boat')).toBe(2) // works without the harbour
+    expect(E.earn(st, 'p0', 'boat')).toBe(4) // works without the harbour
   })
   it('the bank turns away one payment a round, and the tax booth is capped', () => {
     const st = night(2)
     st.marks.p0 = ['bank']; st.shops.p1 = { tea: 2, hotpot: 1 }
     E.settle(st, 'p0', 3)
     expect(st.shield.p0).toBe(true)
-    expect(st.coins).toEqual({ p0: 3 + 1, p1: 3 }) // the toll is turned away; the bun shop still pays
+    expect(st.coins).toEqual({ p0: 3 + 2, p1: 3 }) // the toll is turned away; the bun shop still pays
     expect(E.settle(st, 'p0', 3).some((f) => f.k === 'tea')).toBe(true) // the second toll of the round goes through
     const s = night(2)
     s.shops.p0 = { taxman: 1 }; s.coins = { p0: 0, p1: 100 }
@@ -195,9 +195,9 @@ describe('long nights', () => {
     const st = night(2)
     st.shops.p0 = { bun: 1, sugar: 1, candy: 1, lotus: 1 }
     st.night = 'rain'
-    expect([E.earn(st, 'p0', 'bun'), E.earn(st, 'p0', 'sugar'), E.earn(st, 'p0', 'candy')]).toEqual([0, 4, 1])
+    expect([E.earn(st, 'p0', 'bun'), E.earn(st, 'p0', 'sugar'), E.earn(st, 'p0', 'candy')]).toEqual([0, 7, 2])
     st.night = 'fair'
-    expect(E.earn(st, 'p0', 'lotus')).toBe(4)
+    expect(E.earn(st, 'p0', 'lotus')).toBe(8)
     st.night = 'price'; st.supply.bun = 5
     expect([E.costOf(st, 'bun'), E.costOf(st, 'jade')]).toEqual([2, 5])
     // the announced night arrives when the round comes back to the first player
@@ -273,9 +273,9 @@ describe('comeback gift', () => {
   })
   it('gives more in the long modes and writes it in the history', () => {
     const st = startRound('long', 20, rich)
-    expect(st.coins.p1).toBeGreaterThanOrEqual(32)
-    expect(st.ledger.at(-1).rows).toContainEqual({ from: null, to: 'p1', n: 30, k: 'relief' })
-    expect(E.pub(st).relief).toEqual({ lap: 20, who: ['p1'], n: 30 })
+    expect(st.coins.p1).toBeGreaterThanOrEqual(52)
+    expect(st.ledger.at(-1).rows).toContainEqual({ from: null, to: 'p1', n: 50, k: 'relief' })
+    expect(E.pub(st).relief).toEqual({ lap: 20, who: ['p1'], n: 50 })
   })
   it('counts shops and landmarks, so an empty purse alone is not poor', () => {
     const st = startRound('standard', 20, (s) => { s.coins = { p0: 0, p1: 5, p2: 9 }; s.marks.p0 = ['tower'] })
@@ -285,13 +285,19 @@ describe('comeback gift', () => {
     expect(startRound('standard', 20, (s) => { s.coins = { p0: 2, p1: 2, p2: 30 } }).relief.who).toEqual(['p0', 'p1'])
     expect(startRound('standard', 20, (s) => { s.coins = { p0: 7, p1: 7, p2: 7 } }).relief).toBeUndefined()
   })
+  it('grows each time in the long modes, and stays the same in Standard', () => {
+    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'long'))).toEqual([30, 40, 50])
+    expect([10, 15, 20].map((l) => E.reliefCoins(l, 'super'))).toEqual([50, 70, 90])
+    expect([10, 15, 20].map((l) => E.reliefCoins(l))).toEqual([10, 10, 10])
+  })
   it('tells when the next one comes', () => {
     expect([1, 10, 11, 15, 16].map((l) => E.reliefLap(l))).toEqual([10, 10, 15, 15, 20])
-    expect([1, 11, 20, 21].map((l) => E.reliefLap(l, 'long'))).toEqual([20, 20, 20, 25])
+    expect([1, 11, 20, 21].map((l) => E.reliefLap(l, 'long'))).toEqual([10, 15, 20, 25])
   })
-  it('waits until round 20 in the long modes', () => {
-    expect(startRound('long', 10, rich).relief).toBeUndefined()
-    expect(startRound('super', 20, rich).relief.n).toBe(50)
+  it('starts at round 10 in the long modes too', () => {
+    expect(startRound('long', 9, rich).relief).toBeUndefined()
+    expect(startRound('long', 10, rich).relief.n).toBe(30)
+    expect(startRound('super', 20, rich).relief.n).toBe(90)
   })
 })
 
@@ -342,8 +348,8 @@ describe('late market', () => {
     st.shops.p0 = { puppet: 1 }; st.shops.p1 = { puppet: 1, taxman: 1 }; st.shops.p2 = {}
     expect(E.stealable(st, 'p0')).toEqual([{ from: 'p1', k: 'taxman' }])
   })
-  it('restocks at round 20 and every five rounds', () => {
-    for (const [lap, filled] of [[19, false], [20, true], [22, false], [25, true]]) {
+  it('restocks at round 15 and every five rounds', () => {
+    for (const [lap, filled] of [[14, false], [15, true], [17, false], [20, true]]) {
       const st = E.create(ids(3), { ...E.defaults, mode: 'long' }, ctx())
       st.lap = lap - 1; st.turn = 'p2'; st.supply.jade = 0; st.supply.tea = 5
       toBuy(st)
