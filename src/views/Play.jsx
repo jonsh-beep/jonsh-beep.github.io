@@ -12,6 +12,7 @@ import TvNotice from './TvNotice'
 import { PhoneBigScreen } from './WatchTV'
 import PhoneDock, { usePhoneMusic, chip, chipStyle } from '../components/ui/PhoneDock'
 import VoiceButton from '../components/ui/VoiceButton'
+import CallDanmaku from '../components/ui/CallDanmaku'
 import { VoiceCall } from '../net/voice'
 import { setCallDuck } from '../utils/bgmManager'
 import { MINI, allGames } from '../mini/registry'
@@ -82,6 +83,7 @@ export default function Play({ room }) {
       </PhoneDock>
       {big && pub && <PhoneBigScreen pub={pub} client={client.current} t={t} onClose={() => setBig(false)} />}
       {rules && pub?.stage === 'game' && <GameSheet game={allGames().find((g) => g.id === pub.game)} onClose={() => setRules(false)} />}
+      {pub && me && <CallDanmaku voice={pub.voice} players={pub.players} me={me.pid} t={t} onJoin={voiceState.on ? undefined : () => voiceRef.current?.join()} />}
       {pub && me && <TvNotice pub={pub} me={me} t={t} narrate={narrate} setNarrate={setNarrate} act={(a) => send({ type: 'hostTv', act: a })} />}
       {!pub || !me ? <div className="flex-1 flex flex-col items-center justify-center gap-4 text-xl"><span className="opacity-70">{t('连接中…', 'Connecting…')}</span><MeChip p={profile} />
           {d.tries >= 2 && <p className="text-base text-center px-8 opacity-90">{d.why === 'room' ? t(`找不到房间 ${room}。请确认电视已打开，房间码没有输错。`, `No room ${room}. Check the TV is on and the code is right.`) : t('这个网络挡住了连接。换个 Wi-Fi 或手机流量试试。', 'This network is blocking the link. Try another Wi-Fi or mobile data.')}</p>}
