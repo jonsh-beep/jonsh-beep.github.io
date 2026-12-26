@@ -2,6 +2,7 @@
 import { GameRules, FitBox } from '../components'
 import { useMemo } from 'react'
 import { MINI } from '../mini/registry'
+import { BOTS } from '../mini/bots'
 import MapStage from '../mini/MapStage.jsx'
 import { gameBg } from './TVScreen.jsx'
 import NeonBackdrop from '../components/ui/NeonBackdrop'
@@ -27,6 +28,12 @@ export default function GamePreview() {
         else if (ph === 'auction') { st.auction.by = 'b'; st.auction.bid = 40; G.onTimer(st, 'tm', ctx) } else G.onTimer(st, 'tm', ctx)
       }
       while (st.phase !== 'roll' && st.phase !== 'buy' && st.phase !== 'over') G.onTimer(st, 'tm', ctx)
+    } else if (q.get('bots')) { // let the computer players make this many rounds of moves
+      for (let i = 0; i < steps && st.phase !== 'over'; i++) {
+        let acted = false
+        for (const id of st.order || ids.slice(0, Number(q.get('n') || 6))) { const m = BOTS[g]?.(st, id); if (m) { G.handle(st, id, { type: 'mg', ...m }, { ...ctx, pid: id }); acted = true } }
+        if (!acted) G.onTimer?.(st, 'tm', ctx)
+      }
     } else for (let i = 0; i < steps && st.phase !== 'over'; i++) G.handle(st, 'a', { a: 'next' }, ctx)
     return { st, errs: [] }
   }, [g, steps]) // eslint-disable-line
