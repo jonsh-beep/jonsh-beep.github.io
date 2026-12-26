@@ -24,7 +24,7 @@ export function Rules({ big }) {
     <R k="回合 Turn">{`先摸 2 张牌，再出牌（「突刺」每回合一张），最后手牌不能超过当前体力。 / Draw 2, play cards (one Strike a turn), then keep no more cards than your health.`}</R>
     <R k="出牌 Fight">{`「突刺」打攻击范围内的人（默认只能打左右邻座）。对方出「格挡」可挡下。兵器让范围变远，轻骑和战车改变距离。 / Strike someone in range (by default only your neighbours). They may Block it. Weapons reach further; the horse and chariot change distance.`}</R>
     <R k="倒下 Falling">{`体力到 0 时，任何人都能出「灵药」救他。没人救就出局并亮身份。击败叛军摸 3 张；君主误伤近卫要弃光所有牌。 / At 0 health anyone may use an Elixir to save them; if nobody does they are out and their role is shown. Beating a Rebel draws 3; a Lord who fells a Guard loses every card.`}</R>
-    <R k="武将 Heroes">{`每人随机得一位武将，各有技能；君主体力多 1。 / Each player is dealt a hero with one skill; the Lord has 1 extra health.`}</R>
+    <R k="武将 Heroes">{`开局每人从 ${E.CHOICES} 位武将里选 1 位，各有技能。君主先选并公开，其他人再选；君主体力多 1。 / Each player picks 1 of ${E.CHOICES} heroes, each with one skill. The Lord picks first, in the open, then everyone else; the Lord has 1 extra health.`}</R>
   </RulesBox>
 }
 
@@ -43,6 +43,38 @@ function HandCard({ c, t, sel, dim, onClick }) {
 const heroName = (h, t) => t(HEROES[h].zh, HEROES[h].en)
 const VIA = { strike: ['突刺', 'Strike'], volley: ['箭雨', 'Arrow Volley'], drums: ['战鼓', 'War Drums'], duel: ['单挑', 'Duel'], dying: ['倒下', 'falling'] }
 
+// the start of a game: your role, and three heroes to choose from
+function PickHero({ u, m, me, by, t, send }) {
+  const [want, setWant] = useState(null), [hide, setHide] = useState(false)
+  const role = ROLES[m.role], mine = u.players[me.pid]
+  const lord = u.order.find((p) => u.players[p].role === 'lord'), taken = u.players[lord].hero
+  return (
+    <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
+      <div className="rounded-2xl p-2 flex flex-col gap-1" style={{ ...card3d, background: '#faf6ec' }}>
+        <button onClick={() => setHide(!hide)} className="self-start rounded-full px-3 py-1 font-black text-sm text-white" style={{ background: INK }}>{hide ? `🙈 ${t('身份已隐藏', 'Role hidden')}` : `${role.icon} ${t(role.zh, role.en)}`}</button>
+        {!hide && <div className="text-xs font-bold">{t(...role.goal)}</div>}
+      </div>
+      {lord !== me.pid && taken && <div className="text-center text-sm font-black">👑 {t('君主', 'The Lord')} <Who p={by[lord]} /> {t('选了', 'took')} {heroName(taken, t)}</div>}
+      {m.offer ? <>
+        <div className="flex justify-between items-center font-black"><span>{t(`${E.CHOICES} 选 1：选你的武将`, `Pick 1 of ${E.CHOICES} heroes`)}</span><span className="text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</span></div>
+        {m.offer.map((h) => (
+          <button key={h} onClick={() => setWant(h)} aria-pressed={want === h} className="rounded-2xl p-2 flex gap-2 items-center text-left" style={{ ...card3d, background: want === h ? '#fff0c2' : '#faf6ec', borderColor: want === h ? '#e8833a' : INK }}>
+            <Pic f={'hero-' + h} size={84} />
+            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span className="font-black text-lg">{heroName(h, t)} <span className="text-sm">❤️ {HEROES[h].hp + (m.role === 'lord' ? 1 : 0)}</span></span>
+              <span className="text-sm"><b style={{ color: '#a4521b' }}>{t(...HEROES[h].skill)}</b>：{t(...HEROES[h].text)}</span>
+            </span>
+          </button>
+        ))}
+        <button disabled={!want} onClick={() => send({ a: 'pick', hero: want })} className="btn bg-emerald-500 !py-3 mt-auto">{want ? t(`就选${HEROES[want].zh}`, `Play ${HEROES[want].en}`) : t('先点一位', 'Tap a hero first')}</button>
+      </> : <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center">
+        {mine.hero ? <><Pic f={'hero-' + mine.hero} size={140} /><div className="cute text-2xl">{t('你选了', 'You are')} {heroName(mine.hero, t)}</div></> : <><Pic f="back" size={120} /><div className="cute text-2xl">{t('快轮到你选了', 'Your choice is coming')}</div></>}
+        <div className="opacity-80">{t('正在选：', 'Choosing now: ')}{u.picking.map((p) => <span key={p} className="mx-1"><Who p={by[p]} /></span>)}</div>
+      </div>}
+    </div>
+  )
+}
+
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg, by = byIdOf(pub.players)
   const [sel, setSel] = useState([]), [target, setTarget] = useState(null), [skill, setSkill] = useState(false), [hide, setHide] = useState(false)
@@ -51,6 +83,7 @@ export function Phone({ pub, me, send, t }) {
   const [seen, setSeen] = useState(stamp)
   if (seen !== stamp) { setSeen(stamp); setSel([]); setTarget(null); setSkill(false) }
   if (!m) return <Spectator t={t} />
+  if (u.phase === 'pick') return <PickHero u={u} m={m} me={me} by={by} t={t} send={send} />
   const mine = u.players[me.pid], role = ROLES[m.role], hero = HEROES[mine.hero]
   const name = (p) => <Who p={by[p]} />
   const asked = u.phase === 'respond' && u.ask.who === me.pid
@@ -139,6 +172,7 @@ export function Phone({ pub, me, send, t }) {
 export function line(e, n) {
   const c = e.key && CARDS[e.key], at = e.target ? [`→ ${n(e.target)}`, `→ ${n(e.target)}`] : ['', '']
   switch (e.k) {
+    case 'chose': return [`${n(e.pid)} 选了${HEROES[e.hero].zh}`, `${n(e.pid)} picks ${HEROES[e.hero].en}`]
     case 'turn': return [`轮到 ${n(e.pid)}`, `${n(e.pid)}'s turn`]
     case 'play': return [`${n(e.pid)} 出「${c.zh}」${at[0]}`, `${n(e.pid)} plays ${c.en} ${at[1]}`]
     case 'answer': return [`${n(e.pid)} 回应「${c.zh}」`, `${n(e.pid)} answers with ${c.en}`]
@@ -171,12 +205,23 @@ const SHORT = { spear: 'Spear', longbow: 'Bow', repeater: 'Crossbow', armor: 'Ar
 function Seat({ p, who, t, turn, hot, won, rows }) {
   const r = p.role && ROLES[p.role], hero = HEROES[p.hero]
   const face = rows === 2 ? 118 : rows === 3 ? 94 : 66
+  const badge = <span className="rounded-full px-2 text-xs font-black text-white whitespace-nowrap" style={{ background: r ? (p.role === 'lord' ? '#b8741a' : p.role === 'rebel' ? '#b23a2e' : p.role === 'spy' ? '#6b4aa8' : '#2f7d5b') : '#6b7280' }}>{r ? `${r.icon} ${t(r.zh, r.en)}` : t('身份未知', 'Role hidden')}</span>
+  const box = { ...card3d, background: won ? '#ffe9a8' : '#faf6ec', border: `4px solid ${hot ? '#d9483b' : turn ? '#f0a500' : INK}`, opacity: p.dead ? 0.55 : 1, height: rows === 2 ? 204 : rows === 3 ? 160 : 132, boxShadow: turn ? '0 0 18px 4px rgba(240,165,0,.7)' : card3d.boxShadow }
+  if (!hero) return ( // still choosing
+    <div className="no-outline rounded-2xl flex items-center gap-3 p-1.5 leading-tight overflow-hidden" style={box}>
+      <div className="flex flex-col items-center gap-0.5 shrink-0" style={{ width: Math.max(face, 84) }}><Pic f="back" size={face} />{badge}</div>
+      <div className="flex flex-col gap-1 min-w-0">
+        <div className="flex items-center gap-1"><Avatar a={who?.avatar} size={32} /><b className="truncate text-xl">{who?.name}</b></div>
+        <div className="font-black opacity-70">{turn ? t('正在选武将…', 'Choosing a hero…') : t('等着选武将', 'Waiting to choose')}</div>
+      </div>
+    </div>
+  )
   return (
-    <div className="no-outline rounded-2xl flex flex-col p-1.5 leading-tight overflow-hidden" style={{ ...card3d, background: won ? '#ffe9a8' : '#faf6ec', border: `4px solid ${hot ? '#d9483b' : turn ? '#f0a500' : INK}`, opacity: p.dead ? 0.55 : 1, height: rows === 2 ? 204 : rows === 3 ? 160 : 132, boxShadow: turn ? '0 0 18px 4px rgba(240,165,0,.7)' : card3d.boxShadow }}>
+    <div className="no-outline rounded-2xl flex flex-col p-1.5 leading-tight overflow-hidden" style={box}>
       <div className="flex gap-2 flex-1 min-h-0">
         <div className="flex flex-col items-center gap-0.5 shrink-0" style={{ width: Math.max(face, 84) }}>
           <Pic f={'hero-' + p.hero} size={face} />
-          <span className="rounded-full px-2 text-xs font-black text-white whitespace-nowrap" style={{ background: r ? (p.role === 'lord' ? '#b8741a' : p.role === 'rebel' ? '#b23a2e' : p.role === 'spy' ? '#6b4aa8' : '#2f7d5b') : '#6b7280' }}>{r ? `${r.icon} ${t(r.zh, r.en)}` : t('身份未知', 'Role hidden')}</span>
+          {badge}
         </div>
         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
           <div className="flex items-center gap-1">
@@ -203,12 +248,15 @@ export function TV({ v, t, name }) {
   const notes = [...u.events].reverse().filter((e) => e.k !== 'turn')
   return <>
     <div className="absolute grid grid-cols-2 gap-2" style={{ left: 20, top: 60, width: 898 }}>
-      {u.order.map((pid) => <Seat key={pid} p={u.players[pid]} who={by[pid]} t={t} rows={rows} turn={u.turn === pid && u.phase !== 'over'} hot={ask && ask.who === pid} won={u.winners.includes(pid)} />)}
+      {u.order.map((pid) => <Seat key={pid} p={u.players[pid]} who={by[pid]} t={t} rows={rows} turn={u.phase === 'pick' ? u.picking.includes(pid) : u.turn === pid && u.phase !== 'over'} hot={ask && ask.who === pid} won={u.winners.includes(pid)} />)}
     </div>
 
     <div className="absolute rounded-2xl flex flex-col items-center justify-center text-center px-4" style={{ left: 20, width: 898, top: rows === 2 ? 492 : rows === 3 ? 566 : 618, height: rows === 2 ? 180 : rows === 3 ? 140 : 96, background: '#24365a', color: '#fff', border: '3px solid #f4c95d', textShadow: 'none' }}>
       {u.phase === 'over' ? <div className="cute text-3xl text-amber-300">🏆 {t(ROLES[u.winner].zh, ROLES[u.winner].en)}{t('获胜！', ' wins!')} {u.winners.map((p) => <span key={p} className="mx-1"><Who p={by[p]} /></span>)}</div>
-        : <>
+        : u.phase === 'pick' ? <>
+          <div className="cute text-2xl">{u.picking.map((p) => <span key={p} className="mx-1"><Who p={by[p]} /></span>)} {t(`正在 ${E.CHOICES} 选 1`, 'choosing a hero')}<span className="text-amber-300 ml-3">{u.deadline ? `⏱ ${secs(u.deadline)}` : ''}</span></div>
+          <div className="text-base opacity-85">{notes[0] ? t(...line(notes[0], name)) : t('君主先选，其他人随后', 'The Lord picks first, then everyone else')}</div>
+        </> : <>
           <div className="cute text-2xl">{ask
             ? (ask.need === 'elixir' ? <><Who p={by[ask.from]} /> {t('倒下了！', 'is falling! ')}<Who p={by[ask.who]} /> {t('要救吗？', ', save them?')}</> : <><Who p={by[ask.who]} /> {t(`要出「${CARDS[ask.need].zh}」应对${VIA[ask.via][0]}`, `must answer the ${VIA[ask.via][1]} with a ${CARDS[ask.need].en}`)}</>)
             : <>{t('轮到', 'Turn:')} <Who p={by[u.turn]} /> {u.phase === 'discard' ? t('· 正在弃牌', '· discarding') : t('· 出牌', '· playing')}</>}

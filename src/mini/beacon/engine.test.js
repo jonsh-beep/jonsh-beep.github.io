@@ -5,9 +5,11 @@ const ctx = (isHost = false) => ({ isHost, timer() {} })
 const ids = (n) => Array.from({ length: n }, (_, i) => 'p' + i)
 let next = 9000
 const card = (k) => ({ id: ++next, k })
+// everyone takes whatever the clock hands them, and the fight begins
+const started = (n) => { const st = E.create(ids(n), {}, ctx()); while (st.phase === 'pick') E.onTimer(st, 't', ctx()); return st }
 // a table with known seats, roles and heroes without special skills; p0 is the Lord and it is their turn
 const table = (n = 5) => {
-  const st = E.create(ids(n), {}, ctx())
+  const st = started(n)
   st.order = ids(n)
   const roles = E.TABLE[n]
   st.order.forEach((p, i) => { st.role[p] = roles[i]; st.hero[p] = 'sunquan'; st.max[p] = 4; st.hp[p] = 4; st.hand[p] = []; st.equip[p] = {}; st.aggro[p] = 0; delete st.dead[p] })
@@ -20,13 +22,38 @@ const play = (st, p, c, target, extra) => E.handle(st, p, { a: 'play', id: c.id,
 describe('beacon orders', () => {
   it('deals roles for 4 to 8, shows only the Lord, and gives the Lord the first turn', () => {
     for (let n = 4; n <= 8; n++) {
-      const st = E.create(ids(n), {}, ctx()), u = E.pub(st)
+      const st = started(n), u = E.pub(st)
       expect(Object.values(st.role).sort()).toEqual([...E.TABLE[n]].sort())
       expect(st.role[st.turn]).toBe('lord')
       expect(Object.values(u.players).filter((p) => p.role).map((p) => p.role)).toEqual(['lord'])
       expect(st.max[st.turn]).toBe(E.HEROES[st.hero[st.turn]].hp + 1)
     }
     expect(E.create(ids(3), {}, ctx()).error).toBeTruthy()
+  })
+  it('lets each player choose 1 of 3 heroes, the Lord first', () => {
+    for (let n = 4; n <= 8; n++) for (let g = 0; g < 20; g++) {
+      const st = E.create(ids(n), {}, ctx())
+      const lord = st.order.find((p) => st.role[p] === 'lord')
+      expect(Object.keys(st.offers)).toEqual([lord]) // alone, before anyone else
+      expect(E.priv(st, lord).offer).toHaveLength(3)
+      const other = st.order.find((p) => p !== lord)
+      expect(E.handle(st, other, { a: 'pick', hero: st.offers[lord][0] }, ctx())).toBeTruthy()
+      expect(E.handle(st, lord, { a: 'pick', hero: st.pool[0] }, ctx())).toBeTruthy() // not one of the three
+      while (st.phase === 'pick') {
+        const shown = Object.values(st.offers).flat()
+        expect(new Set(shown).size).toBe(shown.length) // nobody is looking at the same hero
+        for (const taken of Object.values(st.hero)) if (taken) expect(shown).not.toContain(taken)
+        expect(JSON.stringify(E.pub(st))).not.toContain('offer')
+        const who = Object.keys(st.offers)[0]
+        expect(st.offers[who]).toHaveLength(3)
+        const want = st.offers[who][2]
+        expect(E.handle(st, who, { a: 'pick', hero: want }, ctx())).toBeFalsy()
+        expect(st.hero[who]).toBe(want)
+      }
+      expect(new Set(Object.values(st.hero)).size).toBe(n)
+      expect(st.order.every((p) => st.hand[p].length >= 4 && st.hp[p] === st.max[p] && st.hp[p] >= 3)).toBe(true)
+      expect(st.turn).toBe(lord)
+    }
   })
   it('strikes a neighbour once a turn, and a Block stops it', () => {
     const st = table()
@@ -130,7 +157,7 @@ describe('beacon orders', () => {
       const st = E.create(ids(n), {}, ctx())
       let i = 0
       for (; i < 6000 && st.phase !== 'over'; i++) {
-        const who = st.phase === 'respond' ? st.ask.who : st.turn
+        const who = st.phase === 'pick' ? Object.keys(st.offers)[0] : st.phase === 'respond' ? st.ask.who : st.turn
         const err = E.handle(st, who, E.botMove(st, who), ctx())
         expect(err, `${n} players, step ${i}`).toBeFalsy()
       }

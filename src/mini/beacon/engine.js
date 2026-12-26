@@ -2,7 +2,7 @@
 import { shuffle } from '../../poker/engine'
 
 export const defaults = {}
-const T = { play: 45000, block: 15000, strike: 15000, elixir: 12000, discard: 20000 }
+const T = { pick: 30000, play: 45000, block: 15000, strike: 15000, elixir: 12000, discard: 20000 }
 
 export const ROLES = {
   lord: { zh: '君主', en: 'Lord', icon: '👑', goal: ['除掉所有叛军和密探', 'Remove every Rebel and the Spy'] },
@@ -59,16 +59,37 @@ const makeDeck = () => shuffle(Object.entries(CARDS).flatMap(([k, c]) => Array.f
 
 export function create(ids, _s, ctx) {
   if (!TABLE[ids.length]) return { error: '三国烽烟令需要 4–8 人' }
-  const order = shuffle(ids), roles = shuffle(TABLE[ids.length]), heroes = shuffle(Object.keys(HEROES))
-  const st = { phase: 'play', order, role: {}, hero: {}, hp: {}, max: {}, hand: {}, equip: {}, dead: {}, deck: makeDeck(), discard: [], turn: null, struck: 0, used: false, ask: null, queue: [], aggro: {}, events: [], seq: 0, winner: null, deadline: null }
+  const order = shuffle(ids), roles = shuffle(TABLE[ids.length])
+  const st = { phase: 'pick', order, role: {}, hero: {}, hp: {}, max: {}, hand: {}, equip: {}, dead: {}, deck: makeDeck(), discard: [], turn: null, struck: 0, used: false, ask: null, queue: [], aggro: {}, events: [], seq: 0, winner: null, deadline: null, pool: Object.keys(HEROES), offers: {}, waiting: [] }
   order.forEach((p, i) => {
-    st.role[p] = roles[i]; st.hero[p] = heroes[i]
-    st.max[p] = HEROES[heroes[i]].hp + (roles[i] === 'lord' ? 1 : 0); st.hp[p] = st.max[p]
+    st.role[p] = roles[i]; st.hero[p] = null; st.max[p] = 0; st.hp[p] = 0
     st.hand[p] = []; st.equip[p] = {}; st.aggro[p] = 0
   })
-  for (const p of order) draw(st, p, 4)
-  startTurn(st, order.find((p) => st.role[p] === 'lord'), ctx)
+  // the Lord chooses first and alone, so everyone else can choose knowing who the Lord took
+  const lord = order.find((p) => st.role[p] === 'lord'), at = order.indexOf(lord)
+  st.waiting = [...order.slice(at), ...order.slice(0, at)]
+  offer(st, 1, ctx)
   return st
+}
+
+// three heroes each to the next few in line; nobody is shown a hero somebody else is looking at
+export const CHOICES = 3
+function offer(st, most, ctx) {
+  const who = st.waiting.splice(0, Math.max(1, Math.min(most, st.waiting.length, Math.floor(st.pool.length / CHOICES))))
+  st.pool = shuffle(st.pool)
+  for (const p of who) st.offers[p] = st.pool.splice(0, CHOICES)
+  arm(st, T.pick, ctx)
+}
+function choose(st, pid, hero, ctx) {
+  st.pool.push(...st.offers[pid].filter((h) => h !== hero))
+  delete st.offers[pid]
+  st.hero[pid] = hero
+  st.max[pid] = HEROES[hero].hp + (st.role[pid] === 'lord' ? 1 : 0); st.hp[pid] = st.max[pid]
+  log(st, 'chose', { pid, hero })
+  if (Object.keys(st.offers).length) return
+  if (st.waiting.length) return offer(st, st.waiting.length, ctx)
+  for (const p of st.order) draw(st, p, 4)
+  startTurn(st, st.order.find((p) => st.role[p] === 'lord'), ctx)
 }
 
 const log = (st, k, o = {}) => { st.events.push({ seq: ++st.seq, k, ...o }); if (st.events.length > 24) st.events.shift() }
@@ -285,6 +306,12 @@ export function handle(st, pid, m, ctx) {
   if (st.phase === 'over') return '游戏结束了'
   if (m.a === 'next') { if (!ctx.isHost) return '只有房主可以跳过'; auto(st, ctx); return }
   if (!st.order.includes(pid) || st.dead[pid]) return '你不在场上'
+  if (st.phase === 'pick') {
+    if (!st.offers[pid]) return '还没轮到你选'
+    if (m.a !== 'pick' || !st.offers[pid].includes(m.hero)) return '请从三位里选一位'
+    choose(st, pid, m.hero, ctx)
+    return
+  }
   if (st.phase === 'respond') {
     if (st.ask.who !== pid) return '还没轮到你'
     if (m.a === 'pass') return respond(st, pid, null, ctx) || undefined
@@ -311,6 +338,7 @@ export function handle(st, pid, m, ctx) {
 
 // what happens when nobody answers in time
 function auto(st, ctx) {
+  if (st.phase === 'pick') { for (const [p, list] of Object.entries(st.offers)) choose(st, p, list[Math.floor(Math.random() * list.length)], ctx); return }
   if (st.phase === 'respond') return respond(st, st.ask.who, null, ctx)
   if (st.phase === 'play') return endTurn(st, st.turn, ctx)
   if (st.phase === 'discard') {
@@ -324,7 +352,7 @@ export function onTimer(st, _name, ctx) { if (st.phase !== 'over') auto(st, ctx)
 export function pub(st) {
   const over = st.phase === 'over'
   return {
-    phase: st.phase, order: st.order, turn: st.turn, ask: st.ask, deck: st.deck.length, events: st.events, winner: st.winner, winners: winners(st), deadline: st.deadline,
+    phase: st.phase, picking: Object.keys(st.offers || {}), order: st.order, turn: st.turn, ask: st.ask, deck: st.deck.length, events: st.events, winner: st.winner, winners: winners(st), deadline: st.deadline,
     players: Object.fromEntries(st.order.map((p) => [p, {
       hero: st.hero[p], hp: st.hp[p], max: st.max[p], cards: st.hand[p].length, dead: !!st.dead[p],
       role: over || st.dead[p] || st.role[p] === 'lord' ? st.role[p] : null,
@@ -337,7 +365,7 @@ export function priv(st, pid) {
   if (!st.order.includes(pid)) return null
   const mine = st.turn === pid && st.phase === 'play' && !st.dead[pid]
   return {
-    role: st.role[pid], hand: st.hand[pid], range: st.dead[pid] ? 0 : range(st, pid),
+    role: st.role[pid], offer: st.offers?.[pid] || null, hand: st.hand[pid], range: st.dead[pid] ? 0 : range(st, pid),
     // for each card kind in hand: whether it can be played now and at whom
     can: mine ? Object.fromEntries([...new Set(st.hand[pid].map((c) => c.k))].map((k) => { const who = targets(st, pid, k); return [k, { ok: !who || who.length > 0, targets: who }] })) : {},
     skill: mine && st.hero[pid] === 'zhouyu' && !st.used && st.hand[pid].length >= 2 ? alive(st).filter((p) => p !== pid) : null,
@@ -363,6 +391,7 @@ export function foes(st, pid) {
 
 export function botMove(st, pid) {
   if (st.phase === 'over' || st.dead[pid] || !st.order.includes(pid)) return null
+  if (st.phase === 'pick') { const list = st.offers[pid]; return list ? { a: 'pick', hero: list[Math.floor(Math.random() * list.length)] } : null }
   const hand = st.hand[pid], find = (k) => hand.find((c) => c.k === k)
   if (st.phase === 'respond') {
     if (st.ask.who !== pid) return null
