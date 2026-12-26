@@ -83,6 +83,8 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .nb-plus { background: linear-gradient(currentColor, currentColor) center / 100% 24% no-repeat, linear-gradient(currentColor, currentColor) center / 24% 100% no-repeat; }
 @keyframes nb-float { 0% { transform: translateY(0) rotate(var(--r)) } 50% { transform: translateY(-46px) rotate(calc(var(--r) + 90deg)) } 100% { transform: translateY(0) rotate(calc(var(--r) + 180deg)) } }
 .neon-card { background: linear-gradient(160deg, rgba(255,247,226,.2), rgba(255,247,226,.07)); border: 3px solid rgba(255,238,200,.36); border-radius: 2rem; box-shadow: 0 0 0 4px rgba(246,198,103,.22), 0 12px 40px rgba(6,30,34,.5), inset 0 2px 0 rgba(255,255,255,.35); }
+/* long text needs a solid sheet: the moon and lanterns behind it washed the words out */
+.neon-card.rules-card { background: rgba(9,36,40,.94); }
 .neon-text { text-shadow: 0 0 10px currentColor, 0 0 30px currentColor, 0 4px 0 rgba(0,0,0,.25); }
 .code-tile { width: 84px; height: 108px; display: flex; align-items: center; justify-content: center; font-size: 78px; line-height: 1; border-radius: 1.2rem; color: #fde7a6;
   background: linear-gradient(180deg, #1f5b5a, #123a40); border: 3px solid #f6c667; box-shadow: 0 0 22px rgba(246,198,103,.7), inset 0 -8px 0 rgba(0,0,0,.25), inset 0 3px 0 rgba(255,255,255,.3); animation: code-glow 2.4s ease-in-out infinite alternate; }
@@ -105,6 +107,8 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 /* ===== Spirit Forest backdrop ===== */
 .nb-moon { position: absolute; right: 9%; top: 6%; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle at 40% 38%, #fffbe9, #fbe9b0 55%, rgba(251,233,176,0) 72%); filter: blur(1px); box-shadow: 0 0 90px 40px rgba(255,238,180,.28); animation: nb-breath 7s ease-in-out infinite; }
 @keyframes nb-breath { 0%,100% { opacity: .85; transform: scale(1) } 50% { opacity: 1; transform: scale(1.05) } }
+/* a phone is narrow enough for the moon to sit behind the text, so it is small and faint there */
+@media (max-width: 700px) { .nb-moon { width: 120px; height: 120px; opacity: .25; box-shadow: none; animation: none; } }
 .nb-mist { position: absolute; inset: auto -10% 0 -10%; height: 38%; background: radial-gradient(ellipse at 30% 100%, rgba(190,235,220,.3), transparent 60%), radial-gradient(ellipse at 80% 100%, rgba(190,235,220,.22), transparent 55%); animation: nb-drift 16s ease-in-out infinite alternate; }
 @keyframes nb-drift { from { transform: translateX(-3%) } to { transform: translateX(3%) } }
 .nb-bam { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; transform-origin: 50% 100%; }

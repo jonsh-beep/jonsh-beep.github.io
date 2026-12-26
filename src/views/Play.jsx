@@ -186,7 +186,7 @@ export function Rules({ pub, me, send }) {
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <div className="flex justify-between items-center gap-2"><span className="ribbon"><span className="cute text-2xl">📖 {t('游戏规则', 'How to Play')}</span></span><MeChip p={pub.players.find((p) => p.id === me.pid)} /></div>
-      <div className="neon-card p-4 !rounded-3xl"><GameRules game={pub.game} /></div>
+      <div className="neon-card rules-card p-4 !rounded-3xl"><GameRules game={pub.game} /></div>
       {me.isHost && pub.botSupport === 'full' && (() => { const min = MINI[pub.game]?.min ?? 2; const max = MINI[pub.game]?.max ?? 8; return (
         <div className="flex gap-2 flex-wrap text-sm">
           <button disabled={pub.players.length >= max} onClick={() => send({ type: 'hostAddBot' })} className="btn bg-sky-500 flex-1">＋ {t('添加电脑', 'Add Bot')}</button>

@@ -5,7 +5,7 @@ import * as E from './engine'
 import { useT } from '../../i18n'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R, Who } from '../ui'
 
-const { CARDS, HEROES, ROLES, TABLE, SIDES, GEAR } = E
+const { CARDS, HEROES, ROLES, TABLE, SIDES, GEAR, SECONDS } = E
 export const id = 'beacon', icon = '⚔️', zh = '三国烽烟令', en = 'Beacon Orders', min = 4, max = 8
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
@@ -21,7 +21,7 @@ const Pic = ({ f, size, round = 8 }) => (PLAIN.has(f)
   ? <span aria-hidden className="inline-flex items-center justify-center shrink-0" style={{ width: size, height: size, borderRadius: round, background: '#f5efdc', fontSize: size * 0.62, lineHeight: 1 }}>{CARDS[f].icon}</span>
   : <img src={ART(f)} alt="" draggable={false} style={{ width: size, height: size, maxWidth: 'none', borderRadius: round }} />)
 const card3d = { border: `3px solid ${INK}`, color: INK, textShadow: 'none', boxShadow: '0 3px 0 rgba(0,0,0,.3)' }
-const SLOTS = { weapon: ['武器', 'Weapon', '⚔️'], armor: ['防具', 'Armour', '🛡️'], minus: ['进攻马', 'Attack horse', '🐎'], plus: ['防御马', 'Guard horse', '🐴'] }
+const SLOTS = { weapon: ['武器', 'Weapon', '⚔️'], armor: ['防具', 'Armour', '🛡️'], minus: ['进攻马', 'Attack', '🐎'], plus: ['防御马', 'Guard', '🐴'] }
 const TYPES = { basic: ['基本牌', 'Basic cards'], trick: ['锦囊牌', 'Tricks'], delayed: ['延时锦囊（放进判定区）', 'Delayed tricks (judging area)'], gear: ['装备牌', 'Equipment'] }
 const typeOf = (k) => (GEAR.includes(CARDS[k].type) ? 'gear' : CARDS[k].type)
 
@@ -51,13 +51,24 @@ function CardList({ type, brief }) {
     </div>
   )
 }
+function SecondList({ brief }) {
+  const { t } = useT()
+  return (
+    <div className="flex flex-col gap-1">
+      <b className="text-amber-300">{t('副技（选完武将再选一个）', 'Second skills (chosen after your hero)')}</b>
+      <div className={brief ? 'grid grid-cols-2 gap-x-3' : 'flex flex-col gap-1'}>
+        {Object.entries(SECONDS).map(([k, x]) => <div key={k} className={brief ? '' : 'text-sm'}><b>{t(x.zh, x.en)}</b>{t('：', ': ')}{t(...x.text)}</div>)}
+      </div>
+    </div>
+  )
+}
 function HeroList() {
   const { t } = useT()
   return (
     <div className="flex flex-col gap-1">
       <b className="text-amber-300">{t('武将一览', 'The heroes')}</b>
       {Object.entries(HEROES).map(([k, h]) => (
-        <div key={k} className="flex gap-2 items-center"><Pic f={'hero-' + k} size={44} /><span className="text-sm leading-snug"><Side h={k} t={t} size={18} /> <b>{t(h.zh, h.en)}</b> <Life hp={h.hp} max={h.hp} size={11} /> <b>{t(...h.skill)}</b>{t('：', ': ')}{t(...h.text)}</span></div>
+        <div key={k} className="flex gap-2 items-center"><Pic f={'hero-' + k} size={44} /><span className="text-sm leading-snug"><Side h={k} t={t} size={18} /> <b>{t(h.zh, h.en)}</b> <Life hp={h.hp} max={h.hp} size={11} /> <b>{t(...h.skill)}</b>{t('：', ': ')}{t(...h.text)}<br />{t('副技二选一：', 'Second skill, one of: ')}{h.second.map((x) => t(SECONDS[x].zh, SECONDS[x].en)).join(' / ')}</span></div>
       ))}
     </div>
   )
@@ -70,7 +81,7 @@ export function Rules({ big }) {
   const how = <>
     <R k="胜利 Winning">{`君主：除掉所有叛军和密探。近卫：保护君主，君主赢你就赢。叛军：让君主倒下就赢。密探：先让其他人全部出局，最后单独击败君主；君主提早倒下而场上还有别人，算叛军赢。 / Lord: remove every Rebel and the Spy. Guards win with the Lord. Rebels win the moment the Lord falls. Spy: be the last one left with the Lord, then beat them; if the Lord falls while others still stand, the Rebels win.`}</R>
     <R k="人数 Table">{`${people.map((n) => `${n} 人：${line(n, 'zh')}`).join('；')}。只有君主公开身份。 / ${people.map((n) => `${n}p: ${line(n, 'en')}`).join('; ')}. Only the Lord is shown.`}</R>
-    <R k="开局 Setup">{`君主先从 ${E.CHOICES} 位武将里选 1 位并公开，其他人再各选 1 位。体力上限看武将（3 到 5），君主再加 1。每人起手 4 张牌。 / The Lord picks 1 of ${E.CHOICES} heroes in the open, then everyone else picks. The hero sets your health (3 to 5); the Lord has 1 more. Everyone starts with 4 cards.`}</R>
+    <R k="开局 Setup">{`君主先从 ${E.CHOICES} 位武将里选 1 位并公开，其他人再各选 1 位。每位武将有 1 个主技，选完后再从 2 个副技里选 1 个。体力上限看武将（3 到 5），君主再加 1。每人起手 4 张牌。 / The Lord picks 1 of ${E.CHOICES} heroes in the open, then everyone else picks. Each hero has a main skill; you then choose 1 of 2 second skills. The hero sets your health (3 to 5); the Lord has 1 more. Everyone starts with 4 cards.`}</R>
     <R k="回合 Turn">{`一、准备：回合开始。二、判定：判定区里的牌逐张翻牌结算，后放的先算。三、摸牌：摸 2 张。四、出牌：任意顺序出牌、用技能；「突刺」每回合一张。五、弃牌：手牌不能超过当前体力，多的弃掉。六、结束：轮到下一位。 / 1 Ready. 2 Judge: each card in your judging area is resolved by flipping a card, newest first. 3 Draw 2. 4 Play cards and skills in any order, one Strike a turn. 5 Discard down to your current health. 6 The next player starts.`}</R>
     <R k="判定 Judging">{`翻开牌堆最上面一张，看它的花色点数。笙歌：红桃无事。断粮：梅花无事。天雷：黑桃 2–9 中招。藤甲：红色挡下突刺。 / Turn over the top card and read its suit and number. Revelry: a heart is safe. Famine: a club is safe. Thunder: a spade 2–9 hits. Rattan Armour: red blocks a Strike.`}</R>
     <R k="距离 Distance">{`距离 = 两人之间较近一边的座位数；你有进攻马 −1，对方有防御马 +1，最少是 1。「突刺」要距离不超过你的攻击范围（没有武器是 1）。例：坐隔一位是距离 2，需要长枪、进攻马，或对方没有防御马时的黄忠。 / Distance is the seats between you the shorter way round; your attack horse takes 1 off, their guard horse adds 1, never below 1. A Strike needs distance within your attack range (1 bare-handed). Two seats away needs a longer weapon, an attack horse or Huang Zhong.`}</R>
@@ -80,10 +91,10 @@ export function Rules({ big }) {
   if (big) return ( // the TV shows the short form; phones carry the full text of every card
     <div className="grid grid-cols-2 gap-6 text-xl">
       <div className="flex flex-col gap-2">{how}</div>
-      <div className="flex flex-col gap-3"><CardList type="basic" brief /><CardList type="trick" brief /><CardList type="delayed" brief /><CardList type="gear" brief /><div className="opacity-80"><Hint /></div></div>
+      <div className="flex flex-col gap-3"><CardList type="basic" brief /><CardList type="trick" brief /><CardList type="delayed" brief /><CardList type="gear" brief /><SecondList brief /><div className="opacity-80"><Hint /></div></div>
     </div>
   )
-  return <RulesBox>{how}<CardList type="basic" /><CardList type="trick" /><CardList type="delayed" /><CardList type="gear" /><HeroList /></RulesBox>
+  return <RulesBox>{how}<CardList type="basic" /><CardList type="trick" /><CardList type="delayed" /><CardList type="gear" /><SecondList /><HeroList /></RulesBox>
 }
 function Hint() { const { t } = useT(); return t('每张牌和每位武将的说明：手机按 📖 规则。', 'Every card and hero is explained under 📖 Rules on your phone.') }
 
@@ -123,7 +134,7 @@ const trick = (k) => [CARDS[k].zh, CARDS[k].en]
 
 // the start of a game: your role, and three heroes to choose from
 function PickHero({ u, m, me, by, t, send }) {
-  const [want, setWant] = useState(null), [hide, setHide] = useState(false)
+  const [want, setWant] = useState(null), [sec, setSec] = useState(null), [hide, setHide] = useState(false)
   const role = ROLES[m.role], mine = u.players[me.pid]
   const lord = u.order.find((p) => u.players[p].role === 'lord'), taken = u.players[lord].hero
   return (
@@ -136,7 +147,7 @@ function PickHero({ u, m, me, by, t, send }) {
       {m.offer ? <>
         <div className="flex justify-between items-center font-black"><span>{t(`${E.CHOICES} 选 1：选你的武将`, `Pick 1 of ${E.CHOICES} heroes`)}</span><span className="text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</span></div>
         {m.offer.map((h) => (
-          <button key={h} onClick={() => setWant(h)} aria-pressed={want === h} className="rounded-2xl p-2 flex gap-2 items-center text-left" style={{ ...card3d, background: want === h ? '#fff0c2' : '#faf6ec', borderColor: want === h ? '#e8833a' : INK }}>
+          <button key={h} onClick={() => { setWant(h); if (want !== h) setSec(null) }} aria-pressed={want === h} className="rounded-2xl p-2 flex gap-2 items-center text-left" style={{ ...card3d, background: want === h ? '#fff0c2' : '#faf6ec', borderColor: want === h ? '#e8833a' : INK }}>
             <Pic f={'hero-' + h} size={84} />
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className="font-black text-lg flex items-center gap-1.5 flex-wrap"><Side h={h} t={t} />{heroName(h, t)} <Life hp={HEROES[h].hp + (m.role === 'lord' ? 1 : 0)} max={HEROES[h].hp + (m.role === 'lord' ? 1 : 0)} size={15} /></span>
@@ -144,7 +155,17 @@ function PickHero({ u, m, me, by, t, send }) {
             </span>
           </button>
         ))}
-        <button disabled={!want} onClick={() => send({ a: 'pick', hero: want })} className="btn bg-emerald-500 !py-3 mt-auto">{want ? t(`就选${HEROES[want].zh}`, `Play ${HEROES[want].en}`) : t('先点一位', 'Tap a hero first')}</button>
+        {want && <div className="flex flex-col gap-1">
+          <div className="font-black">{t(`再选一个副技（${HEROES[want].zh}二选一）`, `Now a second skill for ${HEROES[want].en}`)}</div>
+          <div className="grid grid-cols-2 gap-2">
+            {HEROES[want].second.map((k) => (
+              <button key={k} onClick={() => setSec(k)} aria-pressed={sec === k} className="rounded-2xl p-2 text-left flex flex-col" style={{ ...card3d, background: sec === k ? '#d9f7e6' : '#faf6ec', borderColor: sec === k ? '#2fbf80' : INK }}>
+                <b>{t(SECONDS[k].zh, SECONDS[k].en)}</b><span className="text-xs">{t(...SECONDS[k].text)}</span>
+              </button>
+            ))}
+          </div>
+        </div>}
+        <button disabled={!want || !sec} onClick={() => send({ a: 'pick', hero: want, second: sec })} className="btn bg-emerald-500 !py-3 mt-auto">{!want ? t('先点一位', 'Tap a hero first') : !sec ? t('再点一个副技', 'Now tap a second skill') : t(`就选${HEROES[want].zh}`, `Play ${HEROES[want].en}`)}</button>
       </> : <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center">
         {mine.hero ? <><Pic f={'hero-' + mine.hero} size={140} /><div className="cute text-2xl">{t('你选了', 'You are')} {heroName(mine.hero, t)}</div></> : <><Pic f="back" size={120} /><div className="cute text-2xl">{t('快轮到你选了', 'Your choice is coming')}</div></>}
         <div className="opacity-80">{t('正在选：', 'Choosing now: ')}{u.picking.map((p) => <span key={p} className="mx-1"><Who p={by[p]} /></span>)}</div>
@@ -197,7 +218,7 @@ export function Phone({ pub, me, send, t }) {
           <span className="ml-auto flex items-center gap-1"><Life hp={mine.hp} max={mine.max} size={22} /><b>{mine.hp}/{mine.max}</b></span>
         </div>
         {!hide && <div className="text-xs font-bold">{t(...role.goal)}</div>}
-        <div className="flex gap-2 items-center"><Pic f={'hero-' + mine.hero} size={64} /><div className="text-sm"><Side h={mine.hero} t={t} size={18} /> <b>{heroName(mine.hero, t)}</b> · {t(...hero.skill)}：{t(...hero.text)}</div></div>
+        <div className="flex gap-2 items-center"><Pic f={'hero-' + mine.hero} size={64} /><div className="text-sm"><Side h={mine.hero} t={t} size={18} /> <b>{heroName(mine.hero, t)}</b> · {t(...hero.skill)}{t('：', ': ')}{t(...hero.text)}{mine.second && <div><b>{t(SECONDS[mine.second].zh, SECONDS[mine.second].en)}</b>{t('：', ': ')}{t(...SECONDS[mine.second].text)}</div>}</div></div>
       </div>
       <Gear p={mine} t={t} />
 
@@ -260,7 +281,7 @@ export function Phone({ pub, me, send, t }) {
 export function line(e, n) {
   const c = e.key && CARDS[e.key], at = e.target ? [`→ ${n(e.target)}`, `→ ${n(e.target)}`] : ['', '']
   switch (e.k) {
-    case 'chose': return [`${n(e.pid)} 选了${HEROES[e.hero].zh}`, `${n(e.pid)} picks ${HEROES[e.hero].en}`]
+    case 'chose': return [`${n(e.pid)} 选了${HEROES[e.hero].zh}${e.second ? ` · ${SECONDS[e.second].zh}` : ''}`, `${n(e.pid)} picks ${HEROES[e.hero].en}${e.second ? ` · ${SECONDS[e.second].en}` : ''}`]
     case 'turn': return [`轮到 ${n(e.pid)}`, `${n(e.pid)}'s turn`]
     case 'play': return [`${n(e.pid)} 出「${c.zh}」${at[0]}`, `${n(e.pid)} plays ${c.en} ${at[1]}`]
     case 'answer': return [`${n(e.pid)} 回应「${c.zh}」`, `${n(e.pid)} answers with ${c.en}`]
@@ -303,9 +324,9 @@ const frame = { border: `1.5px solid ${LINE}`, borderRadius: 6 }
 const ROLE_TINT = { lord: '#b8741a', rebel: '#b23a2e', spy: '#6b4aa8', guard: '#2f7d5b' }
 function Mat({ p, who, t, turn, hot, won, tall, width }) {
   const r = p.role && ROLES[p.role], hero = HEROES[p.hero]
-  const face = tall ? Math.min(width - 60, 138) : Math.min(width - 118, 74)
+  const face = tall ? Math.min(width - 60, 108) : Math.min(width - 118, 60)
   const slot = tall ? 46 : 24
-  const cardBox = { width: tall ? 82 : 44, height: tall ? 62 : 66, borderRadius: 6 }
+  const cardBox = { width: tall ? 82 : 44, height: tall ? 56 : 60, borderRadius: 6 }
   const role = (
     <div className="flex flex-col items-center justify-center text-center shrink-0 font-black" style={{ ...cardBox, background: r ? ROLE_TINT[p.role] : 'transparent', border: `1.5px solid ${r ? '#f4c95d' : LINE}` }}>
       <span style={{ fontSize: tall ? 24 : 20 }}>{r ? r.icon : '🐉'}</span>
@@ -352,7 +373,9 @@ function Mat({ p, who, t, turn, hot, won, tall, width }) {
           <Life hp={p.hp} max={p.max} size={tall ? 17 : 14} dark />
           <b className="opacity-80" style={{ fontSize: tall ? 15 : 11 }}>{p.hp}/{p.max}</b>
         </div>
-        <div className="flex-1 min-h-0 overflow-hidden px-1.5 py-0.5" style={{ ...frame, fontSize: tall ? 16 : 11.5, lineHeight: 1.22 }}><b style={{ color: '#ffd36a' }}>{t(...hero.skill)}</b>{t('：', ': ')}{t(...hero.text)}</div>
+        <div className="flex-1 min-h-0 overflow-hidden px-1.5 py-0.5" style={{ ...frame, fontSize: tall ? 14.5 : 10.5, lineHeight: 1.2 }}><b style={{ color: '#ffd36a' }}>{t(...hero.skill)}</b>{t('：', ': ')}{t(...hero.text)}
+          {p.second && <div style={{ marginTop: 2 }}><b style={{ color: '#8fe3bd' }}>{t(SECONDS[p.second].zh, SECONDS[p.second].en)}</b>{t('：', ': ')}{t(...SECONDS[p.second].text)}</div>}
+        </div>
       </> : <div className="flex-1 flex items-center justify-center text-center font-black opacity-80" style={{ ...frame, fontSize: tall ? 18 : 13 }}>{turn ? t('正在选武将…', 'Choosing a hero…') : t('等着选武将', 'Waiting to choose')}</div>}
       {p.dead && <span className="absolute cute rounded-lg px-3 py-1 text-3xl" style={{ top: '38%', left: '50%', transform: 'translate(-50%, -50%) rotate(-12deg)', background: '#7a1f1f', border: '3px solid #fff' }}>{t('阵亡', 'Out')}</span>}
     </div>

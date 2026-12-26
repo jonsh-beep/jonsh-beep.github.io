@@ -11,6 +11,7 @@ const started = (n) => { const st = E.create(ids(n), {}, ctx()); while (st.phase
 const table = (n = 5) => {
   const st = started(n)
   st.order = ids(n)
+  st.extra = {} // second skills off unless a test turns one on
   const roles = E.TABLE[n]
   st.order.forEach((p, i) => { st.role[p] = roles[i]; st.hero[p] = 'sunquan'; st.max[p] = 4; st.hp[p] = 4; st.hand[p] = []; st.equip[p] = {}; st.aggro[p] = 0; delete st.dead[p] })
   st.turn = 'p0'; st.phase = 'play'; st.struck = 0; st.queue = []; st.ask = null
@@ -153,7 +154,7 @@ describe('beacon orders', () => {
     expect(st.turn).toBe('p1')
   })
   const top = (st, s, r = 3) => st.deck.push({ id: ++next, k: 'strike', s, r })
-  const wipe = (st) => st.order.forEach((p) => { st.hand[p] = [] })
+  const wipe = (st) => st.order.forEach((p) => { st.hand[p] = []; st.extra[p] = null })
   it('has suits dealt evenly so judgements mean what they say', () => {
     const st = started(4), all = [...st.deck, ...st.discard, ...st.order.flatMap((p) => st.hand[p])]
     expect(all).toHaveLength(Object.values(E.CARDS).reduce((a, c) => a + c.n, 0))
@@ -248,5 +249,45 @@ describe('beacon orders', () => {
       }
       expect(st.phase, `${n} players stuck`).toBe('over')
     }
+  })
+})
+
+describe('second skills', () => {
+  it('every hero offers two, and the chosen one is kept and shown', () => {
+    for (const [k, h] of Object.entries(E.HEROES)) {
+      expect(h.second, k).toHaveLength(2)
+      for (const s of h.second) expect(E.SECONDS[s], `${k} ${s}`).toBeTruthy()
+    }
+    const st = E.create(ids(4), {}, ctx()), lord = Object.keys(st.offers)[0], hero = st.offers[lord][0]
+    expect(E.handle(st, lord, { a: 'pick', hero, second: 'nonsense' }, ctx())).toBeTruthy()
+    expect(E.handle(st, lord, { a: 'pick', hero, second: E.HEROES[hero].second[1] }, ctx())).toBeFalsy()
+    expect(E.pub(st).players[lord].second).toBe(E.HEROES[hero].second[1])
+  })
+  it('each one does what its card says', () => {
+    const st = started(5), [a, b, c] = st.order
+    for (const p of st.order) { st.hero[p] = 'liubei'; st.extra[p] = 'stock'; st.equip[p] = {}; st.judge[p] = [] }
+    expect(E.handLimit(st, a)).toBe(st.hp[a] + 1)
+    expect(E.distance(st, a, c)).toBe(2)
+    st.extra[c] = 'dugin'; expect(E.distance(st, a, c)).toBe(3)
+    st.extra[a] = 'quick'; expect(E.distance(st, a, c)).toBe(2)
+    st.extra[b] = 'calm'
+    expect(E.targets(st, a, 'revelry')).not.toContain(b)
+    expect(E.targets(st, a, 'famine')).not.toContain(b)
+    st.extra[a] = 'twice'; st.struck = 1
+    expect(E.targets(st, a, 'strike').length).toBeGreaterThan(0)
+    st.struck = 2; expect(E.targets(st, a, 'strike')).toHaveLength(0)
+  })
+  it('second wind and grit act on their own', () => {
+    const st = started(4), a = st.turn, b = E.alive(st).find((p) => p !== a)
+    for (const p of st.order) { st.hero[p] = 'liubei'; st.extra[p] = 'stock'; st.equip[p] = {}; st.judge[p] = []; st.hand[p] = [] }
+    st.extra[b] = 'grit'
+    st.hand[a] = [{ id: 900, k: 'strike', s: '♠', r: 5 }]
+    E.handle(st, a, { a: 'play', id: 900, target: E.targets(st, a, 'strike').includes(b) ? b : b }, ctx())
+    if (st.ask?.who === b) { E.handle(st, b, { a: 'pass' }, ctx()); expect(st.hand[b]).toHaveLength(1) }
+    const next = E.alive(st)[(E.alive(st).indexOf(a) + 1) % 4]
+    st.extra[next] = 'breath'; st.hp[next] = 1; st.hand[a] = []; st.phase = 'play'; st.queue = []
+    E.handle(st, a, { a: 'end' }, ctx())
+    expect(st.turn).toBe(next)
+    expect(st.hp[next]).toBe(2)
   })
 })

@@ -64,6 +64,19 @@ export const HEROES = {
   diaochan: { side: 'qun', zh: '貂蝉', en: 'Diaochan', icon: '🌸', hp: 3, skill: ['舞步', 'Dancer'], text: ['对你的「突刺」有三分之一机会落空。', 'One Strike in three misses you.'] },
 }
 
+// after picking a hero you choose one of that hero's two second skills
+export const SECONDS = {
+  dugin: { zh: '坚营', en: 'Dug In', text: ['别人到你的距离 +1。', 'Everyone is 1 further from you.'] },
+  quick: { zh: '疾行', en: 'Quick March', text: ['你到别人的距离 -1。', 'You are 1 closer to everyone.'] },
+  stock: { zh: '储备', en: 'Stockpile', text: ['手牌上限 +1。', 'Keep 1 more card.'] },
+  breath: { zh: '调息', en: 'Second Wind', text: ['回合开始时体力只剩 1，回复 1 点。', 'Start your turn on 1 health? Restore 1.'] },
+  grit: { zh: '愤起', en: 'Grit', text: ['受伤后没倒下，摸 1 张牌。', 'Hurt but standing? Draw 1.'] },
+  calm: { zh: '清心', en: 'Calm Mind', text: ['「笙歌」「断粮」放不到你身上。', 'Revelry and Famine cannot be put on you.'] },
+  twice: { zh: '追击', en: 'Follow-up', text: ['每回合可出 2 张「突刺」。', 'Two Strikes each turn.'] },
+}
+const PAIRS = { liubei: ['stock', 'breath'], caocao: ['dugin', 'grit'], sunquan: ['breath', 'twice'], guanyu: ['quick', 'grit'], zhangfei: ['twice', 'dugin'], zhaoyun: ['quick', 'calm'], huangzhong: ['stock', 'twice'], lvbu: ['quick', 'stock'], zhuge: ['calm', 'dugin'], zhouyu: ['stock', 'grit'], huatuo: ['breath', 'calm'], diaochan: ['dugin', 'breath'] }
+for (const [k, pair] of Object.entries(PAIRS)) HEROES[k].second = pair
+
 let uid = 0
 // suits are dealt round evenly, so a judgement's odds are what the card text says
 const makeDeck = () => shuffle(shuffle(Object.entries(CARDS).flatMap(([k, c]) => Array.from({ length: c.n }, () => k))).map((k, i) => ({ id: ++uid, k, s: SUITS[i % 4], r: 1 + (Math.floor(i / 4) % 13) })))
@@ -71,7 +84,7 @@ const makeDeck = () => shuffle(shuffle(Object.entries(CARDS).flatMap(([k, c]) =>
 export function create(ids, _s, ctx) {
   if (!TABLE[ids.length]) return { error: '三国烽烟令需要 4–8 人' }
   const order = shuffle(ids), roles = shuffle(TABLE[ids.length])
-  const st = { phase: 'pick', order, role: {}, hero: {}, hp: {}, max: {}, hand: {}, equip: {}, judge: {}, dead: {}, skip: {}, table: [], flipped: null, deck: makeDeck(), discard: [], turn: null, struck: 0, used: false, ask: null, queue: [], aggro: {}, events: [], seq: 0, winner: null, deadline: null, pool: Object.keys(HEROES), offers: {}, waiting: [] }
+  const st = { phase: 'pick', order, role: {}, hero: {}, extra: {}, hp: {}, max: {}, hand: {}, equip: {}, judge: {}, dead: {}, skip: {}, table: [], flipped: null, deck: makeDeck(), discard: [], turn: null, struck: 0, used: false, ask: null, queue: [], aggro: {}, events: [], seq: 0, winner: null, deadline: null, pool: Object.keys(HEROES), offers: {}, waiting: [] }
   order.forEach((p, i) => {
     st.role[p] = roles[i]; st.hero[p] = null; st.max[p] = 0; st.hp[p] = 0
     st.hand[p] = []; st.equip[p] = {}; st.judge[p] = []; st.aggro[p] = 0
@@ -91,12 +104,13 @@ function offer(st, most, ctx) {
   for (const p of who) st.offers[p] = st.pool.splice(0, CHOICES)
   arm(st, T.pick, ctx)
 }
-function choose(st, pid, hero, ctx) {
+function choose(st, pid, hero, ctx, second) {
   st.pool.push(...st.offers[pid].filter((h) => h !== hero))
   delete st.offers[pid]
   st.hero[pid] = hero
+  st.extra[pid] = HEROES[hero].second.includes(second) ? second : HEROES[hero].second[0]
   st.max[pid] = HEROES[hero].hp + (st.role[pid] === 'lord' ? 1 : 0); st.hp[pid] = st.max[pid]
-  log(st, 'chose', { pid, hero })
+  log(st, 'chose', { pid, hero, second: st.extra[pid] })
   if (Object.keys(st.offers).length) return
   if (st.waiting.length) return offer(st, st.waiting.length, ctx)
   for (const p of st.order) draw(st, p, 4)
@@ -127,13 +141,13 @@ function flip(st, pid, why) {
 }
 const toss = (st, card) => st.discard.push(card)
 const take = (st, pid, id) => { const i = st.hand[pid].findIndex((c) => c.id === id); return i < 0 ? null : st.hand[pid].splice(i, 1)[0] }
-export const handLimit = (st, p) => Math.max(0, st.hp[p]) + (st.hero[p] === 'sunquan' ? 2 : 0)
+export const handLimit = (st, p) => Math.max(0, st.hp[p]) + (st.hero[p] === 'sunquan' ? 2 : 0) + (st.extra[p] === 'stock' ? 1 : 0)
 export const range = (st, p) => (st.equip[p].weapon ? CARDS[st.equip[p].weapon.k].range : 1) + (st.hero[p] === 'huangzhong' ? 2 : 0)
 export function distance(st, a, b) {
   const seats = alive(st), d = Math.abs(seats.indexOf(a) - seats.indexOf(b))
-  return Math.max(1, Math.min(d, seats.length - d) + (st.equip[b].plus ? 1 : 0) - (st.equip[a].minus ? 1 : 0))
+  return Math.max(1, Math.min(d, seats.length - d) + (st.equip[b].plus ? 1 : 0) + (st.extra[b] === 'dugin' ? 1 : 0) - (st.equip[a].minus ? 1 : 0) - (st.extra[a] === 'quick' ? 1 : 0))
 }
-const canStrikeAgain = (st, p) => st.struck === 0 || st.equip[p].weapon?.k === 'repeater'
+const canStrikeAgain = (st, p) => st.struck < (st.extra[p] === 'twice' ? 2 : 1) || st.equip[p].weapon?.k === 'repeater'
 const holds = (st, p) => st.hand[p].length + GEAR.filter((g) => st.equip[p][g]).length
 const waits = (st, p, k) => st.judge[p].some((c) => c.k === k)
 const hurt = (st, p) => st.hp[p] < st.max[p]
@@ -145,8 +159,8 @@ export function targets(st, pid, k) {
   if (k === 'duel') return others
   if (k === 'raid') return others.filter((p) => holds(st, p) + st.judge[p].length > 0)
   if (k === 'seize') return others.filter((p) => holds(st, p) + st.judge[p].length > 0 && distance(st, pid, p) <= 1)
-  if (k === 'revelry') return others.filter((p) => !waits(st, p, k))
-  if (k === 'famine') return others.filter((p) => !waits(st, p, k) && distance(st, pid, p) <= 1)
+  if (k === 'revelry') return others.filter((p) => !waits(st, p, k) && st.extra[p] !== 'calm')
+  if (k === 'famine') return others.filter((p) => !waits(st, p, k) && st.extra[p] !== 'calm' && distance(st, pid, p) <= 1)
   if (k === 'thunder') return waits(st, pid, k) ? [] : null
   if (k === 'elixir') { if (st.hero[pid] === 'huatuo') return alive(st).filter((p) => hurt(st, p)); return hurt(st, pid) ? null : [] }
   if (k === 'block' || k === 'negate') return []
@@ -191,6 +205,7 @@ function damage(st, pid, from, n, via) {
     if (st.hero[from] === 'zhangfei' && via === 'strike' && st.hand[pid].length) toss(st, st.hand[pid].splice(Math.floor(Math.random() * st.hand[pid].length), 1)[0])
   }
   if (st.hp[pid] <= 0) st.queue.unshift({ t: 'dying', pid, from, left: round(st, st.turn) })
+  else if (st.extra[pid] === 'grit') draw(st, pid, 1)
 }
 
 function die(st, pid, from) {
@@ -252,6 +267,7 @@ function resolve(st, ctx) {
       st.queue.shift()
       if (st.dead[q.pid]) return nextTurn(st, ctx)
       st.ask = null; st.phase = 'play'
+      if (st.extra[q.pid] === 'breath' && st.hp[q.pid] === 1) heal(st, q.pid, q.pid, 1)
       if (!st.skip.draw) draw(st, q.pid, st.hero[q.pid] === 'zhuge' ? 3 : 2)
       if (st.skip.play) { log(st, 'skip', { pid: q.pid, what: 'play' }); return endTurn(st, q.pid, ctx) }
       return arm(st, T.play, ctx)
@@ -393,7 +409,7 @@ function endTurn(st, pid, ctx) {
 }
 
 // a game saved by an older version has no judging areas yet
-const upgrade = (st) => { st.judge ||= Object.fromEntries(st.order.map((p) => [p, []])); st.table ||= []; st.skip ||= {} }
+const upgrade = (st) => { st.judge ||= Object.fromEntries(st.order.map((p) => [p, []])); st.table ||= []; st.skip ||= {}; st.extra ||= {} }
 export function handle(st, pid, m, ctx) {
   upgrade(st)
   if (st.phase === 'over') return '游戏结束了'
@@ -402,7 +418,8 @@ export function handle(st, pid, m, ctx) {
   if (st.phase === 'pick') {
     if (!st.offers[pid]) return '还没轮到你选'
     if (m.a !== 'pick' || !st.offers[pid].includes(m.hero)) return '请从三位里选一位'
-    choose(st, pid, m.hero, ctx)
+    if (m.second !== undefined && !HEROES[m.hero].second.includes(m.second)) return '请选这位武将的副技'
+    choose(st, pid, m.hero, ctx, m.second)
     return
   }
   if (st.phase === 'respond') {
@@ -462,7 +479,7 @@ export function pub(st) {
     phase: st.phase, step: st.phase === 'discard' ? 'discard' : st.queue[0]?.t === 'judge' ? 'judge' : st.turn && st.phase !== 'over' ? 'play' : null,
     table: st.table, flipped: st.flipped, picking: Object.keys(st.offers || {}), order: st.order, turn: st.turn, ask: st.ask, deck: st.deck.length, events: st.events, winner: st.winner, winners: winners(st), deadline: st.deadline,
     players: Object.fromEntries(st.order.map((p) => [p, {
-      hero: st.hero[p], hp: st.hp[p], max: st.max[p], cards: st.hand[p].length, dead: !!st.dead[p],
+      hero: st.hero[p], second: st.extra?.[p] || null, hp: st.hp[p], max: st.max[p], cards: st.hand[p].length, dead: !!st.dead[p],
       role: over || st.dead[p] || st.role[p] === 'lord' ? st.role[p] : null,
       equip: GEAR.filter((g) => st.equip[p][g]).map((g) => ({ slot: g, k: st.equip[p][g].k })),
       judge: st.judge[p].map((c) => c.k),
@@ -500,7 +517,12 @@ export function foes(st, pid) {
 
 export function botMove(st, pid) {
   if (st.phase === 'over' || st.dead[pid] || !st.order.includes(pid)) return null
-  if (st.phase === 'pick') { const list = st.offers[pid]; return list ? { a: 'pick', hero: list[Math.floor(Math.random() * list.length)] } : null }
+  if (st.phase === 'pick') {
+    const list = st.offers[pid]
+    if (!list) return null
+    const hero = list[Math.floor(Math.random() * list.length)]
+    return { a: 'pick', hero, second: HEROES[hero].second[Math.floor(Math.random() * 2)] }
+  }
   const hand = st.hand[pid], find = (k) => hand.find((c) => c.k === k)
   if (st.phase === 'respond') {
     if (st.ask.who !== pid) return null
