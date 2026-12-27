@@ -1,4 +1,5 @@
 import { Avatar } from './components/art/Avatars'
+import { UiIcon } from './components/art/Art'
 import { useState, useRef, useLayoutEffect } from 'react'
 import { fitScale } from './fit'
 import { useT, setLang } from './i18n'
@@ -94,7 +95,7 @@ export function GameRules({ game, big }) {
 // The player's own name in pre-game headers; tapping it opens the profile sheet.
 export function MeChip({ p, host }) {
   return <button onClick={() => dispatchEvent(new Event('ph:profile'))} className="flex items-center gap-2 text-xl font-black rounded-full bg-white/10 pl-1 pr-3 py-1">
-    <Avatar a={p?.avatar} size={36} /> <span className="truncate max-w-40">{p?.name}</span> {host && '👑'} <span className="text-base opacity-70">✏️</span>
+    <Avatar a={p?.avatar} size={36} /> <span className="truncate max-w-40">{p?.name}</span> {host && <UiIcon name="crown" />} <span className="text-base opacity-70">✏️</span>
   </button>
 }
 export function RulesOverlay({ onClose, game }) {

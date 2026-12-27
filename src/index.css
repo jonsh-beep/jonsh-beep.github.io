@@ -162,8 +162,6 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .pl-scroll { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: 2px 4px; padding: 8px 10px 10px; border: 4px solid #7a5438; border-radius: 14px; background: linear-gradient(#fbf2dc, #f3e4c2); box-shadow: inset 0 0 0 2px #c9a878, 0 4px 8px rgba(74,47,27,.25); }
 .corner { position: absolute; width: 30px; height: 30px; pointer-events: none; z-index: 2; }
 .corner.tl { left: -8px; top: -8px; } .corner.tr { right: -8px; top: -8px; transform: scaleX(-1); } .corner.bl { left: -8px; bottom: -8px; transform: scaleY(-1); } .corner.br { right: -8px; bottom: -8px; transform: scale(-1); }
-.pl-title { display: flex; align-items: baseline; gap: 6px; padding: 0 16px 4px; }
-.pl-title b { font-size: 21px; color: #4a2f1b; } .pl-title small { margin-left: auto; font-size: 11px; font-weight: 800; opacity: .6; }
 .pl-tabs { display: flex; gap: 4px; padding: 0 4px 4px; }
 .pl-tabs button { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 0; border-radius: 12px; border: 2px solid #c9a878; background: #fbf3df; color: #4a2f1b; font-size: 11px; font-weight: 900; line-height: 1.1; }
 .pl-tabs button span { font-size: 17px; }
@@ -190,6 +188,7 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .plobby .pl-now .host { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; padding: 3px 9px; border-radius: 12px; background: #fbf3df; border: 2px solid #9b7e52; box-shadow: 0 3px 0 rgba(122,84,56,.45); font-size: 11px; font-weight: 900; line-height: 1.15; }
 .plobby .pl-now .host span { font-size: 17px; }
 .plobby .pl-now .go { flex-shrink: 0; padding: 7px 14px; border-radius: 12px; font-weight: 900; color: #fff; background: #4d8b74; border: 2px solid #2f5d4c; box-shadow: 0 3px 0 #2f5d4c; }
+.deck img, .pl-tabs img { pointer-events: none; -webkit-touch-callout: none; } /* a held picture must not start a drag or a save menu */
 .deck { display: flex; align-items: flex-end; justify-content: space-between; flex-shrink: 0; touch-action: none; }
 .joy { position: relative; width: clamp(128px, 22vh, 176px); aspect-ratio: 1; border-radius: 50%; touch-action: none; background: radial-gradient(circle, rgba(190,228,208,.95) 0 28%, rgba(105,168,142,.9) 62%, rgba(77,139,116,.95)); border: 5px solid #9b7e52; box-shadow: 0 0 0 2px #e3cf98, 0 0 0 4px #7a5438, inset 0 0 18px rgba(20,70,52,.5), 0 6px 12px rgba(74,47,27,.3); }
 .orb { position: absolute; left: 29%; top: 29%; width: 42%; height: 42%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 34% 28%, #e9fff3 0 8%, #8fd9b0 30%, #3f9a74); border: 4px solid #c9a15a; box-shadow: 0 0 0 2px #7a5438, 0 6px 8px rgba(20,60,45,.45), 0 0 16px rgba(143,217,176,.8); }
@@ -241,8 +240,9 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 /* TV readability: free-floating text gets a dark outline so it reads from across the room.
    Cream panels and light chips keep crisp ink text. */
-.tv-stage { text-shadow: 0 2px 0 #1d2226, 0 0 4px #1d2226, 0 0 10px rgba(0,0,0,.65); }
-.tv-stage :is(.tvpanel, .bg-white\/10, .bg-white\/15, .bg-white\/20, [style*="rgba(255,255,255,.16)"], [class*="bg-white"], [class*="bg-amber-3"], [class*="bg-amber-4"], .no-outline, svg, button, input, select) { text-shadow: none; }
+/* a sharp 1px edge, not a soft glow: blurred shadows made bold text smear */
+.tv-stage { text-shadow: 1px 0 0 #1d2226, -1px 0 0 #1d2226, 0 -1px 0 #1d2226, 0 2px 0 #1d2226; }
+.tv-stage :is(.tvpanel, .bg-white\/10, .bg-white\/15, .bg-white\/20, [style*="rgba(255,255,255,.16)"], [class*="bg-white"], [class*="bg-amber-3"], [class*="bg-amber-4"], [style*="background: rgb(250, 246, 236"], [style*="background: rgba(250, 246, 236"], [style*="color: rgb(36, 41, 46)"], .sign-tile, .no-outline, svg, button, input, select) { text-shadow: none; }
 
 @keyframes fadeout { to { opacity: 0; transform: translateY(-24px) } }
 

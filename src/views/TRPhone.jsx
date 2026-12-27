@@ -7,6 +7,7 @@ import { TRAP_COST } from '../territory/engine'
 import { GamePicker } from './UCPhone'
 import { LangToggle, RulesOverlay, MeChip } from '../components'
 import { useT } from '../i18n'
+import { UiIcon } from '../components/art/Art'
 
 export function TRLobby({ pub, me, send, panel = false }) {
   const { t } = useT()
@@ -25,7 +26,7 @@ export function TRLobby({ pub, me, send, panel = false }) {
       <div className="text-sm opacity-80">{pub.players.map((p) => <span key={p.id} className="mr-2"><Who p={p} /></span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
-          {!panel && <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>}
+          {!panel && <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full"><UiIcon name="crown" /> {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>}
           {open && (
             <div className="rounded-3xl bg-white/10 p-3 mt-2 flex flex-col gap-2">
               <div className="font-bold">{t('回合数', 'Rounds')}</div>

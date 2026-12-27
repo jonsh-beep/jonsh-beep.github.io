@@ -5,7 +5,7 @@ import { GameRules } from '../components'
 import { Avatar } from '../components/art/Avatars'
 import { MINI, allGames } from '../mini/registry'
 import { useT } from '../i18n'
-import { GameIcon } from '../components/art/Art'
+import { GameIcon, UiIcon } from '../components/art/Art'
 import { CATEGORIES } from '../mini/categories'
 
 const RANGE = { poker: [2, 9], undercover: [3, 12], territory: [2, 8] }
@@ -40,7 +40,7 @@ export function GameSheet({ game, onClose, children }) {
   return typeof document === 'undefined' ? sheet : createPortal(sheet, document.body)
 }
 
-const Shelf = ({ c, t, children }) => <div className="flex flex-col gap-2"><div className="font-black">{c.icon} {t(c.zh, c.en)}</div><div className="grid grid-cols-3 gap-2">{children}</div></div>
+const Shelf = ({ c, t, children }) => <div className="flex flex-col gap-2"><div className="font-black"><UiIcon name={c.id} size={1.7} /> {t(c.zh, c.en)}</div><div className="grid grid-cols-3 gap-2">{children}</div></div>
 
 export default function GamePicker({ pub, me, send }) {
   const { t } = useT()
@@ -69,7 +69,7 @@ export default function GamePicker({ pub, me, send }) {
         ))}</Shelf>)}
       {game && <GameSheet game={game} onClose={() => setOpen(null)}>
         <button onClick={() => { want(game.id); setOpen(null) }} className={`btn !py-3 ${mine === game.id ? 'bg-white/20' : 'bg-amber-400'}`}>{mine === game.id ? t('取消想玩', 'Remove my wish') : `🙋 ${t('我想玩这个', 'I want to play this')}`}</button>
-        {me.isHost && pub.stage === 'lobby' && <button onClick={() => { send({ type: 'hostGame', game: game.id }); setOpen(null) }} className="btn bg-emerald-500 !py-3">👑 {pub.game === game.id ? t('已选中 ✓', 'Selected ✓') : t('选这个游戏', 'Choose this game')}</button>}
+        {me.isHost && pub.stage === 'lobby' && <button onClick={() => { send({ type: 'hostGame', game: game.id }); setOpen(null) }} className="btn bg-emerald-500 !py-3"><UiIcon name="crown" /> {pub.game === game.id ? t('已选中 ✓', 'Selected ✓') : t('选这个游戏', 'Choose this game')}</button>}
       </GameSheet>}
     </div>
   )

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Avatar } from '../components/art/Avatars'
 import { LangToggle, RulesOverlay, MeChip } from '../components'
 import { useT } from '../i18n'
+import { UiIcon } from '../components/art/Art'
 import { word as say, UC_EN } from '../data/english/words'
 
 export const ROLE = { civ: ['平民', 'Civilian', '🙂'], spy: ['卧底', 'Undercover', '🕵️'], white: ['白板', 'Mr. White', '⬜'] }
@@ -29,7 +30,7 @@ export function UCLobby({ pub, me, send, panel = false }) {
       <div className="text-sm opacity-80">{pub.players.map((p) => <span key={p.id} className="mr-2"><Who p={p} /></span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
-          {!panel && <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>}
+          {!panel && <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full"><UiIcon name="crown" /> {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>}
           {open && (
             <div className="rounded-3xl bg-white/10 p-3 mt-2 flex flex-col gap-2">
               <div className="font-bold">{t('卧底人数', 'Undercover players')}</div>

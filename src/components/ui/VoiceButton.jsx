@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { chip, chipStyle } from './PhoneDock'
 import { Avatar } from '../art/Avatars'
+import { UiIcon } from '../art/Art'
 
 // The phone's voice button: join, see who is in, mute, leave.
 export default function VoiceButton({ t, pub, me, state, voice }) {
@@ -12,7 +13,7 @@ export default function VoiceButton({ t, pub, me, state, voice }) {
   return (
     <>
       <button onClick={() => (state.on ? setOpen(!open) : join())} aria-expanded={open} className={chip} style={state.on ? { ...chipStyle, background: state.muted || state.listenOnly ? '#ffe39a' : '#8fe0b0' } : chipStyle}>
-        {state.on ? (state.listenOnly ? '🎧' : state.muted ? '🔇' : '🎙️') : '📞'} {state.on ? t('通话中', 'In call') : inCall.length ? t('加入语音', 'Join voice') : t('语音', 'Voice')}{inCall.length > 0 && ` ${inCall.length}`}
+        {state.on ? (state.listenOnly ? '🎧' : state.muted ? '🔇' : '🎙️') : <UiIcon name="phone" size={1.5} />} {state.on ? t('通话中', 'In call') : inCall.length ? t('加入语音', 'Join voice') : t('语音', 'Voice')}{inCall.length > 0 && ` ${inCall.length}`}
       </button>
       {open && state.on && <>
         <button aria-label={t('关闭', 'Close')} onClick={() => setOpen(false)} className="fixed inset-0 cursor-default" />

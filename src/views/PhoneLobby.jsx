@@ -5,7 +5,7 @@ import { useT } from '../i18n'
 import { haptic, sfx } from '../utils/soundEngine'
 import { ZONES } from '../net/valley'
 import { allGames, MINI } from '../mini/registry'
-import { GameIcon } from '../components/art/Art'
+import { GameIcon, UiIcon } from '../components/art/Art'
 import { Avatar } from '../components/art/Avatars'
 import { LangToggle } from '../components'
 import { GameSheet, rangeOf, wishes } from './GamePicker'
@@ -70,7 +70,7 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
       <div className="plobby">
         <header className="pl-head">
           <button className="pl-me" onClick={() => dispatchEvent(new Event('ph:profile'))}>
-            <span className="pl-badge">{me.isHost && <span className="pl-crown" aria-label={t('房主', 'Host')}>👑</span>}<Avatar a={mine?.avatar} size={42} /></span>
+            <span className="pl-badge">{me.isHost && <span className="pl-crown" aria-label={t('房主', 'Host')}><UiIcon name="crown" size={1.4} /></span>}<Avatar a={mine?.avatar} size={42} /></span>
             <b>{mine?.name}</b>
           </button>
           <LangToggle />
@@ -79,14 +79,9 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
 
         <section className="pl-scroll">
           <Corner at="tl" /><Corner at="tr" /><Corner at="bl" /><Corner at="br" />
-          <div className="pl-title">
-            <span aria-hidden>🏮</span>
-            <b className="cute">{zone ? t(zone.zh, zone.en) : here ? t(here.zh, here.en) : t('路上', 'On the road')}</b>
-            <small>{t('点游戏看规则', 'tap for rules')}</small>
-          </div>
           <nav className="pl-tabs" aria-label={t('游戏分类', 'Categories')}>
-            {[{ id: 'all', icon: '🏠', short: '全部', shortEn: 'All' }, ...CATEGORIES, { id: 'top', icon: '🏆', short: '排行', shortEn: 'Top' }].map((c) => (
-              <button key={c.id} className={tab === c.id ? 'on' : ''} aria-pressed={tab === c.id} onClick={() => pick(c)}><span aria-hidden>{c.icon}</span>{t(c.short, c.shortEn)}</button>
+            {[{ id: 'all', art: 'home', short: '全部', shortEn: 'All' }, ...CATEGORIES, { id: 'top', art: 'trophy', short: '排行', shortEn: 'Top' }].map((c) => (
+              <button key={c.id} className={tab === c.id ? 'on' : ''} aria-pressed={tab === c.id} onClick={() => pick(c)}><UiIcon name={c.art || c.id} size={2.4} />{t(c.short, c.shortEn)}</button>
             ))}
           </nav>
           <div className="pl-shelfwrap">
@@ -116,7 +111,7 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
             <GameIcon id={game.id} icon={game.icon} size={2} />
             <span><b>{t(game.zh, game.en)}</b><small>{t(`${pub.players.length} 人已加入 · 需 ${counts ? counts.join('/') : `${lo}–${hi}`}`, `${pub.players.length} joined · ${counts ? counts.join('/') : `${lo}–${hi}`}`)}</small></span>
           </button>
-          {me.isHost && <button className="host" onClick={() => setDrawer('host')} aria-label={t('房主控制', 'Host controls')}><span aria-hidden>👑</span>{t('控制', 'Host')}</button>}
+          {me.isHost && <button className="host" onClick={() => setDrawer('host')} aria-label={t('房主控制', 'Host controls')}><UiIcon name="crown" size={2.2} />{t('控制', 'Host')}</button>}
           <button className="go" onClick={action.go}>{action.label}</button>
         </div>
 
@@ -125,15 +120,15 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
 
       {drawer && (
         <div className="pl-drawer">
-          <div className="bar"><b className="cute">{drawer === 'all' ? t('全部游戏', 'All games') : me.isHost ? t('👑 房主控制', '👑 Host controls') : t('本局', 'This game')}</b><button onClick={() => setDrawer(null)} aria-label="close">✕</button></div>
+          <div className="bar"><b className="cute">{drawer === 'all' ? t('全部游戏', 'All games') : me.isHost ? <><UiIcon name="crown" /> {t('房主控制', 'Host controls')}</> : t('本局', 'This game')}</b><button onClick={() => setDrawer(null)} aria-label="close">✕</button></div>
           <div className="flex-1 min-h-0 flex flex-col overflow-auto">{children(drawer === 'host')}</div>
         </div>
       )}
       {sheet && <GameSheet game={sheet} onClose={() => setOpen(null)}>
         {me.isHost
           ? pub.game === sheet.id
-            ? <button onClick={() => { setOpen(null); setDrawer('host') }} className="btn bg-emerald-500 !py-3">👑 {t('房主控制', 'Host controls')}</button>
-            : <button onClick={() => choose(sheet.id)} className="btn bg-emerald-500 !py-3">👑 {t('选这个游戏', 'Choose this game')}</button>
+            ? <button onClick={() => { setOpen(null); setDrawer('host') }} className="btn bg-emerald-500 !py-3"><UiIcon name="crown" /> {t('房主控制', 'Host controls')}</button>
+            : <button onClick={() => choose(sheet.id)} className="btn bg-emerald-500 !py-3"><UiIcon name="crown" /> {t('选这个游戏', 'Choose this game')}</button>
           : <button onClick={() => want(sheet.id)} className={`btn !py-3 ${pub.votes?.[me.pid] === sheet.id ? 'bg-white/20' : 'bg-amber-400'}`}>{pub.votes?.[me.pid] === sheet.id ? t('取消想玩', 'Remove my wish') : `🙋 ${t('我想玩这个', 'I want to play this')}`}</button>}
       </GameSheet>}
     </>

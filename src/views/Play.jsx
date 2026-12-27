@@ -19,6 +19,7 @@ import { useT } from '../i18n'
 import { Avatar, AVATAR_KEYS, CHARS } from '../components/art/Avatars'
 import { Btn3D } from '../components/ui/Tactile'
 import NeonBackdrop from '../components/ui/NeonBackdrop'
+import { UiIcon } from '../components/art/Art'
 import { fx } from '../components/ui/ParticleOverlay'
 
 const AVATARS = AVATAR_KEYS
@@ -80,8 +81,8 @@ export default function Play({ room }) {
       {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{lang === 'en' ? englishSide(d.error) : d.error}</div>}
       <PhoneDock t={t} narrate={narrate} setNarrate={setNarrate}>
         {pub && me && <VoiceButton t={t} pub={pub} me={me} state={voiceState} voice={() => voiceRef.current} />}
-        {pub && me && !(pub.stage === 'game' && MINI[pub.game]?.tvOnly) && <button onClick={() => { unlockVoice(); setBig(true) }} className={chip} style={chipStyle}>📺 {t('大屏', 'Big screen')}</button>}
-        {pub?.stage === 'game' && me && !(MINI[pub.game]?.rulesInGame && me.mg) && <button onClick={() => setRules(true)} className={chip} style={chipStyle}>📖 {t('规则', 'Rules')}</button>}
+        {pub && me && !(pub.stage === 'game' && MINI[pub.game]?.tvOnly) && <button onClick={() => { unlockVoice(); setBig(true) }} className={chip} style={chipStyle}><UiIcon name="screen" size={1.5} /> {t('大屏', 'Big screen')}</button>}
+        {pub?.stage === 'game' && me && !(MINI[pub.game]?.rulesInGame && me.mg) && <button onClick={() => setRules(true)} className={chip} style={chipStyle}><UiIcon name="book" size={1.5} /> {t('规则', 'Rules')}</button>}
       </PhoneDock>
       {big && pub && <PhoneBigScreen pub={pub} client={client.current} t={t} onClose={() => setBig(false)} />}
       {rules && pub?.stage === 'game' && <GameSheet game={allGames().find((g) => g.id === pub.game)} onClose={() => setRules(false)} />}
@@ -161,7 +162,7 @@ export function Lobby({ pub, me, send, panel = false }) {
       <div className="flex flex-wrap gap-2 text-sm">{pub.players.map((p) => <span key={p.id} className="flex items-center gap-1 rounded-full bg-white/15 pl-1 pr-3 py-0.5"><Avatar a={p.avatar} size={26} />{p.name}</span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
-          {!panel && <button onClick={() => setDrawer(!drawer)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {drawer ? '▾' : '▴'}</button>}
+          {!panel && <button onClick={() => setDrawer(!drawer)} className="btn bg-indigo-600 w-full"><UiIcon name="crown" /> {t('房主控制', 'Host Controls')} {drawer ? '▾' : '▴'}</button>}
           {drawer && (
             <div className="rounded-2xl bg-white/10 p-3 mt-2 flex flex-col gap-2">
               <div className="flex gap-2 items-center">
@@ -190,7 +191,7 @@ export function Rules({ pub, me, send }) {
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       {/* Start is easy to tap by mistake: the host can step straight back */}
       {me.isHost && <button onClick={() => send({ type: 'hostLobby' })} className="btn bg-white/20 self-start shrink-0 !py-2 !text-base">← {t('返回大厅', 'Back to lobby')}</button>}
-      <div className="flex justify-between items-center gap-2"><span className="ribbon"><span className="cute text-2xl">📖 {t('游戏规则', 'How to Play')}</span></span><MeChip p={pub.players.find((p) => p.id === me.pid)} /></div>
+      <div className="flex justify-between items-center gap-2"><span className="ribbon"><span className="cute text-2xl"><UiIcon name="book" size={1.3} /> {t('游戏规则', 'How to Play')}</span></span><MeChip p={pub.players.find((p) => p.id === me.pid)} /></div>
       <div className="neon-card rules-card p-4 !rounded-3xl"><GameRules game={pub.game} /></div>
       {me.isHost && pub.botSupport === 'full' && (() => { const min = MINI[pub.game]?.min ?? 2; const max = MINI[pub.game]?.max ?? 8; return (
         <div className="flex gap-2 flex-wrap text-sm">

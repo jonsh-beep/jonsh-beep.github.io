@@ -2,10 +2,11 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n'
 import { haptic, sfx } from '../utils/soundEngine'
+import { UiIcon } from '../components/art/Art'
 
 // keep receiving the finger after it slides off; a finger that is already gone must not break the press
 const hold = (e) => { try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* nothing to capture */ } }
-const EMOTES = [['wave', '🐾', '打招呼', 'Wave'], ['laugh', '😂', '大笑', 'Laugh']]
+const EMOTES = [['wave', 'paw', '打招呼', 'Wave'], ['laugh', 'laugh', '大笑', 'Laugh']]
 
 function Compass() {
   const swirl = 'M22 34c0-9 7-14 13-12s6 10 0 11-7-4-3-6'
@@ -69,12 +70,12 @@ export default function LobbyPad({ send, call }) {
       <div className="cluster">
         <div className="emotes">
           {EMOTES.map(([k, icon, zh, en], i) => <Fragment key={k}>
-            {i === 1 && call && <button className="emote" aria-label={t('加入通话', 'Join the Call')} onClick={invite}>📞</button>}
-            <button className="emote" aria-label={t(zh, en)} onClick={() => emote(k)}>{icon}</button>
+            {i === 1 && call && <button className="emote" aria-label={t('加入通话', 'Join the Call')} onClick={invite}><UiIcon name="phone" size={1.7} /></button>}
+            <button className="emote" aria-label={t(zh, en)} onClick={() => emote(k)}><UiIcon name={icon} size={1.7} /></button>
           </Fragment>)}
         </div>
         <button className={`grab ${grabbing ? 'on' : ''}`} aria-pressed={grabbing} onPointerDown={press} onPointerUp={release} onPointerCancel={release}>
-          <span aria-hidden>{grabbing ? '💨' : '✊'}</span>
+          <span aria-hidden>{grabbing ? '💨' : <UiIcon name="grab" size={1.6} />}</span>
           {grabbing ? t('松手扔！', 'Let go!') : t('按住抓人', 'Hold to grab')}
         </button>
       </div>

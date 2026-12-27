@@ -54,10 +54,10 @@ export const ZONE_R = 0.07 * W
 const zone = (id, zh, en, short, shortEn, fx, fy, hub, sign, icon, color, games) => ({ id, zh, en, short, shortEn, x: fx * W, y: fy * H, hub, sign: { x: fx * W, y: sign * H }, icon, color, games })
 const district = (id, category, fx, fy, hub, sign, color) => {
   const c = CATEGORIES.find((x) => x.id === category)
-  return zone(id, c.zh, c.en, c.short, c.shortEn, fx, fy, hub, sign, c.icon, color, c.games)
+  return { ...zone(id, c.zh, c.en, c.short, c.shortEn, fx, fy, hub, sign, c.icon, color, c.games), art: category }
 }
 export const ZONES = [
-  zone('plaza', '灵泉广场', 'Fountain Plaza', '广场', 'Plaza', 0.50, 0.55, 'pS', 0.43, '⛲', '#56d6d0', []),
+  { ...zone('plaza', '灵泉广场', 'Fountain Plaza', '广场', 'Plaza', 0.50, 0.55, 'pS', 0.43, '⛲', '#56d6d0', []), art: 'home' },
   district('tavern', 'business', 0.22, 0.35, 'm3', 0.25, '#f4a261'),
   district('temple', 'cards', 0.56, 0.20, 't9', 0.12, '#7bc86c'),
   district('shrine', 'deduce', 0.85, 0.31, 's4', 0.205, '#b27cf0'),

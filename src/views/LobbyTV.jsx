@@ -9,7 +9,7 @@ import { wishes } from './GamePicker'
 import { ranking } from '../net/stats'
 import { allGames } from '../mini/registry'
 import { ZONES, W, H } from '../net/valley'
-import { GameIcon } from '../components/art/Art'
+import { GameIcon, UiIcon } from '../components/art/Art'
 
 const Crown = () => <svg viewBox="0 0 40 30" width="34" height="26"><defs><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff3a3" /><stop offset="1" stopColor="#f5a30b" /></linearGradient></defs><path d="M3 26 L6 8 L15 17 L20 3 L25 17 L34 8 L37 26Z" fill="url(#cr)" stroke="#2b1450" strokeWidth="2.4" strokeLinejoin="round" /><circle cx="20" cy="3.5" r="2.4" fill="#ff4fa3" stroke="#2b1450" strokeWidth="1.5" /></svg>
 
@@ -74,9 +74,9 @@ export function LobbyTV({ v, t, url, header, host }) {
           const cnt = (v.portals || {})[z.id]?.length || 0, hot = cnt > 0, games = z.games.filter((g) => have.has(g))
           return (
             <div key={z.id} className={`zone-sign ${hot ? 'hot' : ''}`} style={{ left: z.sign.x, top: z.sign.y, '--zc': z.color }}>
-              <b>{z.icon} {t(z.zh, z.en)}{games.length > 0 && ` · ${games.length}${t('款游戏', ' games')}`}</b>
+              <b><UiIcon name={z.art} size={1.7} /> {t(z.zh, z.en)}{games.length > 0 && ` · ${games.length}${t('款游戏', ' games')}`}</b>
               {hot && <div className="zone-count">{cnt}/{on} {t('位玩家已到达', 'arrived')}</div>}
-              {hot && games.length > 0 && <div style={{ fontSize: 13 }}>{games.slice(0, 7).map((g) => allGames().find((x) => x.id === g).icon).join(' ')}{games.length > 7 && ' …'}</div>}
+              {hot && games.length > 0 && <div style={{ fontSize: 13 }}>{games.slice(0, 7).map((g) => <GameIcon key={g} id={g} icon={allGames().find((x) => x.id === g).icon} size={1.8} />)}{games.length > 7 && ' …'}</div>}
             </div>)
         })}
         {v.players.map((p) => {
@@ -85,7 +85,7 @@ export function LobbyTV({ v, t, url, header, host }) {
             <div key={p.id} ref={(el) => { if (el) nodes.current[p.id] = { root: el, sprite: el.querySelector('.wk-sprite'), shadow: el.querySelector('.wk-shadow') } }} className="walker" style={{ opacity: p.connected ? 1 : 0.4 }}>
               <div className="wk-shadow" />
               <div className="wk-sprite"><Avatar a={p.avatar} size={66} /></div>
-              <div className="wk-name">{p.id === v.hostId && '👑 '}{p.name}</div>
+              <div className="wk-name">{p.id === v.hostId && <UiIcon name="crown" />} {p.name}</div>
               {b && <div className="wk-bubble" key={b.n}>{BUB[b.k] && t(...BUB[b.k])}</div>}
             </div>)
         })}
@@ -95,14 +95,14 @@ export function LobbyTV({ v, t, url, header, host }) {
         <div className="cute text-lg leading-none" style={{ color: '#fff1c4' }}>{t('房间码', 'ROOM')}</div>
         <div className="flex gap-1 my-1 justify-center">{v.room.split('').map((c, i) => <span key={i} className="sign-tile cute">{c}</span>)}</div>
         <div className="sign-qr"><QRCodeSVG value={url} size={104} bgColor="#faf6ec" /></div>
-        <div className="text-[11px] mt-1" style={{ color: '#fff1c4' }}>{t('📱 扫码加入', '📱 Scan to join')}</div>
+        <div className="text-[11px] mt-1" style={{ color: '#fff1c4' }}>{t('扫码加入', 'Scan to join')}</div>
       </div>
       {wishes(v.votes, v.players).length > 0 && <div className="lobby-bar" style={{ bottom: 62 }}>
         <span className="font-black">🙋 {t('大家想玩', 'Wanted')}</span>
         {wishes(v.votes, v.players).slice(0, 4).map(({ game: g, who }) => <span key={g.id} className="flex items-center gap-1 font-bold"><GameIcon id={g.id} icon={g.icon} size={1.6} /> {t(g.zh, g.en)}{who.map((p) => <Avatar key={p.id} a={p.avatar} size={26} />)}</span>)}
       </div>}
       {ranking(v.stats).length > 0 && <div className="rankboard">
-        <div className="cute text-lg leading-tight">🏆 {t('热门榜', 'Most played')}</div>
+        <div className="cute text-lg leading-tight"><UiIcon name="trophy" /> {t('热门榜', 'Most played')}</div>
         {ranking(v.stats).filter((r) => have.has(r.id)).slice(0, 5).map((r, i) => { const g = allGames().find((x) => x.id === r.id); return <div key={r.id} className="flex items-center gap-1.5 text-sm font-black"><b className="w-5 text-center">{['🥇', '🥈', '🥉'][i] || i + 1}</b><GameIcon id={g.id} icon={g.icon} size={1.4} /><span className="flex-1 truncate">{t(g.zh, g.en)}</span><span className="opacity-70">{r.p}{t('人次', '')}</span></div> })}
       </div>}
       <div className="lobby-bar">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { bgmState, onBgm, setBgm, stopBgm, unlockBgm, pauseBgm, bgmFor, setBgmMuted, setBgmVolume, installDuck } from '../../utils/bgmManager'
 import { sfx, isMuted, setMuted, unlock } from '../../sfx'
+import { UiIcon } from '../art/Art'
 
 // Background music on the phone: it starts with the first tap (browsers need one), follows the game, and rests with the screen off.
 export function usePhoneMusic(game, stage) {
@@ -30,7 +31,7 @@ export default function PhoneDock({ t, narrate, setNarrate, children }) {
   return (
     <div className="relative flex flex-wrap justify-end items-center gap-2 px-2 pt-1 z-30">
       {children}
-      <button onClick={() => setOpen(!open)} aria-expanded={open} className={chip} style={chipStyle}>{s.muted ? '🔇' : '🎵'} {t('声音', 'Sound')}</button>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className={chip} style={chipStyle}><UiIcon name="flute" size={1.5} className={s.muted ? 'grayscale opacity-40' : ''} /> {t('声音', 'Sound')}</button>
       {open && <>
         <button aria-label={t('关闭', 'Close')} onClick={() => setOpen(false)} className="fixed inset-0 cursor-default" />
         <div className="absolute right-2 top-full mt-1 w-72 rounded-2xl p-3 flex flex-col gap-2" style={{ background: '#faf6ec', color: '#24292e', border: '3px solid #24292e', boxShadow: '0 6px 0 rgba(0,0,0,.35)', textShadow: 'none' }}>
