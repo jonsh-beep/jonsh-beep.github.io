@@ -58,6 +58,14 @@ export function compareScores(a, b) {
   }
   return 0
 }
+// Both hands have the same name: the first card value that differs is what settled it.
+export function decidingCard(win, lose) {
+  if (!lose || win[0] !== lose[0]) return null
+  const i = win.findIndex((v, j) => v !== lose[j])
+  if (i < 1) return null
+  const kickerFrom = { 1: 2, 2: 3, 3: 2, 7: 2 }[win[0]] // pair, two pair, trips, quads: the side cards
+  return { win: win[i], lose: lose[i], kicker: i >= kickerFrom }
+}
 // Best 5 of up to 7 cards
 export function bestHand(cards) {
   let best = null
@@ -396,7 +404,9 @@ function showdown(t) {
       t.players[id].stack += share + (rem > 0 ? 1 : 0)
       if (rem > 0) rem--
     })
-    resPots.push({ amount: pot.amount, winners: ordered, hand: best ? best[0] : null, share, ...(pot.refund ? { refund: true } : {}) })
+    const runnerUp = pot.eligible.filter((id) => !winners.includes(id)).map((id) => scores[id]).sort(compareScores).pop()
+    const edge = best && decidingCard(best, runnerUp)
+    resPots.push({ amount: pot.amount, winners: ordered, hand: best ? best[0] : null, share, ...(edge ? { edge } : {}), ...(pot.refund ? { refund: true } : {}) })
   }
   const revealed = {}
   live(t).forEach((p) => { revealed[p.id] = { hole: p.hole, hand: scores[p.id][0] } })

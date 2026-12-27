@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import NeonBackdrop from '../components/ui/NeonBackdrop'
 import { Avatar } from '../components/art/Avatars'
-import { Card, handName } from '../components'
+import { Card, handName, edgeText } from '../components'
 import UCTV from './UCTV'
 import TRTV from './TRTV'
 import { MINI, allGames } from '../mini/registry'
@@ -243,7 +243,7 @@ function Table({ v, t, lang, name, eggs }) {
               <div key={i} className="cute text-2xl text-amber-300">
                 {i > 0 ? t('边池', 'Side') + ' ' : ''}🏆 {p.winners.map(name).join(' & ')} +{p.winners.length > 1 ? p.share : p.amount}
                 {p.winners.length > 1 && <span className="text-emerald-300 ml-2">{t('平分', 'split')}</span>}
-                {p.hand !== null && <span className="text-base text-white ml-2">{handName(lang, p.hand)}</span>}
+                {p.hand !== null && <span className="text-base text-white ml-2">{handName(lang, p.hand)}{p.edge ? ` · ${edgeText(lang, p.edge)}` : ''}</span>}
               </div>
             ))}
           </div>

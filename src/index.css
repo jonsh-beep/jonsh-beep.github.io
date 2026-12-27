@@ -188,6 +188,13 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .plobby .pl-now .host { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; padding: 3px 9px; border-radius: 12px; background: #fbf3df; border: 2px solid #9b7e52; box-shadow: 0 3px 0 rgba(122,84,56,.45); font-size: 11px; font-weight: 900; line-height: 1.15; }
 .plobby .pl-now .host span { font-size: 17px; }
 .plobby .pl-now .go { flex-shrink: 0; padding: 7px 14px; border-radius: 12px; font-weight: 900; color: #fff; background: #4d8b74; border: 2px solid #2f5d4c; box-shadow: 0 3px 0 #2f5d4c; }
+/* the deck being cut: a stack of card backs that opens at the finger */
+.cutdeck { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.cutdeck i { position: absolute; left: 50%; width: 156px; height: 44px; margin-left: -78px; border-radius: 9px; border: 2px solid #fff; background: linear-gradient(135deg, #ff8ac0, #b388ff); box-shadow: 0 -1px 2px rgba(60,30,80,.45); pointer-events: none; transition: transform .16s ease-out; }
+.cutdeck i.top { transform: translateX(16px); }
+.cutdeck i.rest { transform: translateY(40px); }
+.cutdeck i.face::after { content: '♠'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 24px; }
+.cutdeck i.edge { border-color: #ffc53d; box-shadow: 0 0 10px 3px rgba(255,190,50,.8); }
 .deck img, .pl-tabs img { pointer-events: none; -webkit-touch-callout: none; } /* a held picture must not start a drag or a save menu */
 .deck { display: flex; align-items: flex-end; justify-content: space-between; flex-shrink: 0; touch-action: none; }
 .joy { position: relative; width: clamp(128px, 22vh, 176px); aspect-ratio: 1; border-radius: 50%; touch-action: none; background: radial-gradient(circle, rgba(190,228,208,.95) 0 28%, rgba(105,168,142,.9) 62%, rgba(77,139,116,.95)); border: 5px solid #9b7e52; box-shadow: 0 0 0 2px #e3cf98, 0 0 0 4px #7a5438, inset 0 0 18px rgba(20,70,52,.5), 0 6px 12px rgba(74,47,27,.3); }

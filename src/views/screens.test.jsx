@@ -5,6 +5,7 @@ vi.hoisted(() => { globalThis.location = { hash: '', pathname: '/', search: '', 
 import MiniLobby from './MiniLobby'
 import { UCLobby } from './UCPhone'
 import { TRLobby } from './TRPhone'
+import CutDeck from './CutDeck'
 import { Lobby, Rules } from './Play'
 import { MeChip } from '../components'
 
@@ -19,6 +20,11 @@ describe('pre-game phone screens render (catches missing imports)', () => {
   for (const [name, C, game] of [['poker lobby', Lobby, 'poker'], ['mini lobby', MiniLobby, 'mirror'], ['undercover lobby', UCLobby, 'undercover'], ['territory lobby', TRLobby, 'territory'], ['rules', Rules, 'mirror']]) {
     it(name, () => { expect(renderToString(<C pub={pub(game)} me={me} send={send} />)).toContain('Pa') })
   }
+  it('the cut shows the whole deck, opened in the middle', () => {
+    const html = renderToString(<CutDeck onCut={() => {}} />)
+    expect(html.match(/<i /g)).toHaveLength(52)
+    expect(html).toContain('拿起上面 26 张 · 下面 26 张')
+  })
   it('only the host can step back from the rules to the lobby', () => {
     expect(renderToString(<Rules pub={pub('mirror')} me={me} send={send} />)).toContain('返回大厅')
     expect(renderToString(<Rules pub={pub('mirror')} me={{ pid: 'b', isHost: false }} send={send} />)).not.toContain('返回大厅')

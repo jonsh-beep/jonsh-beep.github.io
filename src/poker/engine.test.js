@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bestHand, compareScores, buildPots, createTable, addPlayer, sit, startHand, cutDeck, act, potTotal, legal } from './engine'
+import { bestHand, compareScores, buildPots, createTable, addPlayer, sit, startHand, cutDeck, act, potTotal, legal, decidingCard } from './engine'
 
 const h = (s) => s.split(' ')
 describe('evaluator', () => {
@@ -76,5 +76,16 @@ describe('short all-ins and uncalled chips', () => {
     act(t, t.toAct, t.toAct === 'a' ? 'allin' : 'call')
     while (t.toAct) act(t, t.toAct, t.toAct === 'a' ? 'allin' : 'call')
     expect(t.results.pots.filter((p) => p.refund).map((p) => [p.amount, p.winners])).toEqual([[900, ['a']]])
+  })
+})
+
+describe('what settled a hand with the same name', () => {
+  const board = ['Th', '8h', '4s', '3s', '3h']
+  it('names the kicker when both hold the pair on the table', () => {
+    expect(decidingCard(bestHand(['As', '2c', ...board]), bestHand(['9h', 'Jc', ...board]))).toEqual({ win: 14, lose: 11, kicker: true })
+  })
+  it('a higher pair is not a kicker, and different hand names need no extra line', () => {
+    expect(decidingCard(bestHand(['Ks', 'Kc', '2d', '5h', '9c']), bestHand(['Qs', 'Qc', '2d', '5h', '9c']))).toEqual({ win: 13, lose: 12, kicker: false })
+    expect(decidingCard(bestHand(['4d', '4c', ...board]), bestHand(['9h', 'Jc', ...board]))).toBeNull()
   })
 })

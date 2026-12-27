@@ -20,6 +20,9 @@ export function Card({ c, back, small, className = '' }) {
   )
 }
 export const handName = (lang, cat) => (lang === 'zh' ? HAND_NAMES : HAND_NAMES_EN)[cat]
+// why two hands with the same name did not tie: "kicker A beats J"
+const rankName = (v) => ({ 14: 'A', 13: 'K', 12: 'Q', 11: 'J' })[v] || String(v)
+export const edgeText = (lang, e) => (!e ? '' : lang === 'zh' ? `${e.kicker ? '踢脚 ' : ''}${rankName(e.win)} 大过 ${rankName(e.lose)}` : `${e.kicker ? 'kicker ' : ''}${rankName(e.win)} beats ${rankName(e.lose)}`)
 
 export function LangToggle() {
   const { lang } = useT()

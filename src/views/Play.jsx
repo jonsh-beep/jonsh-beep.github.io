@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Client, loadProfile, saveProfile, clearProfile } from '../net/client'
-import { Card, LangToggle, GameRules, RulesOverlay, MeChip, handName } from '../components'
+import { Card, LangToggle, GameRules, RulesOverlay, MeChip, handName, edgeText } from '../components'
 import { GamePicker, UCLobby, UCGame } from './UCPhone'
 import { GameBrowser, GameSheet } from './GamePicker'
 import { TRLobby, TRGame } from './TRPhone'
@@ -9,6 +9,7 @@ import PhoneLobby from './PhoneLobby'
 import { sfx } from '../utils/soundEngine'
 import { speak, unlockVoice, cancelAll } from '../utils/voiceModerator'
 import TvNotice from './TvNotice'
+import CutDeck from './CutDeck'
 import { PhoneBigScreen } from './WatchTV'
 import PhoneDock, { usePhoneMusic, chip, chipStyle } from '../components/ui/PhoneDock'
 import VoiceButton from '../components/ui/VoiceButton'
@@ -213,7 +214,6 @@ function Game({ pub, me, send }) {
   const [showRules, setShowRules] = useState(false)
   const L = me.legal
   const [raise, setRaise] = useState(0)
-  const [cut, setCut] = useState(26)
   const [rb, setRb] = useState(pub.bb * 100)
   useEffect(() => { if (L) setRaise(L.minTo) }, [L?.minTo, pub.handNo, pub.phase])
   const turn = pub.toAct === me.pid
@@ -258,18 +258,18 @@ function Game({ pub, me, send }) {
       )}
       <div className="flex gap-1 justify-center">{pub.board.map((c) => <Card key={c} c={c} small />)}</div>
 
-      <button {...peekProps} className="rounded-[2rem] bg-white/15 border-4 border-dashed border-white/40 py-4 flex flex-col items-center gap-2 touch-none">
+      {/* no cards yet while the deck is being cut: the room goes to the deck */}
+      {pub.phase !== 'cut' && <button {...peekProps} className="rounded-[2rem] bg-white/15 border-4 border-dashed border-white/40 py-4 flex flex-col items-center gap-2 touch-none">
         <div className="flex gap-3">
           {me.hole.length ? me.hole.map((c, i) => <Card key={c + i} c={c} back={!peek} />) : <div className="h-24 flex items-center opacity-50">{t('本手无牌', 'No cards this hand')}</div>}
         </div>
         <div className="text-sm opacity-70">{t('按住看牌', 'Hold to Peek')}</div>
-      </button>
+      </button>}
 
       {pub.phase === 'cut' && (
         <div className="rounded-2xl bg-white/10 p-3 flex flex-col gap-2">
-          <div className="font-bold">✂️ {t('切牌：拖动选择位置', 'Cut the deck: choose a spot')}</div>
-          <input type="range" min={1} max={51} value={cut} onChange={(e) => setCut(Number(e.target.value))} />
-          <button onClick={() => send({ type: 'cut', index: cut })} className="btn bg-amber-400 text-black">{t('切！', 'Cut!')}</button>
+          <div className="font-bold">{t('切牌：手指在牌上滑动选位置', 'Cut the deck: slide your finger down the cards')}</div>
+          <CutDeck key={pub.handNo} onCut={(index) => send({ type: 'cut', index })} />
           {me.isHost && <button onClick={() => send({ type: 'hostDealNow' })} className="rounded-xl bg-white/15 py-2">{t('不切，直接发牌', 'Skip cut, deal now')}</button>}
         </div>
       )}
@@ -303,7 +303,7 @@ function Game({ pub, me, send }) {
       {pub.phase === 'showdown' && res && (
         <div className="rounded-2xl bg-white/10 p-3 text-center">
           <div className="text-2xl font-black">{iWon ? '🏆 ' + t('你赢啦！🎉', 'You won! 🎉') : t('本手结束', 'Hand over')}</div>
-          {res.pots.filter((p) => !p.refund).map((p, i) => <div key={i} className="text-sm opacity-80">{p.winners.map((id) => pub.players.find((x) => x.id === id)?.name).join(' & ')} +{p.winners.length > 1 ? p.share : p.amount}{p.hand !== null ? ' · ' + handName(lang, p.hand) : ''}</div>)}
+          {res.pots.filter((p) => !p.refund).map((p, i) => <div key={i} className="text-sm opacity-80">{p.winners.map((id) => pub.players.find((x) => x.id === id)?.name).join(' & ')} +{p.winners.length > 1 ? p.share : p.amount}{p.hand !== null ? ' · ' + handName(lang, p.hand) : ''}{p.edge ? ' · ' + edgeText(lang, p.edge) : ''}</div>)}
         </div>
       )}
       {me.canRebuy && (
