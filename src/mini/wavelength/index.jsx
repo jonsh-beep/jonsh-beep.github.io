@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
+import { tx } from '../../data/english/prompts'
 
 export const id = 'wavelength', icon = '🎯', zh = '心有灵犀', en = 'Wavelength', min = 3, max = 10
 export { defaults } from './engine'
@@ -67,14 +68,14 @@ export function Phone({ pub, me, send, t }) {
       <div className="text-center opacity-90">🔮 {t('灵感者', 'Psychic')}：<Avatar a={byId[u.psychic]?.avatar} size="1.3em" /> {byId[u.psychic]?.name}</div>
       {u.phase === 'guess' && m.psychic && (
         <>
-          <Dial spectrum={u.spectrum} target={m.target} className="w-full" />
+          <Dial spectrum={u.spectrum.map((s) => tx(t, s))} target={m.target} className="w-full" />
           <div className="rounded-2xl bg-amber-400/20 border-2 border-amber-300 p-3 text-center">{t('你是灵感者！用一句话口头提示大家，让他们猜中彩色区域。', "You're the Psychic! Give ONE spoken clue so they land in the coloured zone.")}</div>
           <div className="text-center opacity-70">{u.locked.length}/{u.order.length - 1} {t('已锁定', 'locked')}</div>
         </>
       )}
       {u.phase === 'guess' && !m.psychic && (
         <>
-          <Dial spectrum={u.spectrum} needles={[{ v: val, me: true, c: '#fff', label: '' }]} className="w-full" />
+          <Dial spectrum={u.spectrum.map((s) => tx(t, s))} needles={[{ v: val, me: true, c: '#fff', label: '' }]} className="w-full" />
           <input type="range" min="0" max="100" value={val} disabled={locked} onChange={(e) => setVal(+e.target.value)} className="w-full h-12 accent-amber-400" />
           <button disabled={locked} onClick={() => send({ a: 'lock', value: val })} className="btn bg-emerald-500">{locked ? t('已锁定 ✓ 等待其他人', 'Locked ✓ waiting') : t('锁定答案 🔒', 'Lock in 🔒')}</button>
           <div className="text-center opacity-70">{u.locked.length}/{u.order.length - 1} {t('已锁定', 'locked')}</div>
@@ -106,7 +107,7 @@ export function TV({ v, t, name }) {
       <div className="absolute cute text-4xl" style={{ left: 40, top: 70, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>🎯 {t('第', 'Round ')}{u.round + 1}/{u.rounds}{t('回合', '')} · 🔮 <Avatar a={byId[u.psychic]?.avatar} size="1.3em" /> {name(u.psychic)}</div>
       <div className="absolute cute text-4xl text-amber-300" style={{ left: 600, top: 70 }}>{u.phase === 'guess' ? `⏱ ${left}s` : ''}</div>
       <div className="absolute" style={{ left: 446, top: 288, width: 388 }}>
-        <Dial spectrum={u.spectrum} target={revealed ? u.last.target : null} needles={needles} className="w-full" big />
+        <Dial spectrum={u.spectrum.map((s) => tx(t, s))} target={revealed ? u.last.target : null} needles={needles} className="w-full" big />
       </div>
       <div className="absolute text-center cute text-3xl" style={{ left: 30, width: 860, top: 640, color: '#fff', textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>
         {u.phase === 'guess' ? <>🔒 {u.locked.length}/{u.order.length - 1} {t('已锁定 · 等灵感者的提示', 'locked · listen to the Psychic')}</> : u.phase === 'over' ? <span className="text-amber-300">🎉 {t('游戏结束', 'Game over')}</span> : <span className="text-amber-300">{t('灵感者得', 'Psychic +')}{u.last.psychicPts}{t('分', '')}</span>}

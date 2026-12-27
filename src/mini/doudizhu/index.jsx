@@ -5,18 +5,20 @@ import { ART, Sprite, GameIcon } from '../../components/art/Art'
 import { say } from '../../utils/voiceModerator'
 import * as E from './engine'
 import { rankOf, suitOf, rankText, isRed, SUITS, SMALL, options, playable, hasTwins } from './cards'
+import { useT } from '../../i18n'
 
 export const id = 'doudizhu', icon = '👑', zh = '斗地主', en = 'Dou Dizhu', min = 3, max = 8
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
 export function Settings({ settings, set }) {
+  const { t } = useT()
   const s = { ...E.defaults, ...settings }
   const Btn = ({ on, onClick, children }) => <button onClick={onClick} className={`flex-1 rounded-xl py-2 px-1 font-black text-sm ${on ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{children}</button>
   return (
     <div className="flex flex-col gap-1">
       <div className="font-bold">牌 / Decks</div>
-      <div className="flex gap-2"><Btn on={s.decks === 1} onClick={() => set({ decks: 1 })}>1 副 (3–4人)</Btn><Btn on={s.decks === 2} onClick={() => set({ decks: 2 })}>2 副 (4–8人)</Btn></div>
+      <div className="flex gap-2"><Btn on={s.decks === 1} onClick={() => set({ decks: 1 })}>{t('1 副 (3–4人)', '1 deck (3–4)')}</Btn><Btn on={s.decks === 2} onClick={() => set({ decks: 2 })}>{t('2 副 (4–8人)', '2 decks (4–8)')}</Btn></div>
       <div className="text-xs opacity-70">3 人固定 1 副，5 人以上自动用 2 副 / 3 players use 1 deck, 5+ use 2</div>
       {s.decks === 2 && <><div className="font-bold">同花色同点不能组合 / No identical cards together</div>
         <div className="flex gap-2"><Btn on={s.twin} onClick={() => set({ twin: true })}>开 On</Btn><Btn on={!s.twin} onClick={() => set({ twin: false })}>关 Off</Btn></div></>}
@@ -44,10 +46,11 @@ export function Rules({ big }) {
 }
 
 export function Card({ c, w = 40, sel, dim }) {
+  const { lang } = useT()
   const r = rankOf(c), joker = r >= SMALL
   return (
     <span className="no-outline inline-flex flex-col items-start justify-start font-black select-none" style={{ width: w, height: w * 1.4, boxSizing: 'border-box', paddingLeft: w * 0.06, borderRadius: w * 0.14, background: '#fffdf6', border: `2px solid ${sel ? '#f59e0b' : '#24292e'}`, boxShadow: sel ? '0 0 0 2px #f59e0b' : '0 2px 3px rgba(0,0,0,.3)', color: isRed(c) ? '#c4303c' : '#24292e', lineHeight: 1, paddingTop: w * 0.08, opacity: dim ? 0.55 : 1, textShadow: 'none' }}>
-      {joker ? <span style={{ fontSize: w * 0.34, lineHeight: 1.05, writingMode: 'vertical-rl' }}>{rankText(r)}</span> : <><span style={{ fontSize: w * (r === 10 ? 0.42 : 0.52), letterSpacing: r === 10 ? '-0.08em' : 0 }}>{rankText(r)}</span><span style={{ fontSize: w * 0.46 }}>{SUITS[suitOf(c)]}</span></>}
+      {joker ? <span style={{ fontSize: w * (lang === 'en' ? 0.24 : 0.34), lineHeight: 1.05, writingMode: 'vertical-rl' }}>{lang === 'en' ? 'JOKER' : rankText(r)}</span> : <><span style={{ fontSize: w * (r === 10 ? 0.42 : 0.52), letterSpacing: r === 10 ? '-0.08em' : 0 }}>{rankText(r)}</span><span style={{ fontSize: w * 0.46 }}>{SUITS[suitOf(c)]}</span></>}
     </span>
   )
 }
@@ -163,7 +166,7 @@ function useCalls(u, name) {
       else if (e.k === 'pass') say('不要', 'Pass')
       else if (e.k === 'play') {
         if (PLAY_NAME[e.type]) say(PLAY_NAME[e.type][0], PLAY_NAME[e.type][1], { priority: e.type === 'bomb' || e.type === 'rocket' ? 2 : 0 })
-        else if (e.type === 'single' || e.type === 'pair') { const r = e.rank >= SMALL ? rankText(e.rank) : e.rank === 14 ? '尖' : rankText(e.rank); say(e.type === 'pair' ? `对${r}` : `${r}`, `${e.type === 'pair' ? 'Pair of ' : ''}${rankText(e.rank)}`) }
+        else if (e.type === 'single' || e.type === 'pair') { const r = e.rank >= SMALL ? rankText(e.rank) : e.rank === 14 ? '尖' : rankText(e.rank); say(e.type === 'pair' ? `对${r}` : `${r}`, `${e.type === 'pair' ? 'Pair of ' : ''}${e.rank >= SMALL ? (e.rank === SMALL ? 'small jokers' : 'big jokers') : rankText(e.rank)}`) }
         if (e.left === 1 || e.left === 2) say(`${who}只剩${e.left}张了`, `${who} has ${e.left} left`, { priority: 1 })
       } else if (e.k === 'lordwin') say('地主方胜利！', 'The landlord side wins!', { priority: 2 })
       else if (e.k === 'farmwin') say('农民胜利！', 'The farmers win!', { priority: 2 })

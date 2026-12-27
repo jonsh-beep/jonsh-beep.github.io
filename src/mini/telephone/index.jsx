@@ -2,9 +2,13 @@ import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
 import { DrawPad, StrokeSvg, useProgress } from '../Draw'
+import { tx } from '../../data/english/prompts'
+import { word } from '../../data/english/words'
 
-const PROMPTS = ['一只穿西装的猫在开会', '外星人在夜市吃臭豆腐', '恐龙骑着自行车上班', '会飞的火锅', '在厕所里唱歌的鸭子', '穿拖鞋的超人', '被气球带走的老板', '做瑜伽的大象', '在月球上打麻将', '用筷子吃披萨的意大利人', '睡着的海盗船长', '开演唱会的青蛙', '追着快递跑的狗', '长了翅膀的榴莲', '在相亲的两只熊猫', '考试时睡着的机器人', '会说话的马桶', '跳广场舞的恐龙奶奶', '偷吃月饼的嫦娥', '在泳池里滑雪的企鹅', '加班到凌晨的独角兽', '穿高跟鞋的螃蟹', '骑扫帚送外卖的巫师', '给手机充电的乌龟', '被蚊子追杀的大侠', '打游戏的奶奶', '住在冰箱里的小人', '拿着麦克风的西瓜', '在地铁上跳舞的章鱼', '洗澡时被发现的美人鱼', '吃火锅的雪人', '迟到的圣诞老人', '睡在云上的猪', '练功夫的小龙虾', '蹲在树上写作业的猴子', '拍自拍的长颈鹿', '开飞机的兔子', '怕黑的吸血鬼', '买菜砍价的外星人', '失恋的仙人掌']
+export const PROMPTS = ['一只穿西装的猫在开会', '外星人在夜市吃臭豆腐', '恐龙骑着自行车上班', '会飞的火锅', '在厕所里唱歌的鸭子', '穿拖鞋的超人', '被气球带走的老板', '做瑜伽的大象', '在月球上打麻将', '用筷子吃披萨的意大利人', '睡着的海盗船长', '开演唱会的青蛙', '追着快递跑的狗', '长了翅膀的榴莲', '在相亲的两只熊猫', '考试时睡着的机器人', '会说话的马桶', '跳广场舞的恐龙奶奶', '偷吃月饼的嫦娥', '在泳池里滑雪的企鹅', '加班到凌晨的独角兽', '穿高跟鞋的螃蟹', '骑扫帚送外卖的巫师', '给手机充电的乌龟', '被蚊子追杀的大侠', '打游戏的奶奶', '住在冰箱里的小人', '拿着麦克风的西瓜', '在地铁上跳舞的章鱼', '洗澡时被发现的美人鱼', '吃火锅的雪人', '迟到的圣诞老人', '睡在云上的猪', '练功夫的小龙虾', '蹲在树上写作业的猴子', '拍自拍的长颈鹿', '开飞机的兔子', '怕黑的吸血鬼', '买菜砍价的外星人', '失恋的仙人掌']
 
+// ideas, blanks and computer players' lines follow the screen's language
+const said = (t, s) => word(t, tx(t, s))
 export const id = 'telephone', icon = '📞', zh = '画画接龙', en = 'Drawing Telephone', min = 4, max = 12
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
@@ -56,13 +60,13 @@ export function Phone({ pub, me, send, t }) {
       <div className="flex items-center"><div className="cute text-2xl">{t('第', 'Step ')}{u.step}/{u.steps}{t('步', '')}：{label(t, u.type, u.step)}</div><div className="ml-auto font-black text-amber-300">⏱ {left}s</div></div>
       {u.step > 1 && m.from && (
         <div className="rounded-3xl bg-white/10 p-3">
-          {m.from.type === 'text' ? <div className="cute text-3xl text-center text-amber-200">「{m.from.text}」</div> : <StrokeSvg strokes={m.from.strokes} className="w-full" />}
+          {m.from.type === 'text' ? <div className="cute text-3xl text-center text-amber-200">「{said(t, m.from.text)}」</div> : <StrokeSvg strokes={m.from.strokes} className="w-full" />}
         </div>
       )}
       {u.type === 'text' ? (
         <>
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={30} placeholder={u.step === 1 ? t('越离谱越好笑', 'The weirder the better') : t('你猜它是…', 'I think it is…')} className="rounded-2xl bg-white/15 px-4 py-4 text-xl" />
-          {u.step === 1 && <button onClick={() => setText(PROMPTS[Math.floor(Math.random() * PROMPTS.length)])} className="rounded-xl bg-white/15 py-2 font-black">🎲 {t('给我一个灵感', 'Give me an idea')}</button>}
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={t(30, 60)} placeholder={u.step === 1 ? t('越离谱越好笑', 'The weirder the better') : t('你猜它是…', 'I think it is…')} className="rounded-2xl bg-white/15 px-4 py-4 text-xl" />
+          {u.step === 1 && <button onClick={() => setText(tx(t, PROMPTS[Math.floor(Math.random() * PROMPTS.length)]))} className="rounded-xl bg-white/15 py-2 font-black">🎲 {t('给我一个灵感', 'Give me an idea')}</button>}
           <button disabled={!text.trim()} onClick={() => send({ a: 'submit', text })} className="btn bg-emerald-500">{t('提交', 'Submit')}</button>
         </>
       ) : (
@@ -80,7 +84,7 @@ function Entry({ e, name, t, big }) {
   return (
     <div className="text-center">
       {e.type === 'text'
-        ? <div className={`cute pop ${big ? 'text-6xl' : 'text-3xl'} text-amber-200`}>「{e.text}」</div>
+        ? <div className={`cute pop ${big ? 'text-6xl' : 'text-3xl'} text-amber-200`}>「{said(t, e.text)}」</div>
         : <div className="mx-auto" style={{ width: big ? 660 : '100%' }}><StrokeSvg strokes={e.strokes} progress={p} className="block w-full" /></div>}
       <div className="mt-2 text-xl opacity-80">{e.type === 'text' ? '✍️' : '🎨'} {name(e.by)}</div>
     </div>
@@ -124,9 +128,9 @@ export function TV({ v, t, name }) {
       {u.phase === 'over' ? <div className="absolute cute text-6xl text-amber-300 text-center" style={{ left: 0, width: 1280, top: 300 }}>🎉 {t('接龙结束！', 'The end!')}</div> : finale ? (
         <div className="absolute flex flex-col gap-3 items-center" style={{ left: 60, top: 170, width: 1160 }}>
           <div className="cute text-3xl text-amber-300">{t('原句 → 最终', 'Start → End')}</div>
-          <div className="cute text-5xl pop">「{chain.entries[0].text}」</div>
+          <div className="cute text-5xl pop">「{said(t, chain.entries[0].text)}」</div>
           <div className="text-5xl">⬇️</div>
-          <div className="cute text-5xl pop text-emerald-300">「{chain.entries[chain.entries.length - 1].text}」</div>
+          <div className="cute text-5xl pop text-emerald-300">「{said(t, chain.entries[chain.entries.length - 1].text)}」</div>
         </div>
       ) : (
         <div className="absolute" style={{ left: 190, top: 150, width: 900 }}><Entry e={ent} name={name} t={t} big /></div>

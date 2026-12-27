@@ -1,10 +1,11 @@
 import { shuffle } from '../../poker/engine'
 import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, Scores, TVPanel, PlayerGrid, Spectator, RulesBox, R, Faces } from '../ui'
+import { tx } from '../../data/english/prompts'
 
 export const id = 'likely', icon = '👉', zh = '谁最可能', en = 'Most Likely To', min = 3, max = 12
 export const defaults = { rounds: 8 }
-const QS = ['谁最可能睡过头迟到？', '谁最可能在 KTV 抢麦不放？', '谁最可能中彩票后消失？', '谁最可能把手机掉进马桶？', '谁最可能成为网红？', '谁最可能半夜偷吃冰箱里的东西？', '谁最可能忘记自己的生日？', '谁最可能在电影院哭得最大声？', '谁最可能和陌生人聊一个小时？', '谁最可能被骗去买保健品？', '谁最可能一个人去旅行？', '谁最可能把外卖点错地址？', '谁最可能最先结婚？', '谁最可能在海底捞跳舞？', '谁最可能花一整天打游戏？', '谁最可能在地铁上睡着坐过站？', '谁最可能养十只猫？', '谁最可能成为亿万富翁？', '谁最可能在婚礼上哭到停不下来？', '谁最可能为了省钱走十公里？', '谁最可能把微信发错群？', '谁最可能说「我马上到」但还在床上？', '谁最可能在吃火锅时把锅底烧干？', '谁最可能在荒岛上活得最久？', '谁最可能收藏一堆没用的东西？', '谁最可能和前任还是朋友？', '谁最可能吵架吵赢但事后后悔？', '谁最可能在公司年会上表演节目？', '谁最可能对着宠物说话说一整天？', '谁最可能深夜发朋友圈后又秒删？', '谁最可能在购物节剁手最多？', '谁最可能被外星人带走？', '谁最可能当上老板？', '谁最可能为了追星疯狂？', '谁最可能把厨房烧了？', '谁最可能在会议上睡着？', '谁最可能迷路迷到天黑？', '谁最可能把钥匙锁在屋里？', '谁最可能在一夜之间改变发型？', '谁最可能是最后一个回消息的人？']
+export const QS = ['谁最可能睡过头迟到？', '谁最可能在 KTV 抢麦不放？', '谁最可能中彩票后消失？', '谁最可能把手机掉进马桶？', '谁最可能成为网红？', '谁最可能半夜偷吃冰箱里的东西？', '谁最可能忘记自己的生日？', '谁最可能在电影院哭得最大声？', '谁最可能和陌生人聊一个小时？', '谁最可能被骗去买保健品？', '谁最可能一个人去旅行？', '谁最可能把外卖点错地址？', '谁最可能最先结婚？', '谁最可能在海底捞跳舞？', '谁最可能花一整天打游戏？', '谁最可能在地铁上睡着坐过站？', '谁最可能养十只猫？', '谁最可能成为亿万富翁？', '谁最可能在婚礼上哭到停不下来？', '谁最可能为了省钱走十公里？', '谁最可能把微信发错群？', '谁最可能说「我马上到」但还在床上？', '谁最可能在吃火锅时把锅底烧干？', '谁最可能在荒岛上活得最久？', '谁最可能收藏一堆没用的东西？', '谁最可能和前任还是朋友？', '谁最可能吵架吵赢但事后后悔？', '谁最可能在公司年会上表演节目？', '谁最可能对着宠物说话说一整天？', '谁最可能深夜发朋友圈后又秒删？', '谁最可能在购物节剁手最多？', '谁最可能被外星人带走？', '谁最可能当上老板？', '谁最可能为了追星疯狂？', '谁最可能把厨房烧了？', '谁最可能在会议上睡着？', '谁最可能迷路迷到天黑？', '谁最可能把钥匙锁在屋里？', '谁最可能在一夜之间改变发型？', '谁最可能是最后一个回消息的人？']
 const VOTE_MS = 30000, REVEAL_MS = 7000
 
 export function create(ids, { rounds = 8 }, ctx) {
@@ -51,7 +52,7 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-3 overflow-auto">
       <div className="flex"><div className="cute text-xl">{t('第', 'Q')}{u.round + 1}/{u.rounds}{t('题', '')}</div><div className="ml-auto font-black text-amber-300">⏱ {secs(u.deadline)}s</div></div>
-      {u.question && <div className="rounded-3xl bg-white/10 p-4 cute text-2xl text-center">{u.question}</div>}
+      {u.question && <div className="rounded-3xl bg-white/10 p-4 cute text-2xl text-center">{tx(t, u.question)}</div>}
       {u.phase === 'vote' && <PlayerGrid players={pub.players} ids={u.order} picked={m.vote} onPick={(id) => send({ a: 'vote', target: id })} />}
       {u.phase === 'vote' && <div className="text-center opacity-70">{u.voted.length}/{u.order.length} {t('已投票（可改票）', 'voted (can change)')}</div>}
       {u.phase !== 'vote' && u.last && <div className="text-center cute text-2xl text-amber-300 pop">{t('得票', 'Votes')}: {u.last.count[me.pid]}</div>}
@@ -64,7 +65,7 @@ export function TV({ v, t, name }) {
   return <>
     <div className="absolute cute text-3xl" style={{ left: 40, top: 70 }}>👉 {t('第', 'Q')}{u.round + 1}/{u.rounds}{t('题', '')}</div>
     <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.phase === 'vote' ? `⏱ ${secs(u.deadline)}s` : ''}</div>
-    {u.question && <div className="absolute cute text-6xl text-center leading-tight" style={{ left: 40, width: 860, top: 150 }}>{u.question}</div>}
+    {u.question && <div className="absolute cute text-6xl text-center leading-tight" style={{ left: 40, width: 860, top: 150 }}>{tx(t, u.question)}</div>}
     {u.phase === 'vote' && <div className="absolute flex flex-wrap gap-4 justify-center" style={{ left: 40, width: 860, top: 400 }}>{u.order.map((id) => <div key={id} className={`rounded-3xl px-4 py-3 text-center border-4 ${u.voted.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><div className="text-5xl"><Avatar a={by[id]?.avatar} size="1.3em" /></div><div className="font-bold">{by[id]?.name}</div><div>{u.voted.includes(id) ? '🗳️' : '🤔'}</div></div>)}</div>}
     {u.phase !== 'vote' && u.last && <div className="absolute flex flex-wrap gap-4 justify-center" style={{ left: 40, width: 860, top: 330 }}>{u.order.map((id) => <div key={id} className={`rounded-3xl px-4 py-3 text-center border-4 pop ${u.last.winners.includes(id) ? 'border-amber-300 bg-amber-300/25' : 'border-white/20 bg-white/10'}`}><div className="text-5xl"><Avatar a={by[id]?.avatar} size="1.3em" />{u.last.winners.includes(id) && '👑'}</div><div className="font-bold">{by[id]?.name}</div><div className="cute text-3xl">{u.last.count[id]}</div><div className="text-sm"><Faces ids={Object.entries(u.last.votes).filter(([, x]) => x === id).map(([p]) => p)} by={by} /></div></div>)}</div>}
     {u.phase === 'over' && <div className="absolute cute text-5xl text-amber-300 text-center pop" style={{ left: 40, width: 860, top: 200 }}>🎉 {t('游戏结束', 'Game over')}</div>}

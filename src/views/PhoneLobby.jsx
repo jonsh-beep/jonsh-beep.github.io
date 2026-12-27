@@ -1,5 +1,5 @@
 // The phone's lobby screen: who you are, a scrolling shelf of games (tap one to read its rules and choose it),
-// fast travel and the gamepad. Seats and host settings live in the drawer behind "全部游戏".
+// and the gamepad. Under the shelf: the chosen game (tap for its rules), 👑 host controls, start or add computer players.
 import { Fragment, useState } from 'react'
 import { useT } from '../i18n'
 import { haptic, sfx } from '../utils/soundEngine'
@@ -21,10 +21,10 @@ const Corner = ({ at }) => (
 
 export default function PhoneLobby({ pub, me, send, call, children }) {
   const { t } = useT()
-  const [drawer, setDrawer] = useState(false)
+  const [drawer, setDrawer] = useState(null) // 'all' = every game, 'host' = straight to this game's controls
   const [open, setOpen] = useState(null) // the game whose rules are on screen
   const [atEnd, setAtEnd] = useState(false)
-  const [tab, setTab] = useState('all') // all, one of the four shelves, or the ranking
+  const [tab, setTab] = useState('all') // all, one of the categories, or the ranking
   const mine = pub.players.find((p) => p.id === me.pid)
   const all = allGames(), byId = (id) => all.find((g) => g.id === id)
   const here = ZONES.find((z) => (pub.portals?.[z.id] || []).includes(me.pid))
@@ -43,10 +43,15 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
   const choose = (id) => {
     haptic(30); sfx.chime(4); setOpen(null)
     send({ type: 'hostGame', game: id })
-    if (id === 'poker') setDrawer(true) // poker needs seats and buy-ins first
+    if (id === 'poker') setDrawer('host') // poker needs seats and buy-ins first
   }
   const sheet = byId(open)
-  const teleport = (id) => { sfx.chime(4); haptic(25); send({ type: 'teleport', zone: id }) }
+  // a category tab also walks your character there; All goes back to the fountain plaza, the ranking stays put
+  const pick = (c) => {
+    haptic(10); setTab(c.id); setAtEnd(false)
+    const to = c.id === 'all' ? ZONES[0] : ZONES.find((z) => z.games === c.games)
+    if (to) { sfx.chime(4); send({ type: 'teleport', zone: to.id }) }
+  }
 
   // the chosen game and the one thing to do about it
   const game = byId(pub.game) || all[0]
@@ -54,11 +59,11 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
   const counts = MINI[game.id]?.counts
   const needSeat = game.id === 'poker' && mine?.seat == null
   const short = pub.players.length < lo || (counts && !counts.includes(pub.players.length) && pub.players.length < hi)
-  const action = needSeat ? { label: t('入座', 'Sit down'), go: () => setDrawer(true) }
+  const action = needSeat ? { label: t('入座', 'Sit down'), go: () => setDrawer('host') }
     : !me.isHost ? { label: t('规则', 'Rules'), go: () => setOpen(game.id) }
       : pub.canStart ? { label: t('开始 ▶', 'Start ▶'), go: () => send({ type: 'hostRules' }) }
         : short && pub.botSupport === 'full' ? { label: t('＋电脑', '+ Bots'), go: () => send({ type: 'hostFillBots' }) }
-          : { label: t('设置', 'Set up'), go: () => setDrawer(true) }
+          : { label: t('设置', 'Set up'), go: () => setDrawer('host') }
 
   return (
     <>
@@ -69,7 +74,7 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
             <b>{mine?.name}</b>
           </button>
           <LangToggle />
-          <button className="pl-all" onClick={() => setDrawer(true)}>{t('全部游戏', 'All games')}</button>
+          <button className="pl-all" onClick={() => setDrawer('all')}>{t('全部游戏', 'All games')}</button>
         </header>
 
         <section className="pl-scroll">
@@ -80,8 +85,8 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
             <small>{t('点游戏看规则', 'tap for rules')}</small>
           </div>
           <nav className="pl-tabs" aria-label={t('游戏分类', 'Categories')}>
-            {[{ id: 'all', icon: '🏠', zh: '全部', en: 'All' }, ...CATEGORIES, { id: 'top', icon: '🏆', zh: '排行', en: 'Top' }].map((c) => (
-              <button key={c.id} className={tab === c.id ? 'on' : ''} aria-pressed={tab === c.id} onClick={() => { haptic(10); setTab(c.id); setAtEnd(false) }}><span aria-hidden>{c.icon}</span>{t(c.zh, c.en)}</button>
+            {[{ id: 'all', icon: '🏠', short: '全部', shortEn: 'All' }, ...CATEGORIES, { id: 'top', icon: '🏆', short: '排行', shortEn: 'Top' }].map((c) => (
+              <button key={c.id} className={tab === c.id ? 'on' : ''} aria-pressed={tab === c.id} onClick={() => pick(c)}><span aria-hidden>{c.icon}</span>{t(c.short, c.shortEn)}</button>
             ))}
           </nav>
           <div className="pl-shelfwrap">
@@ -107,29 +112,28 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
         </section>
 
         <div className="pl-now">
-          <button className="info" onClick={() => setDrawer(true)}>
+          <button className="info" onClick={() => look(game)}>
             <GameIcon id={game.id} icon={game.icon} size={2} />
             <span><b>{t(game.zh, game.en)}</b><small>{t(`${pub.players.length} 人已加入 · 需 ${counts ? counts.join('/') : `${lo}–${hi}`}`, `${pub.players.length} joined · ${counts ? counts.join('/') : `${lo}–${hi}`}`)}</small></span>
           </button>
+          {me.isHost && <button className="host" onClick={() => setDrawer('host')} aria-label={t('房主控制', 'Host controls')}><span aria-hidden>👑</span>{t('控制', 'Host')}</button>}
           <button className="go" onClick={action.go}>{action.label}</button>
         </div>
-
-        <nav className="pl-strip" aria-label={t('快速传送', 'Fast travel')}>
-          {ZONES.map((z) => <button key={z.id} className={here?.id === z.id ? 'on' : ''} onClick={() => teleport(z.id)}>{t(z.short, z.shortEn)}</button>)}
-        </nav>
 
         <LobbyPad send={send} call={call} />
       </div>
 
       {drawer && (
         <div className="pl-drawer">
-          <div className="bar"><b className="cute">{t('全部游戏', 'All games')}</b><button onClick={() => setDrawer(false)} aria-label="close">✕</button></div>
-          <div className="flex-1 min-h-0 flex flex-col overflow-auto">{children}</div>
+          <div className="bar"><b className="cute">{drawer === 'all' ? t('全部游戏', 'All games') : me.isHost ? t('👑 房主控制', '👑 Host controls') : t('本局', 'This game')}</b><button onClick={() => setDrawer(null)} aria-label="close">✕</button></div>
+          <div className="flex-1 min-h-0 flex flex-col overflow-auto">{children(drawer === 'host')}</div>
         </div>
       )}
       {sheet && <GameSheet game={sheet} onClose={() => setOpen(null)}>
         {me.isHost
-          ? <button onClick={() => choose(sheet.id)} className="btn bg-emerald-500 !py-3">👑 {pub.game === sheet.id ? t('已选中 ✓', 'Selected ✓') : t('选这个游戏', 'Choose this game')}</button>
+          ? pub.game === sheet.id
+            ? <button onClick={() => { setOpen(null); setDrawer('host') }} className="btn bg-emerald-500 !py-3">👑 {t('房主控制', 'Host controls')}</button>
+            : <button onClick={() => choose(sheet.id)} className="btn bg-emerald-500 !py-3">👑 {t('选这个游戏', 'Choose this game')}</button>
           : <button onClick={() => want(sheet.id)} className={`btn !py-3 ${pub.votes?.[me.pid] === sheet.id ? 'bg-white/20' : 'bg-amber-400'}`}>{pub.votes?.[me.pid] === sheet.id ? t('取消想玩', 'Remove my wish') : `🙋 ${t('我想玩这个', 'I want to play this')}`}</button>}
       </GameSheet>}
     </>

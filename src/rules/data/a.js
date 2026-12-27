@@ -7,6 +7,7 @@ import { NIGHT_MS, DAY_MS, VOTE_MS as WOLF_VOTE_MS, RESULT_MS as WOLF_RESULT_MS,
 import { MAX_SEATS, HAND_NAMES, HAND_NAMES_EN } from '../../poker/engine'
 import { SPEAK_SECONDS, maxBad } from '../../undercover/engine'
 import { WORD_PAIRS, CATEGORIES } from '../../data/undercoverWords'
+import { CATEGORY_EN } from '../../data/english/words'
 
 const sec = (ms) => ms / 1000
 

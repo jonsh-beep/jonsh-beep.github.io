@@ -1,6 +1,7 @@
 // 代号 (Codenames): two teams, two spymasters, 25 words.
 import { shuffle } from '../../poker/engine'
 import { CODE_WORDS } from '../../data/codenamesWords'
+import { clashes } from '../../data/english/words'
 
 export const defaults = {}
 export const other = (t) => (t === 'red' ? 'blue' : 'red')
@@ -36,10 +37,10 @@ export function handle(st, pid, msg, ctx) {
   if (!team) return null
   if (msg.a === 'clue' && st.phase === 'clue') {
     if (team !== st.turn || pid !== st.spy[team]) return 'not your turn'
-    const word = String(msg.word || '').trim().slice(0, 12)
+    const word = String(msg.word || '').trim().slice(0, 24)
     const num = Math.max(0, Math.min(9, Math.round(Number(msg.num) || 0)))
     if (!word) return 'give a clue word'
-    if (st.words.some((w, i) => !st.revealed[i] && (w === word || (w.length > 1 && word.includes(w)) || (word.length > 1 && w.includes(word))))) return 'the clue cannot be a word on the board'
+    if (st.words.some((w, i) => !st.revealed[i] && clashes(word, w))) return 'the clue cannot be a word on the board'
     st.clue = { word, num, team }; st.left = num + 1; st.phase = 'guess'
     st.log.push({ team, ev: 'clue', word, num })
     return null

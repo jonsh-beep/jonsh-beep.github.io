@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R, Who } from '../ui'
+import { UNIT_EN } from '../../data/english/prompts'
 
 export const id = 'wits', icon = '🎰', zh = '估价大王', en = 'Wits & Wagers', min = 3, max = 12
 export const defaults = { rounds: 6 }
@@ -91,7 +92,7 @@ export function Phone({ pub, me, send, t }) {
   if (u.phase === 'over') return <div className="flex-1 flex items-center justify-center cute text-3xl text-center p-6">🏆 {u.winner.map((p) => by[p]?.name).join('、')}</div>
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">{head}
-      <div className="rounded-2xl bg-white/10 p-3 text-center cute text-xl">{t(u.q.zh, u.q.en)}<div className="text-sm opacity-70 mt-1">{u.q.unit}</div></div>
+      <div className="rounded-2xl bg-white/10 p-3 text-center cute text-xl">{t(u.q.zh, u.q.en)}<div className="text-sm opacity-70 mt-1">{t(u.q.unit, UNIT_EN[u.q.unit] ?? u.q.unit)}</div></div>
       {u.phase === 'guess' && (m.guess !== null ? <div className="text-center cute text-2xl mt-4">✅ {m.guess}<div className="text-sm opacity-70">{t('等待其他人…', 'Waiting…')}</div></div> : <><input value={txt} onChange={(e) => setTxt(e.target.value)} inputMode="decimal" placeholder={t('输入你的估计', 'Your guess')} className="rounded-2xl px-4 py-3 text-xl text-slate-900 text-center" /><button disabled={txt === '' || !Number.isFinite(Number(txt))} onClick={() => send({ a: 'guess', n: Number(txt) })} className="btn rounded-2xl py-3 bg-emerald-500 font-black disabled:opacity-40">{t('提交', 'Submit')}</button></>)}
       {u.phase === 'bet' && (m.bet ? <div className="text-center cute text-xl mt-4">🎰 {t('已下注', 'Bets placed')} ({m.bet.length})</div> : <>
         <div className="text-sm opacity-80 text-center">{t('点选你相信的答案（最多 2 次，可重复点同一个加倍）', 'Tap the guess you trust (up to 2 chips, same slot twice = double)')}</div>
@@ -106,7 +107,7 @@ export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players), res = u.res
   return <>
     <div className="absolute cute text-3xl" style={{ left: 40, top: 66 }}>🎰 {u.round + 1}/{u.rounds} · <span className="text-amber-300 text-2xl">⏱ {secs(u.deadline)}s</span> · {u.phase === 'guess' ? t('写下你的估计', 'Guess!') : u.phase === 'bet' ? t('押注时间', 'Place your bets') : u.phase === 'reveal' ? t('揭晓', 'Reveal') : ''}</div>
-    {u.q && <div className="absolute rounded-[2rem] bg-white/15 text-center px-6 py-5 border-2 border-white/20" style={{ left: 40, top: 120, width: 860 }}><div className="cute text-4xl leading-snug">{t(u.q.zh, u.q.en)}</div><div className="opacity-70 mt-1">{u.q.unit}</div>{res && <div className="cute text-6xl text-amber-300 mt-2">{res.answer}</div>}</div>}
+    {u.q && <div className="absolute rounded-[2rem] bg-white/15 text-center px-6 py-5 border-2 border-white/20" style={{ left: 40, top: 120, width: 860 }}><div className="cute text-4xl leading-snug">{t(u.q.zh, u.q.en)}</div><div className="opacity-70 mt-1">{t(u.q.unit, UNIT_EN[u.q.unit] ?? u.q.unit)}</div>{res && <div className="cute text-6xl text-amber-300 mt-2">{res.answer}</div>}</div>}
     {u.phase === 'guess' && <div className="absolute flex gap-3 flex-wrap justify-center" style={{ left: 40, top: 330, width: 860 }}>{u.order.map((p) => <div key={p} className={`rounded-2xl px-4 py-3 text-center border-4 ${u.answered.includes(p) ? 'border-emerald-300 bg-emerald-400/20' : 'border-white/15 bg-white/10'}`}><div className="text-4xl"><Avatar a={by[p]?.avatar} size="1.3em" /></div><div className="font-black">{name(p)}</div><div>{u.answered.includes(p) ? '✅' : '✍️'}</div></div>)}</div>}
     {(u.phase === 'bet' || u.phase === 'reveal') && <div className="absolute flex gap-2 items-end" style={{ left: 40, top: 300, width: 860 }}>
       {u.board.map((s) => { const win = res && s.idx === res.win; const bettors = u.bets ? Object.entries(u.bets).flatMap(([p, sl]) => sl.filter((x) => x === s.idx).map(() => p)) : []; return (

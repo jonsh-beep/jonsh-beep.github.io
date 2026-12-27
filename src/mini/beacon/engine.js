@@ -82,7 +82,7 @@ let uid = 0
 const makeDeck = () => shuffle(shuffle(Object.entries(CARDS).flatMap(([k, c]) => Array.from({ length: c.n }, () => k))).map((k, i) => ({ id: ++uid, k, s: SUITS[i % 4], r: 1 + (Math.floor(i / 4) % 13) })))
 
 export function create(ids, _s, ctx) {
-  if (!TABLE[ids.length]) return { error: '三国烽烟令需要 4–8 人' }
+  if (!TABLE[ids.length]) return { error: '三国烽烟令需要 4–8 人 / Three Kingdoms needs 4–8 players' }
   const order = shuffle(ids), roles = shuffle(TABLE[ids.length])
   const st = { phase: 'pick', order, role: {}, hero: {}, extra: {}, hp: {}, max: {}, hand: {}, equip: {}, judge: {}, dead: {}, skip: {}, table: [], flipped: null, deck: makeDeck(), discard: [], turn: null, struck: 0, used: false, ask: null, queue: [], aggro: {}, events: [], seq: 0, winner: null, deadline: null, pool: Object.keys(HEROES), offers: {}, waiting: [] }
   order.forEach((p, i) => {
@@ -373,10 +373,10 @@ function lift(st, pid, gear) {
 
 function play(st, pid, m, ctx) {
   const card = st.hand[pid].find((c) => c.id === m.id)
-  if (!card) return '没有这张牌'
+  if (!card) return '没有这张牌 / You do not have that card'
   const k = card.k, info = CARDS[k], who = targets(st, pid, k)
-  if (who && !who.length) return '现在不能出这张牌'
-  if (who && !who.includes(m.target)) return '请选择目标'
+  if (who && !who.length) return '现在不能出这张牌 / You cannot play that card now'
+  if (who && !who.includes(m.target)) return '请选择目标 / Pick a target'
   take(st, pid, card.id)
   const target = who ? m.target : undefined
   log(st, 'play', { pid, key: k, target })
@@ -408,10 +408,10 @@ function play(st, pid, m, ctx) {
 }
 
 function useSkill(st, pid, m, ctx) {
-  if (st.hero[pid] !== 'zhouyu' || st.used) return '现在不能用技能'
+  if (st.hero[pid] !== 'zhouyu' || st.used) return '现在不能用技能 / You cannot use your skill now'
   const ids = Array.isArray(m.ids) ? [...new Set(m.ids)] : []
-  if (ids.length !== 2 || !ids.every((id) => st.hand[pid].some((c) => c.id === id))) return '请选 2 张手牌'
-  if (!alive(st).includes(m.target) || m.target === pid) return '请选择目标'
+  if (ids.length !== 2 || !ids.every((id) => st.hand[pid].some((c) => c.id === id))) return '请选 2 张手牌 / Pick 2 cards from your hand'
+  if (!alive(st).includes(m.target) || m.target === pid) return '请选择目标 / Pick a target'
   for (const id of ids) toss(st, take(st, pid, id))
   st.used = true
   log(st, 'skill', { pid, target: m.target })
@@ -428,35 +428,35 @@ function endTurn(st, pid, ctx) {
 const upgrade = (st) => { st.judge ||= Object.fromEntries(st.order.map((p) => [p, []])); st.table ||= []; st.skip ||= {}; st.extra ||= {} }
 export function handle(st, pid, m, ctx) {
   upgrade(st)
-  if (st.phase === 'over') return '游戏结束了'
-  if (m.a === 'next') { if (!ctx.isHost) return '只有房主可以跳过'; auto(st, ctx); return }
-  if (!st.order.includes(pid) || st.dead[pid]) return '你不在场上'
+  if (st.phase === 'over') return '游戏结束了 / The game is over'
+  if (m.a === 'next') { if (!ctx.isHost) return '只有房主可以跳过 / Only the host can skip'; auto(st, ctx); return }
+  if (!st.order.includes(pid) || st.dead[pid]) return '你不在场上 / You are out of the game'
   if (st.phase === 'pick') {
-    if (!st.offers[pid]) return '还没轮到你选'
-    if (m.a !== 'pick' || !st.offers[pid].includes(m.hero)) return '请从三位里选一位'
-    if (m.second !== undefined && !HEROES[m.hero].second.includes(m.second)) return '请选这位武将的副技'
+    if (!st.offers[pid]) return '还没轮到你选 / It is not your turn to pick'
+    if (m.a !== 'pick' || !st.offers[pid].includes(m.hero)) return '请从三位里选一位 / Pick one of the three heroes'
+    if (m.second !== undefined && !HEROES[m.hero].second.includes(m.second)) return "请选这位武将的副技 / Pick this hero's second skill"
     choose(st, pid, m.hero, ctx, m.second)
     return
   }
   if (st.phase === 'respond') {
-    if (st.ask.who !== pid) return '还没轮到你'
+    if (st.ask.who !== pid) return '还没轮到你 / Not your turn'
     if (st.ask.need === 'harvest') {
-      if (m.a !== 'take' || !st.table.some((c) => c.id === m.id)) return '请挑一张'
+      if (m.a !== 'take' || !st.table.some((c) => c.id === m.id)) return '请挑一张 / Pick a card'
       takeFromTable(st, pid, m.id)
       resolve(st, ctx)
       return
     }
     if (m.a === 'pass') return respond(st, pid, null, ctx) || undefined
-    if (m.a !== 'respond') return '请出牌回应'
+    if (m.a !== 'respond') return '请出牌回应 / Play a card to respond'
     const card = st.hand[pid].find((c) => c.id === m.id)
-    if (!card || card.k !== st.ask.need) return '这张牌不能用来回应'
+    if (!card || card.k !== st.ask.need) return '这张牌不能用来回应 / That card cannot answer this'
     respond(st, pid, take(st, pid, card.id), ctx)
     return
   }
-  if (st.turn !== pid) return '还没轮到你'
+  if (st.turn !== pid) return '还没轮到你 / Not your turn'
   if (st.phase === 'discard') {
     const need = st.hand[pid].length - handLimit(st, pid), ids = Array.isArray(m.ids) ? [...new Set(m.ids)] : []
-    if (m.a !== 'discard' || ids.length !== need || !ids.every((id) => st.hand[pid].some((c) => c.id === id))) return `请弃 ${need} 张牌`
+    if (m.a !== 'discard' || ids.length !== need || !ids.every((id) => st.hand[pid].some((c) => c.id === id))) return `请弃 ${need} 张牌 / Discard ${need} cards`
     for (const id of ids) toss(st, take(st, pid, id))
     log(st, 'discard', { pid, n: need })
     nextTurn(st, ctx)
@@ -465,7 +465,7 @@ export function handle(st, pid, m, ctx) {
   if (m.a === 'play') return play(st, pid, m, ctx) || undefined
   if (m.a === 'skill') return useSkill(st, pid, m, ctx) || undefined
   if (m.a === 'end') { endTurn(st, pid, ctx); return }
-  return '无效操作'
+  return '无效操作 / Invalid move'
 }
 
 function takeFromTable(st, pid, id) {

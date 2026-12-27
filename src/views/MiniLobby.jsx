@@ -6,16 +6,16 @@ import { useT } from '../i18n'
 import { Avatar } from '../components/art/Avatars'
 import { GameIcon } from '../components/art/Art'
 
-export default function MiniLobby({ pub, me, send }) {
+export default function MiniLobby({ pub, me, send, panel = false }) {
   const { t } = useT()
   const G = MINI[pub.game]
   const mine = pub.players.find((p) => p.id === me.pid)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(panel)
   const Settings = G.Settings
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <div className="flex justify-between items-center"><MeChip p={mine} host={me.isHost} /><LangToggle /></div>
-      <GamePicker pub={pub} me={me} send={send} />
+      {!panel && <GamePicker pub={pub} me={me} send={send} />}
       <div className="rounded-3xl bg-white/10 p-4 text-center">
         <div className="text-5xl"><GameIcon id={G.id} icon={G.icon} size={2} /></div>
         <div className="cute text-2xl mt-1">{t(G.zh, G.en)}</div>
@@ -24,7 +24,7 @@ export default function MiniLobby({ pub, me, send }) {
       <div className="flex flex-wrap gap-2 text-sm">{pub.players.map((p) => <span key={p.id} className="flex items-center gap-1 rounded-full bg-white/15 pl-1 pr-3 py-0.5"><Avatar a={p.avatar} size={26} />{p.name}</span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
-          <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>
+          {!panel && <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>}
           {open && (
             <div className="rounded-3xl bg-white/10 p-3 mt-2 flex flex-col gap-2">
               {Settings && <Settings settings={pub.mgSettings} set={(s) => send({ type: 'hostMgSettings', settings: s })} />}

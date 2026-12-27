@@ -2,7 +2,14 @@ import { Faces } from '../ui'
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
+import { WORD_EN } from '../../data/english/words'
+import { FACT_EN } from '../../data/english/trivia'
+import { FACTS } from '../../data/triviaFacts'
 
+// each screen shows the question and answers in its own language; nobody can type the truth
+// as a lie, so the option that matches the answer is the truth
+const asked = (t, q) => t(q, FACT_EN[q]?.[0] ?? q)
+const shown = (t, q, text) => t(text, (FACTS.find((f) => f[0] === q)?.[1] === text ? FACT_EN[q]?.[1] : WORD_EN[text]) ?? text)
 export const id = 'trivia', icon = '🤥', zh = '瞎编大王', en = 'Bluff Trivia', min = 3, max = 8
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
@@ -39,11 +46,11 @@ export function Phone({ pub, me, send, t }) {
   return (
     <div className="flex-1 flex flex-col p-3 gap-3 overflow-auto">
       <div className="flex items-center"><div className="cute text-xl">{t('第', 'Q')}{u.round + 1}/{u.rounds}{t('题', '')}</div><div className="ml-auto font-black text-amber-300">⏱ {left}s</div></div>
-      {u.question && <div className="rounded-3xl bg-white/10 p-3 cute text-2xl text-center">{u.question}</div>}
+      {u.question && <div className="rounded-3xl bg-white/10 p-3 cute text-2xl text-center">{asked(t, u.question)}</div>}
       {u.phase === 'write' && (m.lie
-        ? <div className="rounded-2xl bg-emerald-400/20 p-4 text-center"><div className="text-4xl">✅</div><div className="cute text-xl">{t('你的谎话', 'Your lie')}：「{m.lie}」</div><div className="opacity-70 mt-1">{u.written.length}/{u.order.length} {t('已提交', 'done')}</div></div>
+        ? <div className="rounded-2xl bg-emerald-400/20 p-4 text-center"><div className="text-4xl">✅</div><div className="cute text-xl">{t('你的谎话', 'Your lie')}：「{shown(t, u.question, m.lie)}」</div><div className="opacity-70 mt-1">{u.written.length}/{u.order.length} {t('已提交', 'done')}</div></div>
         : <>
-            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={20} placeholder={t('写一个像真的假答案', 'Write a believable lie')} className="rounded-2xl bg-white/15 px-4 py-4 text-xl" />
+            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={t(20, 30)} placeholder={t('写一个像真的假答案', 'Write a believable lie')} className="rounded-2xl bg-white/15 px-4 py-4 text-xl" />
             <button disabled={!text.trim()} onClick={() => send({ a: 'lie', text })} className="btn bg-emerald-500">{t('提交谎话 🤥', 'Submit lie 🤥')}</button>
           </>)}
       {u.phase === 'vote' && (
@@ -52,7 +59,7 @@ export function Phone({ pub, me, send, t }) {
           <div className="flex flex-col gap-2">
             {u.options.map((o) => {
               const own = m.own.includes(o.id), picked = m.voted === o.id
-              return <button key={o.id} disabled={own || m.voted != null} onClick={() => send({ a: 'vote', id: o.id })} className={`rounded-2xl px-4 py-3 text-xl font-black border-4 text-left ${picked ? 'bg-amber-400 text-[#35165f] border-white' : own ? 'bg-white/5 border-transparent opacity-50' : 'bg-white/15 border-transparent'}`}>{o.text}{own && <span className="text-sm font-normal"> {t('（你的）', '(yours)')}</span>}</button>
+              return <button key={o.id} disabled={own || m.voted != null} onClick={() => send({ a: 'vote', id: o.id })} className={`rounded-2xl px-4 py-3 text-xl font-black border-4 text-left ${picked ? 'bg-amber-400 text-[#35165f] border-white' : own ? 'bg-white/5 border-transparent opacity-50' : 'bg-white/15 border-transparent'}`}>{shown(t, u.question, o.text)}{own && <span className="text-sm font-normal"> {t('（你的）', '(yours)')}</span>}</button>
             })}
           </div>
         </>
@@ -75,7 +82,7 @@ export function TV({ v, t, name }) {
     <>
       <div className="absolute cute text-3xl" style={{ left: 40, top: 70, textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>🤥 {t('第', 'Q')}{u.round + 1}/{u.rounds}{t('题', '')}</div>
       <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.phase !== 'reveal' && u.phase !== 'over' ? `⏱ ${left}s` : ''}</div>
-      {u.question && <div className="absolute cute text-4xl text-center leading-tight tvpanel rounded-2xl px-4 py-2" style={{ left: 170, width: 640, top: 105 }}>{u.question}</div>}
+      {u.question && <div className="absolute cute text-4xl text-center leading-tight tvpanel rounded-2xl px-4 py-2" style={{ left: 170, width: 640, top: 105 }}>{asked(t, u.question)}</div>}
       {u.phase === 'write' && (
         <div className="absolute flex flex-wrap gap-4 justify-center" style={{ left: 40, width: 860, top: 380 }}>
           {u.order.map((id) => <div key={id} className={`rounded-3xl px-4 py-3 text-center border-4 ${u.written.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><div className="text-5xl"><Avatar a={byId[id]?.avatar} size="1.3em" /></div><div className="font-bold">{byId[id]?.name}</div><div>{u.written.includes(id) ? '✍️✅' : '🤔'}</div></div>)}
@@ -85,7 +92,7 @@ export function TV({ v, t, name }) {
         <div className="absolute grid grid-cols-2 gap-4" style={{ left: 40, width: 860, top: 300 }}>
           {u.options.map((o, i) => (
             <div key={o.id} className={`rounded-3xl px-5 py-4 border-4 pop ${u.phase === 'reveal' ? (o.truth ? 'bg-emerald-400/40 border-emerald-300' : 'bg-white/10 border-white/20 opacity-80') : 'bg-white/15 border-white/30'}`}>
-              <div className="cute text-3xl">{'ABCDEFGHI'[i]}. {o.text}</div>
+              <div className="cute text-3xl">{'ABCDEFGHI'[i]}. {shown(t, u.question, o.text)}</div>
               {u.phase === 'reveal' && <div className="mt-1 text-lg">{o.truth ? <b className="text-emerald-200">✅ {t('真答案！', 'THE TRUTH!')}</b> : <span>🤥 {o.authors.map((a) => <span key={a} className="mr-2"><Avatar a={byId[a]?.avatar} size="1.3em" />{name(a)}</span>)}</span>} <span className="float-right text-2xl">{voters(o.id)}</span></div>}
             </div>
           ))}

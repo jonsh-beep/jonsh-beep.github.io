@@ -72,7 +72,7 @@ export function handle(st, pid, msg, ctx) {
   const type = stepType(st.step)
   let entry
   if (type === 'text') {
-    const text = String(msg.text || '').trim().slice(0, 40)
+    const text = String(msg.text || '').trim().slice(0, 60)
     if (!text) return 'write something'
     entry = { by: pid, type, text }
   } else {

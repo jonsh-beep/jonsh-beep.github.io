@@ -1,11 +1,12 @@
 // 瞎编大王 (Fibbage): write a convincing lie, then find the truth.
 import { shuffle } from '../../poker/engine'
 import { FACTS } from '../../data/triviaFacts'
+import { FACT_EN } from '../../data/english/trivia'
 
 export const defaults = { rounds: 5 }
 export const WRITE_MS = 60000, VOTE_MS = 45000, REVEAL_MS = 9000
 export const TRUTH_PTS = 1000, FOOL_PTS = 500
-const norm = (s) => String(s || '').trim().replace(/[\s。.,，！!？?]/g, '').toLowerCase()
+const norm = (s) => String(s || '').trim().replace(/^(the|an?)\s+(?=\S)/i, '').replace(/[\s。.,，！!？?]/g, '').toLowerCase()
 
 // Every question is used once before any repeats; the history survives TV reloads.
 const SEEN = 'ph_trivia_used'
@@ -31,7 +32,7 @@ export function create(ids, { rounds = 5 } = {}, ctx) {
   return st
 }
 const fact = (st) => FACTS[st.facts[st.round]]
-const isTruth = (st, text) => { const [, a, alts] = fact(st); return [a, ...alts].some((x) => norm(x) === norm(text)) }
+const isTruth = (st, text) => { const [q, a, alts] = fact(st); return [a, ...alts, ...(FACT_EN[q]?.slice(1) || [])].some((x) => norm(x) === norm(text)) }
 
 function startRound(st, ctx) {
   st.phase = 'write'; st.lies = {}; st.votes = {}; st.options = []; st.last = null

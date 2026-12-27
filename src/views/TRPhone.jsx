@@ -8,14 +8,14 @@ import { GamePicker } from './UCPhone'
 import { LangToggle, RulesOverlay, MeChip } from '../components'
 import { useT } from '../i18n'
 
-export function TRLobby({ pub, me, send }) {
+export function TRLobby({ pub, me, send, panel = false }) {
   const { t } = useT()
   const mine = pub.players.find((p) => p.id === me.pid)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(panel)
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <div className="flex justify-between items-center"><MeChip p={mine} host={me.isHost} /><LangToggle /></div>
-      <GamePicker pub={pub} me={me} send={send} />
+      {!panel && <GamePicker pub={pub} me={me} send={send} />}
       <div className="rounded-3xl bg-white/10 p-4 text-center">
         <div className="text-5xl">🗺️</div>
         <div className="cute text-2xl mt-1">{t('领地争夺战', 'Territory')}</div>
@@ -25,7 +25,7 @@ export function TRLobby({ pub, me, send }) {
       <div className="text-sm opacity-80">{pub.players.map((p) => <span key={p.id} className="mr-2"><Who p={p} /></span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
-          <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>
+          {!panel && <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>}
           {open && (
             <div className="rounded-3xl bg-white/10 p-3 mt-2 flex flex-col gap-2">
               <div className="font-bold">{t('回合数', 'Rounds')}</div>

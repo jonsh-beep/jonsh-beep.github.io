@@ -4,6 +4,7 @@ import { Avatar } from '../../components/art/Avatars'
 import * as E from './engine'
 import { DrawPad, StrokeSvg } from '../Draw'
 import { COLORS } from '../../territory/map'
+import { word as say, CATEGORY_EN } from '../../data/english/words'
 
 const PENS = [...COLORS, '#2f9e44', '#8d5a2b'] // one each for up to ten painters
 
@@ -53,8 +54,8 @@ export function Phone({ pub, me, send, t }) {
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
       <button {...pk} className="rounded-3xl bg-white/15 border-4 border-dashed border-white/40 py-3 px-3 touch-none">
         {peek
-          ? m.fake ? <div className="cute text-2xl text-rose-300 pop">🎭 {t('你是假画家！', 'You are the FAKE!')}<div className="text-base text-white/90">{t('类别', 'Category')}：{m.category}</div></div>
-            : <div className="pop"><div className="text-sm opacity-80">{t('类别', 'Category')}：{m.category}</div><div className="cute text-4xl text-amber-300">{m.word}</div></div>
+          ? m.fake ? <div className="cute text-2xl text-rose-300 pop">🎭 {t('你是假画家！', 'You are the FAKE!')}<div className="text-base text-white/90">{t('类别', 'Category')}：{say(t, m.category, CATEGORY_EN)}</div></div>
+            : <div className="pop"><div className="text-sm opacity-80">{t('类别', 'Category')}：{say(t, m.category, CATEGORY_EN)}</div><div className="cute text-4xl text-amber-300">{say(t, m.word)}</div></div>
           : <div className="cute text-2xl opacity-70">🙈 {t('按住看题目', 'Hold to see the word')}</div>}
       </button>
 
@@ -99,8 +100,8 @@ export function Phone({ pub, me, send, t }) {
       {u.phase === 'over' && (
         <div className="rounded-3xl bg-amber-400/20 border-4 border-amber-400 p-3 text-center pop">
           <div className="cute text-3xl text-amber-300">{u.winner === 'fake' ? t('假画家获胜 🎭', 'The Fake wins 🎭') : t('真画家获胜 🎨', 'Real artists win 🎨')}</div>
-          <div className="mt-1">{t('假画家是', 'The fake was')} {nm(u.fake)} · {t('词是', 'word')}「{u.word}」</div>
-          {u.guess && <div className="text-sm opacity-80">{t('假画家猜的是', 'Guessed')}「{u.guess}」</div>}
+          <div className="mt-1">{t('假画家是', 'The fake was')} {nm(u.fake)} · {t('词是', 'word')}「{say(t, u.word)}」</div>
+          {u.guess && <div className="text-sm opacity-80">{t('假画家猜的是', 'Guessed')}「{say(t, u.guess)}」</div>}
         </div>
       )}
     </div>
@@ -115,7 +116,7 @@ export function TV({ v, t, name }) {
   const votesFor = (id) => (u.lastVotes ? Object.values(u.lastVotes).filter((x) => x === id).length : 0)
   return (
     <>
-      <div className="absolute cute text-4xl" style={{ left: 40, top: 66 }}>🎨 {t('类别', 'Category')}：<span className="text-amber-300">{u.category}</span></div>
+      <div className="absolute cute text-4xl" style={{ left: 40, top: 66 }}>🎨 {t('类别', 'Category')}：<span className="text-amber-300">{say(t, u.category, CATEGORY_EN)}</span></div>
       <div className="absolute rounded-[2rem] overflow-hidden border-8 border-white/70 shadow-2xl" style={{ left: 40, top: 118, width: 860, height: 590 }}>
         <StrokeSvg strokes={u.strokes} className="w-full h-full" />
       </div>
@@ -123,7 +124,7 @@ export function TV({ v, t, name }) {
         {u.phase === 'draw' && <div className="mb-2"><div className="cute text-2xl">{t('第', 'Stroke ')}{u.turn + 1}/{u.total}{t('笔', '')}</div><div className="cute text-3xl text-amber-300">⏱ {left}s</div></div>}
         {u.phase === 'vote' && <div className="mb-2 cute text-2xl">🗳️ {t('投票中', 'Voting')} ({u.voted.length}/{u.order.length}) <span className="text-amber-300">⏱ {left}s</span></div>}
         {u.phase === 'guess' && <div className="mb-2 cute text-2xl text-amber-300">🎭 {name(u.fake)} {t('被抓到！正在猜词…', 'caught! guessing…')} ⏱ {left}s</div>}
-        {u.phase === 'over' && <div className="mb-2 pop"><div className="cute text-3xl text-amber-300">{u.winner === 'fake' ? t('假画家获胜 🎭', 'Fake wins 🎭') : t('真画家获胜 🎨', 'Artists win 🎨')}</div><div className="text-lg">{t('词', 'Word')}：「<b className="text-emerald-300">{u.word}</b>」</div>{u.guess && <div className="opacity-80">{t('猜的是', 'Guess')}「{u.guess}」</div>}</div>}
+        {u.phase === 'over' && <div className="mb-2 pop"><div className="cute text-3xl text-amber-300">{u.winner === 'fake' ? t('假画家获胜 🎭', 'Fake wins 🎭') : t('真画家获胜 🎨', 'Artists win 🎨')}</div><div className="text-lg">{t('词', 'Word')}：「<b className="text-emerald-300">{say(t, u.word)}</b>」</div>{u.guess && <div className="opacity-80">{t('猜的是', 'Guess')}「{say(t, u.guess)}」</div>}</div>}
         {u.order.map((id) => (
           <div key={id} className={`flex items-center gap-2 rounded-2xl px-2 py-1.5 mb-1 border-2 ${u.current === id ? 'border-amber-300 bg-amber-300/20 bob' : 'border-transparent'}`}>
             <span className="w-4 h-4 rounded-full flex-none" style={{ background: colorOf(id) }} />

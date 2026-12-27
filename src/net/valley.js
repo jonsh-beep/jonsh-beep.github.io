@@ -1,3 +1,4 @@
+import { CATEGORIES } from '../mini/categories'
 // Geometry of the Spirit Valley (public/assets/openworld-map.jpg). The world is 2560×1440; points below are traced on
 // the 2000×1125 painting and multiplied up.
 export const W = 2560, H = 1440
@@ -49,14 +50,19 @@ export const walkable = (x, y) => !inEllipse(x, y, FOUNTAIN) && (AREAS.some((a) 
 
 // ---- districts (centres are fractions of the map) ----
 export const ZONE_R = 0.07 * W
+// each district is one game category (mini/categories.js); the fountain plaza is just the meeting place
 const zone = (id, zh, en, short, shortEn, fx, fy, hub, sign, icon, color, games) => ({ id, zh, en, short, shortEn, x: fx * W, y: fy * H, hub, sign: { x: fx * W, y: sign * H }, icon, color, games })
+const district = (id, category, fx, fy, hub, sign, color) => {
+  const c = CATEGORIES.find((x) => x.id === category)
+  return zone(id, c.zh, c.en, c.short, c.shortEn, fx, fy, hub, sign, c.icon, color, c.games)
+}
 export const ZONES = [
-  zone('plaza', '灵泉广场', 'Fountain Plaza', '广场', 'Plaza', 0.50, 0.55, 'pS', 0.43, '⛲', '#56d6d0', ['smallworld']),
-  zone('tavern', '酒馆集市', 'Tavern & Market', '酒馆', 'Tavern', 0.22, 0.35, 'm3', 0.25, '🍻', '#f4a261', ['poker', 'liars', 'monopoly', 'auction', 'wits', 'stock', 'doudizhu', 'mahjong', 'istanbul', 'gems', 'market', 'rummy', 'gate', 'bazaar']),
-  zone('temple', '竹林灵殿', 'Bamboo Temple', '竹林', 'Bamboo', 0.56, 0.20, 't9', 0.12, '🎋', '#7bc86c', ['mirror', 'codenames', 'trivia', 'justone', 'idiom', 'wavelength', 'guessnum', 'wonders', 'everdell', 'tiles', 'sky', 'lanterntown', 'glasswindow']),
-  zone('shrine', '月影古祠', 'Moonlit Shrine', '古祠', 'Shrine', 0.85, 0.31, 's4', 0.205, '🌙', '#b27cf0', ['werewolf', 'avalon', 'coup', 'undercover', 'thief', 'ninja', 'letter', 'mine', 'land', 'watch']),
-  zone('stage', '樱花戏台', 'Blossom Stage', '戏台', 'Stage', 0.23, 0.75, 'w6', 0.63, '🌸', '#f497b6', ['telephone', 'fakeartist', 'quiplash', 'likely', 'take5', 'camel', 'dixit', 'cabo', 'dimsum', 'ludo', 'kitten', 'architects']),
-  zone('arena', '演武码头', 'Arena & Dock', '码头', 'Dock', 0.69, 0.70, 'a3', 0.60, '⚔️', '#6f8cff', ['chaos', 'bomb', 'quicktap', 'incan', 'cashguns', 'territory', 'stack', 'battleship', 'ducks', 'island', 'worksite', 'beacon', 'siege']),
+  zone('plaza', '灵泉广场', 'Fountain Plaza', '广场', 'Plaza', 0.50, 0.55, 'pS', 0.43, '⛲', '#56d6d0', []),
+  district('tavern', 'business', 0.22, 0.35, 'm3', 0.25, '#f4a261'),
+  district('temple', 'cards', 0.56, 0.20, 't9', 0.12, '#7bc86c'),
+  district('shrine', 'deduce', 0.85, 0.31, 's4', 0.205, '#b27cf0'),
+  district('stage', 'words', 0.23, 0.75, 'w6', 0.63, '#f497b6'),
+  district('arena', 'mini', 0.69, 0.70, 'a3', 0.60, '#6f8cff'),
 ]
 export const zoneById = (id) => ZONES.find((z) => z.id === id)
 export const zoneAt = (x, y) => ZONES.find((z) => Math.hypot(x - z.x, y - z.y) < (z.id === 'plaza' ? ZONE_R * 1.4 : ZONE_R))

@@ -183,7 +183,7 @@ export class Host {
     if (Object.keys(this.table.players).length >= (G ? G.max : 8)) return
     let n = 1; while (this.table.players['bot-' + n]) n++
     const id = 'bot-' + n
-    const { name, avatar } = botIdentity(Object.values(this.table.players))
+    const { name, avatar } = botIdentity(Object.values(this.table.players), Math.random, this.hostLang || 'zh')
     this.bots.add(id); this.order.push(id); this.world.ensure(id)
     P.addPlayer(this.table, { id, name, avatar })
     this.ready.add(id)

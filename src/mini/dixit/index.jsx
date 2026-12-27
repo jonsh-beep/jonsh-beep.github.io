@@ -4,6 +4,7 @@ import { ART } from '../../components/art/Art'
 import { byIdOf, Spectator, R, RulesBox } from '../ui'
 import { useModerator, Panel, Ranking, Headline, PhoneHead, Note } from '../sixui'
 import * as E from './engine'
+import { tx } from '../../data/english/prompts'
 
 export const id = 'dixit', icon = '🎴', zh = '灵境画语', en = 'Dream Stories', min = 4, max = 8
 export { defaults } from './engine'
@@ -71,7 +72,7 @@ export function Phone({ pub, me, send, t }) {
         <Note hot>{t('你是出题人：选一张牌', 'You tell the story: pick a card')}</Note>
         {grid(m.hand, { picked: sel, onPick: setSel })}
         <input value={text} maxLength={30} onChange={(e) => setText(e.target.value)} placeholder={t('写一句线索…', 'Write a clue…')} className="rounded-xl p-3 text-black text-lg border-2 border-[#7A5438] bg-white" />
-        <div className="flex flex-wrap gap-1 justify-center">{[...E.TAGS, t('听我说', 'Listen to me')].map((x) => <button key={x} onClick={() => setText(x)} className="rounded-full px-3 py-1 text-sm font-bold bg-white/15">{x}</button>)}</div>
+        <div className="flex flex-wrap gap-1 justify-center">{[...E.TAGS.map((x) => tx(t, x)), t('听我说', 'Listen to me')].map((x) => <button key={x} onClick={() => setText(x)} className="rounded-full px-3 py-1 text-sm font-bold bg-white/15">{x}</button>)}</div>
         <button disabled={sel === null || !text.trim()} onClick={() => send({ a: 'clue', card: sel, text })} className="btn bg-emerald-500 disabled:opacity-40">{t('出题', 'Give the clue')}</button>
       </> : <Note>{t(`${by[u.teller]?.name} 正在出题…`, `${by[u.teller]?.name} is thinking of a clue…`)}</Note>)}
 

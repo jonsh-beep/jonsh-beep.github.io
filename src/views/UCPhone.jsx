@@ -4,21 +4,22 @@ import { useEffect, useState } from 'react'
 import { Avatar } from '../components/art/Avatars'
 import { LangToggle, RulesOverlay, MeChip } from '../components'
 import { useT } from '../i18n'
+import { word as say, UC_EN } from '../data/english/words'
 
 export const ROLE = { civ: ['平民', 'Civilian', '🙂'], spy: ['卧底', 'Undercover', '🕵️'], white: ['白板', 'Mr. White', '⬜'] }
 
 export { GamePicker }
 
-export function UCLobby({ pub, me, send }) {
+export function UCLobby({ pub, me, send, panel = false }) {
   const { t } = useT()
   const mine = pub.players.find((p) => p.id === me.pid)
   const s = pub.ucSettings
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(panel)
   const [ca, setCa] = useState(''), [cb, setCb] = useState('')
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <div className="flex justify-between items-center"><MeChip p={mine} host={me.isHost} /><LangToggle /></div>
-      <GamePicker pub={pub} me={me} send={send} />
+      {!panel && <GamePicker pub={pub} me={me} send={send} />}
       <div className="rounded-3xl bg-white/10 p-4 text-center">
         <div className="text-5xl">🕵️</div>
         <div className="cute text-2xl mt-1">{t('谁是卧底', 'Undercover')}</div>
@@ -28,7 +29,7 @@ export function UCLobby({ pub, me, send }) {
       <div className="text-sm opacity-80">{pub.players.map((p) => <span key={p.id} className="mr-2"><Who p={p} /></span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
-          <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>
+          {!panel && <button onClick={() => setOpen(!open)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {open ? '▾' : '▴'}</button>}
           {open && (
             <div className="rounded-3xl bg-white/10 p-3 mt-2 flex flex-col gap-2">
               <div className="font-bold">{t('卧底人数', 'Undercover players')}</div>
@@ -91,7 +92,7 @@ export function UCGame({ pub, me, send }) {
         {peek
           ? mine.white
             ? <div className="cute text-3xl text-amber-300 pop">⬜ {t('你是白板！没有词', 'You are Mr. White – no word!')}</div>
-            : <div className="cute text-5xl text-amber-300 pop">{mine.word}</div>
+            : <div className="cute text-5xl text-amber-300 pop">{say(t, mine.word, UC_EN)}</div>
           : <div className="cute text-3xl opacity-70">🙈 {t('按住看词', 'Hold to see word')}</div>}
         <div className="text-xs opacity-60">{t('别让别人看到', 'keep it secret')}</div>
       </button>
@@ -147,7 +148,7 @@ export function UCGame({ pub, me, send }) {
         <div className="rounded-3xl bg-amber-400/20 border-4 border-amber-400 p-3 text-center pop">
           <div className="cute text-3xl text-amber-300">{{ civ: t('平民获胜 🎉', 'Civilians win 🎉'), spy: t('卧底获胜 🕵️', 'Undercover wins 🕵️'), white: t('白板获胜 ⬜', 'Mr. White wins ⬜') }[u.winner]}</div>
           <div className="mt-1">{t('你的身份', 'You were')}：{mine.role && ROLE[mine.role][2]} {mine.role && t(ROLE[mine.role][0], ROLE[mine.role][1])}</div>
-          <div className="mt-1 text-sm opacity-90">{t('平民词', 'Civilian')}: <b>{u.pair[0]}</b> · {t('卧底词', 'Undercover')}: <b>{u.pair[1]}</b></div>
+          <div className="mt-1 text-sm opacity-90">{t('平民词', 'Civilian')}: <b>{say(t, u.pair[0], UC_EN)}</b> · {t('卧底词', 'Undercover')}: <b>{say(t, u.pair[1], UC_EN)}</b></div>
         </div>
       )}
 

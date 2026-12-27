@@ -6,6 +6,7 @@ import { byIdOf, Spectator, R, RulesBox } from '../ui'
 import { INK, useModerator, Panel, Ranking, Feed, PhoneHead, Note } from '../sixui'
 import { secs } from '../ui'
 import * as E from './engine'
+import { tx } from '../../data/english/prompts'
 
 export const id = 'wonders', icon = '🏛️', zh = '七灵古都', en = 'Seven Spirit Cities', min = 3, max = 7
 export { defaults } from './engine'
@@ -55,7 +56,7 @@ export function Phone({ pub, me, send, t }) {
   const pickd = sel !== null ? m.hand[sel] : null
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
-      <PhoneHead left={t(`${c.name} · 时代 ${u.age}`, `Age ${u.age}`)} right={<Coin n={c.coins} />} deadline={u.deadline} />
+      <PhoneHead left={t(`${c.name} · 时代 ${u.age}`, `${tx(t, c.name)} · Age ${u.age}`)} right={<Coin n={c.coins} />} deadline={u.deadline} />
       <div className="rounded-2xl bg-white/10 p-2 flex flex-wrap items-center justify-center gap-2 text-sm">
         <Wonder k={LANDMARK[E.CITIES.indexOf(c.name)]} stage={c.stage} stages={3} size={72} color="#E8833A" />
         {E.RES.map((r) => <Res key={r} r={r} n={c.prod[r]} size={24} />)}
@@ -108,7 +109,7 @@ export function TV({ v, t, name }) {
             <div key={p} className="tvpanel flex flex-col items-center gap-1 px-2 py-2" style={{ width: 240, height: big ? 480 : 312, boxShadow: done ? '0 0 0 5px #3d9970' : undefined }}>
               <div className="flex items-center gap-2 w-full">
                 <Avatar a={by[p]?.avatar} size={52} />
-                <span className="flex-1 min-w-0"><b className="block truncate text-lg leading-5">{name(p)}</b><span className="text-sm font-bold">{c.name}{done && ' ✓'}</span></span>
+                <span className="flex-1 min-w-0"><b className="block truncate text-lg leading-5">{name(p)}</b><span className="text-sm font-bold">{tx(t, c.name)}{done && ' ✓'}</span></span>
                 <span className="flex flex-col items-center font-black leading-4"><Sprite name="wd-wreath" size={30} />{c.score.total}</span>
               </div>
               <div className={`flex items-center gap-1 w-full ${big ? 'flex-col' : ''}`}>

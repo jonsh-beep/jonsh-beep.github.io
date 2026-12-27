@@ -1,10 +1,10 @@
 // 谁是假画家: everyone adds one stroke to a shared picture; one player doesn't know the word.
 import { shuffle } from '../../poker/engine'
 import { DRAW_WORDS } from '../../data/drawWords'
+import { isWord } from '../../data/english/words'
 
 export const defaults = { laps: 2 }
 export const TURN_MS = 40000, VOTE_MS = 60000, GUESS_MS = 45000
-const norm = (s) => String(s || '').trim().replace(/\s+/g, '').toLowerCase()
 
 // a long line keeps its whole shape with fewer points, instead of losing its end
 const thin = (pts, max) => { const p = (Array.isArray(pts) ? pts : []).filter(Array.isArray); return p.length <= max ? p : Array.from({ length: max }, (_, i) => p[Math.round((i * (p.length - 1)) / (max - 1))]) }
@@ -58,8 +58,8 @@ export function handle(st, pid, msg, ctx) {
   }
   if (msg.a === 'guess' && st.phase === 'guess') {
     if (pid !== st.fake) return 'not allowed'
-    st.guess = String(msg.text || '').slice(0, 20)
-    st.winner = norm(st.guess) === norm(st.word) ? 'fake' : 'artists'
+    st.guess = String(msg.text || '').slice(0, 30)
+    st.winner = isWord(st.guess, st.word) ? 'fake' : 'artists'
     st.phase = 'over'; ctx?.timer('t', null)
   }
   return null

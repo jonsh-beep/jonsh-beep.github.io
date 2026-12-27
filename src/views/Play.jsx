@@ -22,6 +22,8 @@ import NeonBackdrop from '../components/ui/NeonBackdrop'
 import { fx } from '../components/ui/ParticleOverlay'
 
 const AVATARS = AVATAR_KEYS
+// errors come as "中文 / English": an English screen shows the second half
+const englishSide = (s) => String(s).match(/^[^/]*[\u3400-\u9fff][^/]*\/\s*([^\u3400-\u9fff]+)$/)?.[1] ?? s
 
 export default function Play({ room }) {
   const { t, lang } = useT()
@@ -75,7 +77,7 @@ export default function Play({ room }) {
       <NeonBackdrop count={4} light />
       <div className="pt-content">
       {d.conn !== 'online' && <div className="bg-amber-500 text-black text-center font-bold py-1 text-sm">{t('重新连接电视中…', 'Reconnecting to TV…')}</div>}
-      {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{d.error}</div>}
+      {d.error && <div className="bg-rose-600 text-center font-bold py-1 text-sm">{lang === 'en' ? englishSide(d.error) : d.error}</div>}
       <PhoneDock t={t} narrate={narrate} setNarrate={setNarrate}>
         {pub && me && <VoiceButton t={t} pub={pub} me={me} state={voiceState} voice={() => voiceRef.current} />}
         {pub && me && !(pub.stage === 'game' && MINI[pub.game]?.tvOnly) && <button onClick={() => { unlockVoice(); setBig(true) }} className={chip} style={chipStyle}>📺 {t('大屏', 'Big screen')}</button>}
@@ -87,7 +89,7 @@ export default function Play({ room }) {
       {!pub || !me ? <div className="flex-1 flex flex-col items-center justify-center gap-4 text-xl"><span className="opacity-70">{t('连接中…', 'Connecting…')}</span><MeChip p={profile} />
           {d.tries >= 2 && <p className="text-base text-center px-8 opacity-90">{d.why === 'room' ? t(`找不到房间 ${room}。请确认电视已打开，房间码没有输错。`, `No room ${room}. Check the TV is on and the code is right.`) : t('这个网络挡住了连接。换个 Wi-Fi 或手机流量试试。', 'This network is blocking the link. Try another Wi-Fi or mobile data.')}</p>}
         </div>
-        : pub.stage === 'lobby' ? <PhoneLobby pub={pub} me={me} send={send} call={{ on: voiceState.on, join: () => voiceRef.current?.join() }}>{pub.game === 'undercover' ? <UCLobby pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRLobby pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniLobby pub={pub} me={me} send={send} /> : <Lobby pub={pub} me={me} send={send} />}</PhoneLobby>
+        : pub.stage === 'lobby' ? <PhoneLobby pub={pub} me={me} send={send} call={{ on: voiceState.on, join: () => voiceRef.current?.join() }}>{(panel) => { const L = pub.game === 'undercover' ? UCLobby : pub.game === 'territory' ? TRLobby : MINI[pub.game] ? MiniLobby : Lobby; return <L pub={pub} me={me} send={send} panel={panel} /> }}</PhoneLobby>
         : pub.stage === 'rules' ? <Rules pub={pub} me={me} send={send} />
         : pub.game === 'undercover' ? <UCGame pub={pub} me={me} send={send} /> : pub.game === 'territory' ? <TRGame pub={pub} me={me} send={send} /> : MINI[pub.game] ? <MiniGame pub={pub} me={me} send={send} /> : <Game pub={pub} me={me} send={send} />}
       </div>
@@ -119,21 +121,21 @@ function Join({ onDone, initial = null, onCancel, onLogout }) {
   )
 }
 
-export function Lobby({ pub, me, send }) {
+export function Lobby({ pub, me, send, panel = false }) {
   const { t } = useT()
   const mine = pub.players.find((p) => p.id === me.pid)
   const [seat, setSeat] = useState(null)
   const [buy, setBuy] = useState(pub.bb * 100)
   const [sb, setSb] = useState(pub.sb)
   const [bb, setBb] = useState(pub.bb)
-  const [drawer, setDrawer] = useState(false)
+  const [drawer, setDrawer] = useState(panel)
   const seated = mine?.seat != null
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
       <div className="flex justify-between items-center">
         <MeChip p={mine} host={me.isHost} /><LangToggle />
       </div>
-      <GamePicker pub={pub} me={me} send={send} />
+      {!panel && <GamePicker pub={pub} me={me} send={send} />}
       {!seated ? (
         <>
           <div className="font-bold">{t('选择座位（顺时针编号）', 'Pick a seat (numbered clockwise)')}</div>
@@ -159,7 +161,7 @@ export function Lobby({ pub, me, send }) {
       <div className="flex flex-wrap gap-2 text-sm">{pub.players.map((p) => <span key={p.id} className="flex items-center gap-1 rounded-full bg-white/15 pl-1 pr-3 py-0.5"><Avatar a={p.avatar} size={26} />{p.name}</span>)}</div>
       {me.isHost && (
         <div className="mt-auto">
-          <button onClick={() => setDrawer(!drawer)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {drawer ? '▾' : '▴'}</button>
+          {!panel && <button onClick={() => setDrawer(!drawer)} className="btn bg-indigo-600 w-full">👑 {t('房主控制', 'Host Controls')} {drawer ? '▾' : '▴'}</button>}
           {drawer && (
             <div className="rounded-2xl bg-white/10 p-3 mt-2 flex flex-col gap-2">
               <div className="flex gap-2 items-center">
@@ -186,6 +188,8 @@ export function Rules({ pub, me, send }) {
   const ready = pub.ready.includes(me.pid)
   return (
     <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
+      {/* Start is easy to tap by mistake: the host can step straight back */}
+      {me.isHost && <button onClick={() => send({ type: 'hostLobby' })} className="btn bg-white/20 self-start shrink-0 !py-2 !text-base">← {t('返回大厅', 'Back to lobby')}</button>}
       <div className="flex justify-between items-center gap-2"><span className="ribbon"><span className="cute text-2xl">📖 {t('游戏规则', 'How to Play')}</span></span><MeChip p={pub.players.find((p) => p.id === me.pid)} /></div>
       <div className="neon-card rules-card p-4 !rounded-3xl"><GameRules game={pub.game} /></div>
       {me.isHost && pub.botSupport === 'full' && (() => { const min = MINI[pub.game]?.min ?? 2; const max = MINI[pub.game]?.max ?? 8; return (

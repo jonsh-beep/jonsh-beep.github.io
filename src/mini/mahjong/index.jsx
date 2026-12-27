@@ -8,6 +8,7 @@ import Tile, { Meld } from './Tile'
 import { zhName, enName, WINDS, WINDS_EN } from './tiles'
 import { routes, waitInfo, bestDiscard, availFrom } from './hints'
 import { HK_POINTS } from './scoring'
+import { fanEn } from './fanNames'
 
 export const id = 'mahjong', icon = '🀄', zh = '麻将', en = 'Mahjong', min = 4, max = 4
 export { defaults } from './engine'
@@ -45,7 +46,7 @@ export function Rules({ big }) {
   )
 }
 
-const Fans = ({ r, style, t }) => <span>{r.fans.map(([n, v]) => <span key={n} className="mr-3 whitespace-nowrap">{n} <b>{v}{t(...unit(style))}</b></span>)}</span>
+const Fans = ({ r, style, t }) => <span>{r.fans.map(([n, v]) => <span key={n} className="mr-3 whitespace-nowrap">{t(n, fanEn(n))} <b>{v}{t(...unit(style))}</b></span>)}</span>
 
 function Hints({ u, m, me, t }) {
   const [open, setOpen] = useState(() => { try { return localStorage.getItem('ph_mj_hint') !== '0' } catch { return true } })

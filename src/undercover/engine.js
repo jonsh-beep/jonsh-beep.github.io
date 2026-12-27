@@ -1,5 +1,6 @@
 // 谁是卧底 engine (pure logic, runs on the TV host)
 import { shuffle } from '../poker/engine'
+import { UC_EN, isWord } from '../data/english/words'
 
 export const SPEAK_SECONDS = 45
 const norm = (s) => String(s || '').trim().replace(/\s+/g, '').toLowerCase()
@@ -75,8 +76,8 @@ function eliminate(st, id) {
 }
 export function guess(st, id, text) {
   if (st.phase !== 'guess' || st.elim?.id !== id) return 'not allowed'
-  const ok = norm(text) !== '' && norm(text) === norm(st.pair[0])
-  st.guess = { text: String(text).slice(0, 20), ok }
+  const ok = norm(text) !== '' && isWord(text, st.pair[0], UC_EN)
+  st.guess = { text: String(text).slice(0, 40), ok }
   if (ok) { st.winner = 'white'; st.phase = 'over'; return null }
   checkWin(st)
   return null

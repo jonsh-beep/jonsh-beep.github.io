@@ -18,6 +18,9 @@ import { GameIcon } from '../components/art/Art'
 // The big screen, drawn from the shared state alone: the TV, a second TV and a phone watching all use it.
 // The hook below is its narration, sound effects and music.
 // who to congratulate: the game's own winner when it names one, otherwise everyone on the top score
+// the poker engine records what a player did in Chinese
+const ACTION_EN = { 弃牌: 'Fold', 过牌: 'Check', 跟注: 'Call', 全下: 'All in' }
+const actionEn = (a) => ACTION_EN[a] ?? a.replace('加注', 'Raise')
 export function winnerNames(v) {
   const sc = v.mg.scores || v.mg.nw, order = v.mg.order || []
   // a team game names a team number: congratulate everyone on it
@@ -53,7 +56,10 @@ export function useTVShow(v, lang) {
     if (v.game === 'avalon' && mgPhase === 'vote') say('请全员对队伍投票。', 'Everyone, vote on the team.', { priority: 2 })
   }, [mgPhase]) // eslint-disable-line
   const bn = v.mg?.banner?.n
-  useEffect(() => { if (v.game === 'monopoly' && v.mg?.banner?.text) say(v.mg.banner.text, v.mg.banner.text, { priority: 1, lang: 'zh' }) }, [bn]) // eslint-disable-line
+  useEffect(() => { if (v.game === 'monopoly' && v.mg?.banner?.text) {
+    const who = (s) => String(s).replace(/\{([^}]+)\}/g, (_, id) => v.players.find((p) => p.id === id)?.name || '')
+    say(who(v.mg.banner.text), who(v.mg.banner.en || v.mg.banner.text), { priority: 1 })
+  } }, [bn]) // eslint-disable-line
   useEffect(() => { if (v.game === 'undercover' && ucPhase === 'vote') say('发言结束，开始投票！', 'Discussion over — time to vote!', { priority: 2 }) }, [ucPhase]) // eslint-disable-line
   const [eggs, setEggs] = useState([])
   const lastEgg = useRef(v.fx?.n ?? 0)
@@ -280,7 +286,7 @@ function Table({ v, t, lang, name, eggs }) {
                 <div className="font-extrabold text-sm truncate leading-5">{p.name}</div>
                 <div className="font-black text-base leading-5 text-amber-200">💰{p.stack}{p.allIn && ' 🔥'}</div>
               </div>
-              {p.lastAction && <div className="mt-1 text-xs bg-white/90 text-[#35165f] rounded-full px-2 font-black">{p.lastAction}</div>}
+              {p.lastAction && <div className="mt-1 text-xs bg-white/90 text-[#35165f] rounded-full px-2 font-black">{t(p.lastAction, actionEn(p.lastAction))}</div>}
             </div>
           </div>
         )

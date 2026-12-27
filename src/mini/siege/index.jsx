@@ -1,14 +1,15 @@
 import { byIdOf, Spectator, R, RulesBox } from '../ui'
 import { useModerator } from '../sixui'
-import { useT } from '../../i18n'
 import * as E from './engine'
 import { TV as Screen, Phone as Pad } from './view'
+import { useT } from '../../i18n'
 
 export const id = 'siege', icon = '🏰', zh = '灯城攻防', en = 'Lane Siege', min = 2, max = 10
 export { defaults, resume } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
 export function Settings({ settings, set }) {
+  const { t } = useT()
   const choice = (title, key, list, now, label) => (
     <div className="flex flex-col gap-1">
       <div className="font-bold">{title}</div>
@@ -17,8 +18,8 @@ export function Settings({ settings, set }) {
   )
   return (
     <div className="flex flex-col gap-2">
-      {choice('最多回合 / Rounds', 'rounds', E.ROUND_CHOICES, settings.rounds || E.defaults.rounds, (k) => `${k} 回合`)}
-      {choice('布阵时间 / Prepare time', 'prep', E.PREP_CHOICES, settings.prep || E.defaults.prep, (k) => `${k} 秒`)}
+      {choice('最多回合 / Rounds', 'rounds', E.ROUND_CHOICES, settings.rounds || E.defaults.rounds, (k) => t(`${k} 回合`, `${k} rounds`))}
+      {choice('布阵时间 / Prepare time', 'prep', E.PREP_CHOICES, settings.prep || E.defaults.prep, (k) => t(`${k} 秒`, `${k} s`))}
     </div>
   )
 }

@@ -19,4 +19,16 @@ describe('pre-game phone screens render (catches missing imports)', () => {
   for (const [name, C, game] of [['poker lobby', Lobby, 'poker'], ['mini lobby', MiniLobby, 'mirror'], ['undercover lobby', UCLobby, 'undercover'], ['territory lobby', TRLobby, 'territory'], ['rules', Rules, 'mirror']]) {
     it(name, () => { expect(renderToString(<C pub={pub(game)} me={me} send={send} />)).toContain('Pa') })
   }
+  it('only the host can step back from the rules to the lobby', () => {
+    expect(renderToString(<Rules pub={pub('mirror')} me={me} send={send} />)).toContain('返回大厅')
+    expect(renderToString(<Rules pub={pub('mirror')} me={{ pid: 'b', isHost: false }} send={send} />)).not.toContain('返回大厅')
+  })
+  // 👑 opens these: no game list in the way, controls already open
+  for (const [name, C, game] of [['poker', Lobby, 'poker'], ['mini', MiniLobby, 'mirror'], ['undercover', UCLobby, 'undercover'], ['territory', TRLobby, 'territory']]) {
+    it(`${name} host panel`, () => {
+      const html = renderToString(<C pub={pub(game)} me={me} send={send} panel />)
+      expect(html).toContain('踢出玩家')
+      expect(html).not.toContain('点游戏看规则')
+    })
+  }
 })

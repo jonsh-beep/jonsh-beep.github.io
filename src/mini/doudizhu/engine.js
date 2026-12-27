@@ -188,11 +188,11 @@ export function handle(st, pid, msg, ctx) {
     bid(st, pid, v, ctx)
   } else if (st.phase === 'call' && pid === st.landlord && msg.a === 'call' && st.team === 'call') {
     const suits = [...new Set(Array.isArray(msg.suits) ? msg.suits : [])].filter((s) => [0, 1, 2, 3].includes(s))
-    if (suits.length !== callsFor(st.order.length)) return `选 ${callsFor(st.order.length)} 个花色`
+    if (suits.length !== callsFor(st.order.length)) return `选 ${callsFor(st.order.length)} 个花色 / Pick ${callsFor(st.order.length)} suit(s)`
     callCards(st, suits, ctx)
   } else if (st.phase === 'call' && pid === st.landlord && msg.a === 'team' && st.team === 'pick') {
     const ids = [...new Set(Array.isArray(msg.ids) ? msg.ids : [])].filter((p) => p !== st.landlord && st.order.includes(p))
-    if (ids.length !== partnerCap(st.order.length)) return `选 ${partnerCap(st.order.length)} 个队友`
+    if (ids.length !== partnerCap(st.order.length)) return `选 ${partnerCap(st.order.length)} 个队友 / Pick ${partnerCap(st.order.length)} partner(s)`
     pickTeam(st, ids, ctx)
   } else if (st.phase === 'double' && msg.a === 'double') {
     setDouble(st, pid, !!msg.v, ctx)

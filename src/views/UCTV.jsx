@@ -1,6 +1,7 @@
 import { Card } from '../components'
 import { Avatar } from '../components/art/Avatars'
 import { ROLE } from './UCPhone'
+import { word as say, UC_EN } from '../data/english/words'
 
 export default function UCTV({ v, t, name }) {
   const u = v.uc
@@ -30,7 +31,7 @@ export default function UCTV({ v, t, name }) {
                 {!out && u.phase === 'vote' && (u.voted.includes(p.id) ? <span className="text-emerald-300">🗳️ {t('已投', 'Voted')}</span> : <span className="opacity-60">⏳</span>)}
                 {!out && u.phase === 'over' && x.role && <span>{ROLE[x.role][2]} {t(ROLE[x.role][0], ROLE[x.role][1])}</span>}
               </div>
-              {u.phase === 'over' && <div className="text-2xl font-black">{x.word ? '「' + x.word + '」' : t('（没有词）', '(no word)')}</div>}
+              {u.phase === 'over' && <div className="text-2xl font-black">{x.word ? '「' + say(t, x.word, UC_EN) + '」' : t('（没有词）', '(no word)')}</div>}
               {(u.phase === 'result' || u.phase === 'over') && votesFor(p.id) > 0 && <div className="absolute -top-3 -right-3 bg-rose-500 text-[#35165f] rounded-full w-11 h-11 flex items-center justify-center font-black text-lg pop border-2 border-white">{votesFor(p.id)}🗳</div>}
               {u.phase === 'speak' && order >= 0 && <div className="absolute -top-3 -left-3 bg-white text-[#35165f] rounded-full w-9 h-9 flex items-center justify-center font-black border-2 border-amber-300">{order + 1}</div>}
               {speaking && <div className="text-amber-200 font-black text-lg">🎤 ⏱ {left}s</div>}
@@ -50,8 +51,8 @@ export default function UCTV({ v, t, name }) {
         {u.phase === 'over' && <div className="pop tvpanel inline-block px-8 py-3">
           <div className="cute text-5xl" style={{ color: '#a8540a' }}>{winner}</div>
           <div className="flex gap-10 justify-center mt-2">
-            <div><div className="text-xl font-black">{t('平民词', 'Civilian word')}</div><div className="cute text-5xl" style={{ color: '#1f7a4d' }}>{u.pair[0]}</div></div>
-            <div><div className="text-xl font-black">{t('卧底词', 'Undercover word')}</div><div className="cute text-5xl" style={{ color: '#c4303c' }}>{u.pair[1]}</div></div>
+            <div><div className="text-xl font-black">{t('平民词', 'Civilian word')}</div><div className="cute text-5xl" style={{ color: '#1f7a4d' }}>{say(t, u.pair[0], UC_EN)}</div></div>
+            <div><div className="text-xl font-black">{t('卧底词', 'Undercover word')}</div><div className="cute text-5xl" style={{ color: '#c4303c' }}>{say(t, u.pair[1], UC_EN)}</div></div>
           </div>
         </div>}
       </div>

@@ -17,7 +17,7 @@ export default function SoundPill({ t, hosted }) {
       <B off={s.muted} title="Music" onClick={() => setBgmMuted(!s.muted)}>{s.muted ? '🔇' : '🎵'}</B>
       <input type="range" min="0" max="100" value={Math.round(s.vol * 100)} onChange={(e) => { setBgmVolume(e.target.value / 100); if (s.muted) setBgmMuted(false) }} style={{ width: 70, accentColor: '#3d9970' }} aria-label="Music volume" />
       {!hosted && <select value={voiceMode()} onChange={(e) => { setVoiceMode(e.target.value); tick((x) => x + 1) }} title="Voice" style={{ background: 'transparent', fontWeight: 800, fontSize: 12, border: 'none', maxWidth: 92 }}>
-        <option value="auto">🎙️ {t('跟随语言', 'Auto')}</option><option value="zh-f">中文女声</option><option value="zh-m">中文男声</option><option value="en">English</option><option value="off">{t('解说关', 'Voice off')}</option>
+        <option value="auto">🎙️ {t('跟随语言', 'Auto')}</option><option value="zh-f">{t('中文女声', 'Chinese (female)')}</option><option value="zh-m">{t('中文男声', 'Chinese (male)')}</option><option value="en">English</option><option value="off">{t('解说关', 'Voice off')}</option>
       </select>}
       <B off={sfxMute} title="SFX" onClick={() => { setMuted(!sfxMute); setSfxMute(!sfxMute) }}>{sfxMute ? '🔇' : '🔔'}</B>
     </div>

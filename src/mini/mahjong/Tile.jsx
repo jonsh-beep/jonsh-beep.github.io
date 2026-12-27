@@ -1,5 +1,6 @@
 // Hand-drawn mahjong tiles (SVG), so they look the same on every phone and TV.
 import { NUM, zhName } from './tiles'
+import { useT } from '../../i18n'
 
 const INK = '#24292e', RED = '#c4303c', GREEN = '#1f7a4d', BLUE = '#1f5fa8'
 const DOTS = {
@@ -33,11 +34,17 @@ function Face({ t }) {
   return <><Txt y={37} size={26} fill={t < 38 ? RED : GREEN}>{zhName(t)}</Txt><text x="8" y="13" fontSize="11" fill={INK} fontWeight="900">{((t - 34) % 4) + 1}</text></>
 }
 
+// on English screens the character tiles also get a small number or letter in the corner
+const CORNER = { 27: 'E', 28: 'S', 29: 'W', 30: 'N', 31: 'R', 32: 'G', 33: 'Wh' }
+const corner = (t) => (t < 9 ? String(t + 1) : CORNER[t])
+
 export default function Tile({ t, w = 40, back, dim, hi, style }) {
+  const { lang } = useT()
   return (
     <svg width={w} height={w * 1.35} viewBox="0 0 40 54" style={{ display: 'inline-block', flex: 'none', opacity: dim ? 0.45 : 1, ...style }} aria-label={back ? 'tile' : zhName(t)}>
       <rect x="1" y="1" width="38" height="52" rx="6" fill={back ? '#2f7d68' : '#fdfaf0'} stroke={hi ? '#f59e0b' : INK} strokeWidth={hi ? 4 : 2} />
       {!back && t != null && <Face t={t} />}
+      {!back && t != null && lang === 'en' && corner(t) && <text x="4" y="11" fontSize="9" fontWeight="900" fill={INK}>{corner(t)}</text>}
     </svg>
   )
 }
