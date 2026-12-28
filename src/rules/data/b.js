@@ -13,7 +13,7 @@ const x2 = M.NIGHT_PAY
 const marketShop = (k, zh, en) => {
   const s = S[k]
   const stock = s.stock || M.STOCK
-  return [s.zh, s.en, `点数 ${range(s.on)} · 价 ${s.cost} · 共 ${stock} 张。${zh}`, `Numbers ${range(s.on)} · cost ${s.cost} · ${stock} copies. ${en}`]
+  return [s.zh, s.en, `点数 ${range(s.on)} · 价 ${s.cost} · 第 ${M.LATE.from} 轮前共 ${stock} 张。${zh}`, `Numbers ${range(s.on)} · cost ${s.cost} · ${stock} copies before round ${M.LATE.from}. ${en}`]
 }
 const night = M.NIGHT_MARKS
 const nightCost = (k) => [`长夜版 ${night[k].cost.long} · 深夜场 ${night[k].cost.super}`, `Long Night ${night[k].cost.long} · Late Night ${night[k].cost.super}`]
@@ -23,7 +23,7 @@ const event = (k, zh, en) => [`${M.EVENTS[k].icon} ${M.EVENTS[k].zh}`, `${M.EVEN
 
 const market = {
   win: [
-    ['标准版：最先建成 4 座地标（石桥、灵门、茶楼、钟楼）的人获胜。买下第 4 座，游戏马上结束。', 'Normal: the first to build all 4 landmarks (Bridge, Spirit Gate, Tea House, Bell Tower) wins. Buying the fourth ends the game at once.'],
+    ['标准版：最先建成 4 座地标（石桥、灵门、茶楼、钟楼）的人获胜。买下或抢到第 4 座，游戏马上结束。', 'Normal: the first to own all 4 landmarks (Bridge, Spirit Gate, Tea House, Bell Tower) wins. Buying or taking the fourth ends the game at once.'],
     [`长夜版和深夜场：最先点亮天灯台的人获胜。要先建好另外 6 座地标里的任意 5 座。长夜版一次付 ${night.lantern.cost.long}。深夜场分 ${M.BEACONS} 次付，每次 ${night.lantern.cost.super}，每次占掉你这回合的购买。`, `Long Night and Late Night: the first to light the Sky Lantern wins. You first need any 5 of the other 6 landmarks. Long Night: pay ${night.lantern.cost.long} once. Late Night: ${M.BEACONS} payments of ${night.lantern.cost.super}, and each one is your purchase for that turn.`],
     [`没人完成时有回合上限：全场总回合数到“人数 × ${M.CAP}”（长夜版 × ${M.MODES.long.cap}，深夜场 × ${M.MODES.super.cap}）就结束。`, `There is a cap: the game stops after players × ${M.CAP} turns in all (Long Night × ${M.MODES.long.cap}, Late Night × ${M.MODES.super.cap}).`],
     ['到上限时依次比：地标座数 → 地标总价（深夜场已付的天灯款也算） → 手上铜钱 → 仍相同则座位靠前的人赢。店铺不算。', 'At the cap, compare: number of landmarks, then their total price (Late Night lantern payments count), then coins, then the earlier seat. Shops do not count.'],
@@ -37,11 +37,11 @@ const market = {
 
     ['按钮', 'Buttons'],
     ['掷 1 颗', 'Roll 1 die', '掷 1 颗骰子。人人可用。', 'Roll one die. Always available.'],
-    ['掷 2 颗', 'Roll 2 dice', '建了石桥才有。', 'Only with the Bridge.'],
-    ['掷 3 颗', 'Roll 3 dice', `第 ${M.LATE.from} 轮起人人可用，不需要石桥。`, `From round ${M.LATE.from} everyone has it; no Bridge needed.`],
+    ['掷 2 颗', 'Roll 2 dice', '建了石桥才有。店铺看总数；只有长夜版和深夜场在自己回合时，你的店另外也看两颗的单颗点数。', 'Only with the Bridge. Shops answer to the total; only in long modes, on your own turn, do your shops also answer to each die.'],
+    ['掷 3 颗', 'Roll 3 dice', `第 ${M.LATE.from} 轮起人人可用，不需要石桥。店铺只看 3 颗的总数，不看单颗点数。想要 1–6 就掷 1 颗。`, `From round ${M.LATE.from} everyone has it; no Bridge needed. Shops answer to the total of all three only, never to a single die. For 1–6, roll one die.`],
     ['就要这个点数 / 重掷', 'Keep this roll / Re-roll', '建了钟楼才有。重掷时可以重新选掷几颗。每回合 1 次。', 'Only with the Bell Tower. When re-rolling you pick the number of dice again. Once a turn.'],
     ['⚓ 加 2 / 就要原点数', '⚓ Add 2 / Keep', '建了码头、掷 2 颗且总数 10 以上时出现。', 'Appears with the Harbour when two dice total 10 or more.'],
-    ['抢铺卡', 'Take-a-shop cards', '掷出 14 以上时出现。点一张对手的店，立刻拿走 1 张。', 'Appears on 14+. Tap a rival\'s shop and one copy is yours.'],
+    ['抢铺卡 / 抢地标卡', 'Take-a-shop / landmark cards', '掷出 15 以上时出现。点一张对手的店或地标，立刻归你。', 'Appear on 15+. Tap a rival\'s shop or landmark and it is yours.'],
     ['买下', 'Buy', '先点一张店铺或地标卡，再按买下。每回合最多买 1 样。', 'Tap a shop or landmark card, then Buy. One purchase a turn at most.'],
     ['不买', 'Skip', '留着铜钱，回合结束。', 'Keep your coins and end the turn.'],
     ['📖 规则', '📖 Rules', '在手机顶部打开这份说明。', 'Opens these rules, at the top of the phone.'],
@@ -52,7 +52,7 @@ const market = {
     ['蓝铺', 'Blue shops', `任何人掷到，你都从银行收钱。长夜版和深夜场 ×${x2}。`, `Pay you from the bank on anyone's roll. ×${x2} in long modes.`],
     ['绿铺', 'Green shops', `只有你自己掷到才从银行收钱。长夜版和深夜场 ×${x2}。`, `Pay you from the bank only on your own roll. ×${x2} in long modes.`],
     ['红铺', 'Red shops', '别人掷到时，掷骰的人付钱给你。', 'When a rival rolls the number, that roller pays you.'],
-    ['紫铺', 'Purple shops', '你自己掷到时，对手付钱给你。大戏场和传讯台每人限 1 座。税吏亭可买多座。', 'On your own roll, rivals pay you. Stadium and TV Station: one each. Tax Booth: as many as you can.'],
+    ['紫铺', 'Purple shops', `你自己掷到时，对手付钱给你。大戏场和传讯台第 ${M.LATE.from} 轮前每人限 1 座，之后可买多座，每座都收。税吏亭一直可买多座。`, `On your own roll, rivals pay you. Stadium and TV Station: one each before round ${M.LATE.from}, then as many as you like, each one collecting. Tax Booth: always as many as you like.`],
     ['小吃/商铺', 'Stalls', '只指包子铺、茶摊、酒楼。灵门让它们每张多收 1。雨夜它们一分不收。', 'Only Bakery, Cafe and Restaurant. The Spirit Gate gives each +1; on a rainy night they earn nothing.'],
 
     ['店铺（所有玩法）', 'Shops (every mode)'],
@@ -60,8 +60,8 @@ const market = {
     marketShop('bun', `绿铺，小吃。每张收 1（长夜版 ${x2}），有灵门再 +1。`, `Green, a stall. 1 per copy (${x2} in long modes), +1 with the Spirit Gate.`),
     marketShop('tea', '红铺，小吃。掷的人每张付你 1，有灵门付 2。', 'Red, a stall. The roller pays you 1 per copy, 2 with the Spirit Gate.'),
     marketShop('lotus', `蓝铺。每张收 2（长夜版 ${2 * x2}）。市集会数它。`, `Blue. 2 per copy (${2 * x2} in long modes). Market counts it.`),
-    marketShop('puppet', '紫铺，每人限 1 座。每位对手付你 2。', 'Purple, one each. Every rival pays you 2.'),
-    marketShop('relay', '紫铺，每人限 1 座。每位对手付你 1。和大戏场同点数，两座都有就都收。', 'Purple, one each. Every rival pays you 1. Same number as the Stadium; owning both collects both.'),
+    marketShop('puppet', `紫铺。每座向每位对手收 2。第 ${M.LATE.from} 轮前每人限 1 座。`, `Purple. Every rival pays you 2 per copy. One each before round ${M.LATE.from}.`),
+    marketShop('relay', `紫铺。每座向每位对手收 1。第 ${M.LATE.from} 轮前每人限 1 座。和大戏场同点数，两种都有就都收。`, `Purple. Every rival pays you 1 per copy. One each before round ${M.LATE.from}. Same number as the Stadium; owning both collects both.`),
     marketShop('sugar', `绿铺，室内。每张乳酪坊按你的每张麦田收 3（长夜版 ${3 * x2}）。没有麦田就没收入。雨夜每张乳酪坊多收 1。`, `Green, indoor. Each copy earns 3 for every Wheat Field you own (${3 * x2} in long modes). No wheat, no pay. On a rainy night each copy earns 1 more.`),
     marketShop('jade', `蓝铺。每张收 5（长夜版 ${5 * x2}）。市集会数它。`, `Blue. 5 per copy (${5 * x2} in long modes). Market counts it.`),
     marketShop('hotpot', '红铺，小吃。掷的人每张付你 2，有灵门付 3。', 'Red, a stall. The roller pays you 2 per copy, 3 with the Spirit Gate.'),
@@ -74,7 +74,7 @@ const market = {
     marketShop('taxman', `紫铺，可买多座。向每位比你有钱的对手收两人差额的一半（舍去小数），最多“座数 × ${M.TAX_CAP}”。比你穷或一样多的不付。`, `Purple, several allowed. Each richer rival pays half the gap (rounded down), at most ${M.TAX_CAP} per booth you own. Poorer or level rivals pay nothing.`),
 
     ['地标（标准版）', 'Landmarks (Normal)'],
-    mark('station', '可以掷 2 颗骰子（不强制）。', 'You may roll 2 dice (your choice).'),
+    mark('station', '可以掷 2 颗骰子（不强制）。店铺只看总数。', 'You may roll 2 dice (your choice). Shops answer to the total only.'),
     mark('arch', '你的包子铺、茶摊、酒楼每张多收 1。', 'Your Bakery, Cafe and Restaurant each earn +1.'),
     mark('stage', '掷 2 颗出对子，做完这回合再走一回合。连出对子就连着走。', 'Doubles on two dice give another turn, again and again.'),
     mark('tower', '每回合可以重掷 1 次。', 'Re-roll once a turn.'),
@@ -89,9 +89,10 @@ const market = {
     nightMark('lantern', `要先建好另外 6 座里的任意 5 座。点亮就赢。深夜场分 ${M.BEACONS} 次付款，价格是每次的价。`, `Needs any 5 of the other 6. Lighting it wins. Late Night: ${M.BEACONS} payments at that price each.`),
 
     ['抢铺时间', 'Raid hours'],
-    ['抢铺时间', 'Raid hours', `第 ${M.LATE.from} 轮起开启。可以掷 3 颗骰子，出现 13 和 14+ 的效果。`, `Starts in round ${M.LATE.from}: 3 dice, and the 13 and 14+ effects.`],
-    ['13 劫富', '13: raid', '掷出 13：拿走最有钱对手一半铜钱（舍去小数）。', 'Roll a 13: take half (rounded down) of the richest rival\'s coins.'],
-    ['14+ 抢铺', '14+: take a shop', '掷出 14 或更大：从任一对手拿走 1 张店。不能拿到第二座大戏场或传讯台。', 'Roll 14 or more: take 1 shop copy from any rival. You cannot gain a second Stadium or TV Station.'],
+    ['抢铺时间', 'Raid hours', `第 ${M.LATE.from} 轮起开启。可以掷 3 颗骰子，出现 13–14 劫富、15–16 抢铺、17–18 抢地标，店铺和紫铺不再限购。`, `Starts in round ${M.LATE.from}: 3 dice, 13–14 raid, 15–16 take a shop, 17–18 take a landmark, and every shop can be bought without limit.`],
+    ['13–14 劫富', '13–14: raid', '掷出 13 或 14：拿走最有钱对手一半铜钱（舍去小数）。', 'Roll 13 or 14: take half (rounded down) of the richest rival\'s coins.'],
+    ['15–16 抢铺', '15–16: take a shop', '掷出 15 或 16：从任一对手拿走 1 张店。大戏场和传讯台可以拿到第二座。', 'Roll 15 or 16: take 1 shop copy from any rival. A second Stadium or TV Station is allowed.'],
+    ['17–18 抢地标', '17–18: take a landmark', '掷出 17 或 18：从任一对手拿走 1 座你还没有的地标。天灯台不能抢。没有地标可抢时，改为抢 1 张店。', 'Roll 17 or 18: take a landmark you do not have from any rival. The Sky Lantern is never taken. With no landmark to take, you take a shop instead.'],
 
     ['夜象（长夜版和深夜场，每轮一个）', 'Night events (long modes, one a round)'],
     event('calm', '一切照常。第 1 轮一定是晴夜。', 'Nothing changes. Round 1 is always clear.'),
@@ -104,22 +105,23 @@ const market = {
     ['接济和补货', 'Help and restocking'],
     ['💰 财神接济', '💰 Comeback gift', `每 ${M.RELIEF.every} 轮一次，送给身家最少的人。标准版第 ${M.RELIEF.from.standard} 轮起，每次 ${M.RELIEF.coins.standard}。长夜版第 ${M.RELIEF.from.long} 轮起，${M.RELIEF.coins.long}，以后每次多 ${M.RELIEF.rise.long}。深夜场第 ${M.RELIEF.from.super} 轮起，${M.RELIEF.coins.super}，以后每次多 ${M.RELIEF.rise.super}。`, `Every ${M.RELIEF.every} rounds the player worth least gets coins. Normal: from round ${M.RELIEF.from.standard}, ${M.RELIEF.coins.standard} each time. Long Night: from round ${M.RELIEF.from.long}, ${M.RELIEF.coins.long}, then ${M.RELIEF.rise.long} more each time. Late Night: from round ${M.RELIEF.from.super}, ${M.RELIEF.coins.super}, then ${M.RELIEF.rise.super} more each time.`],
     ['保底铜钱', 'Broke coin', '自己掷完并结算后一枚铜钱都没有，送你 1 枚。', 'If you have no coins after your own roll is settled, you get 1.'],
-    ['补货', 'Restock', `第 ${M.RESTOCK.from} 轮起每 ${M.RESTOCK.every} 轮一次。卖少的店补到“每人 1 张”，但不会补满整架。`, `From round ${M.RESTOCK.from}, every ${M.RESTOCK.every} rounds: low shelves are refilled to one per player, never back to a full shelf.`],
+    ['补货', 'Restock', `第 ${M.RESTOCK.from} 轮补一次：卖少的店补到“每人 1 张”，但不会补满整架。第 ${M.LATE.from} 轮起不限购，不用再等补货。`, `In round ${M.RESTOCK.from} low shelves are refilled to one per player, never back to a full shelf. From round ${M.LATE.from} there is no limit, so there is nothing to wait for.`],
   ],
   hidden: [
     ['时间：掷骰 15 秒，重掷 10 秒，加 2 10 秒，抢铺 20 秒，购买 30 秒。', 'Time: roll 15s, re-roll 10s, add-2 10s, take a shop 20s, buy 30s.'],
-    ['超时会怎样：只掷 1 颗（有石桥也一样）；重掷时保留原点数；不加 2；抢铺时自动拿最贵的店（同价拿最有钱那家的）；购买时算不买。', 'On timeout: 1 die is rolled (even with a Bridge); a roll is kept; 2 is not added; the dearest shop is taken for you (ties: from the richest owner); you buy nothing.'],
+    ['超时会怎样：只掷 1 颗（有石桥也一样）；重掷时保留原点数；不加 2；抢铺或抢地标时自动拿最贵的（同价拿最有钱那家的）；购买时算不买。', 'On timeout: 1 die is rolled (even with a Bridge); a roll is kept; 2 is not added; the dearest shop or landmark is taken for you (ties: from the richest owner); you buy nothing.'],
     ['掉线的人没有特别处理，时间到了就按超时规则走。', 'A disconnected player is not skipped or replaced; the timeout rules play their turn.'],
     ['先手是房间里第一个加入的人，之后按加入顺序。', 'The first player to join the room goes first, then in joining order.'],
     ['抢铺时间掷 3 颗不用石桥，但掷 2 颗仍然要石桥。', 'In raid hours 3 dice need no Bridge, but 2 dice still do.'],
     ['对子只算正好 2 颗骰子。这回合掷出对子后才买下茶楼，也马上多走一回合。', 'Doubles only count on exactly two dice. Buying the Tea House right after rolling doubles gives the extra turn at once.'],
-    ['码头加的 2 算进总点数：11 加成 13 会劫富，12 加成 14 会抢铺。对子仍然算对子。', 'The Harbour\'s +2 counts in full: 11 becomes a raiding 13, 12 becomes a shop-taking 14. Doubles stay doubles.'],
-    ['收钱顺序：红铺（从你的上一家往回付）→ 蓝铺和绿铺 → 紫铺 → 13 劫富 → 保底铜钱。钱不够就付光，不欠债。', 'Payment order: red (starting with the player before you, going backwards), blue and green, purple, the 13 raid, the broke coin. You pay what you have; no debts.'],
+    ['码头加的 2 算进总点数：11 加成 13、12 加成 14，都会劫富。对子仍然算对子。', 'The Harbour\'s +2 counts in full: 11 becomes 13 and 12 becomes 14, and both raid. Doubles stay doubles.'],
+    ['收钱顺序：红铺（从你的上一家往回付）→ 蓝铺和绿铺 → 紫铺 → 13–14 劫富 → 保底铜钱。钱不够就付光，不欠债。', 'Payment order: red (starting with the player before you, going backwards), blue and green, purple, the 13–14 raid, the broke coin. You pay what you have; no debts.'],
     ['税吏亭一家一家收。你收到钱后变富，下一家的差额就变小。', 'The Tax Booth collects one rival at a time; as your purse grows, the next gap shrinks.'],
-    ['钱庄也能挡劫富，但挡不住抢铺。', 'The Bank can stop a raid, but not a shop being taken.'],
-    ['13 劫富时几个人一样有钱，拿座位上在你之前最近的那个。', 'If rivals tie for richest on a 13, the one nearest before you in turn order is hit.'],
+    ['钱庄也能挡劫富，但挡不住抢铺和抢地标。', 'The Bank can stop a raid, but not a shop or landmark being taken.'],
+    ['劫富时几个人一样有钱，拿座位上在你之前最近的那个。', 'If rivals tie for richest on a raid, the one nearest before you in turn order is hit.'],
     ['抢铺可以拿走开局送的麦田和包子铺，对手可能一张店都不剩。', 'Free starting shops can be taken too; a rival may end with no shops.'],
-    ['店铺限量（开局送的不占数量）。卖完变灰，要等补货。', 'Shelves are limited (free starting shops do not use them). A sold-out shop greys out until restocked.'],
+    ['被抢走地标的人马上失去它的效果，之后可以花钱重新建。', 'A player who loses a landmark loses its power at once and may buy it again later.'],
+    [`第 ${M.LATE.from} 轮前店铺限量（开局送的不占数量），卖完变灰，要等补货。`, `Before round ${M.LATE.from} shelves are limited (free starting shops do not use them), and a sold-out shop greys out until restocked.`],
     ['身家 = 手上铜钱 + 店铺原价 + 地标价（含已付天灯款）。花光铜钱不算穷。最少的几人并列就都发；所有人一样就不发。先罚夜巡款，再发接济。', 'Worth = coins + shops at list price + landmarks (lantern payments too), so spending does not make you poor. All tied for least get the gift; none if everyone is level. Watch fines come first, then the gift.'],
     ['涨价夜里“没人买过”指货架还是满的。补货不补满，所以买过的店不会再便宜。', 'On a price night "never bought" means a full shelf. Restocks never fill it, so a bought shop is never cheaper again.'],
     ['夜象不会连续两轮相同，下一个会提前显示。夜巡罚款只在那一轮开始时扣一次，所以要提前把钱花掉。', 'The same night never comes twice in a row and the next one is shown ahead. The watch fines once, as its round starts, so spend beforehand.'],
