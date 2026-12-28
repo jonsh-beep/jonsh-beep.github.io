@@ -19,7 +19,7 @@ export default function GamePreview() {
   const G = MINI[g]
   const { st, errs } = useMemo(() => {
     const ctx = { isHost: true, now: Date.now(), timer() {}, pid: 'a' }
-    const st = G.create(ids.slice(0, Number(q.get('n') || 6)), { ...G.defaults, ...(q.get('mode') ? { mode: q.get('mode') } : {}) }, ctx)
+    const st = G.create(ids.slice(0, Number(q.get('n') || 6)), { ...G.defaults, ...(q.get('mode') ? { mode: q.get('mode') } : {}), ...(q.get('edition') ? { edition: q.get('edition') } : {}) }, ctx)
     if (g === 'monopoly') { // play real turns so the board has owners, buildings and tokens spread out
       const cur = () => st.order[st.turn]
       for (let i = 0; i < steps * 6 && st.phase !== 'over'; i++) {
@@ -29,7 +29,7 @@ export default function GamePreview() {
       }
       while (st.phase !== 'roll' && st.phase !== 'buy' && st.phase !== 'over') G.onTimer(st, 'tm', ctx)
     } else if (q.get('bots')) { // let the computer players make this many rounds of moves
-      for (let i = 0; i < steps && st.phase !== 'over'; i++) {
+      for (let i = 0; st.phase !== 'over' && (i < steps || (q.get('until') && st.phase !== q.get('until') && i < steps + 40)); i++) { // &until=<phase> runs on to that screen
         let acted = false
         for (const id of st.order || ids.slice(0, Number(q.get('n') || 6))) { const m = BOTS[g]?.(st, id); if (m) { G.handle(st, id, { type: 'mg', ...m }, { ...ctx, pid: id }); acted = true } }
         if (!acted) G.onTimer?.(st, 'tm', ctx)

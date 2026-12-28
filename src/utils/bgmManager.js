@@ -9,7 +9,8 @@ const BY_MOOD = {
 }
 export const MOODS = Object.keys(BY_MOOD)
 export const GAME_BGM_MAP = Object.fromEntries(MOODS.flatMap((m) => BY_MOOD[m].map((g) => [g, m])))
-export const bgmFor = (game, stage) => (stage === 'game' && game ? GAME_BGM_MAP[game] || 'party' : 'lobby')
+// a crowned Empress turns the palace game into a fight, and the music with it
+export const bgmFor = (game, stage, mg) => (stage === 'game' && game ? (game === 'harem' && mg?.empress ? 'action' : GAME_BGM_MAP[game] || 'party') : 'lobby')
 // exact length of each loop (8 bars of 4 beats), so the mp3 encoder's padding is left outside the loop
 const LOOP = Object.fromEntries(Object.entries({ lobby: 80, strategy: 88, party: 112, mystery: 72, action: 128 }).map(([m, bpm]) => [m, (8 * 4 * 60) / bpm]))
 const MP3_DELAY = 1105 / 22050

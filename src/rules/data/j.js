@@ -1,60 +1,64 @@
-// Full rules for 后宫升级 (harem). See ./README.md.
+// Full rules for 凤位争夺战 (harem). See ./README.md.
 import * as E from '../../mini/harem/engine'
 
 const S = E.PACE.simple, A = E.PACE.advanced
 const both = (i) => [`${S.need[i]}（高级版 ${A.need[i]}）`, `${S.need[i]} (${A.need[i]} advanced)`]
-const rank = (i) => [E.RANKS[i].zh, E.RANKS[i].en, `日例 ${E.RANKS[i].pay} 两。${i === 0 ? '开局位份。' : `功绩要到 ${both(i)[0]}；低于这个数会降级。`}`, `Stipend ${E.RANKS[i].pay}. ${i === 0 ? 'Where everyone starts.' : `Needs ${both(i)[1]} merit; fall below that and you drop.`}`]
-const event = (k, when) => [E.EVENTS[k].zh, E.EVENTS[k].en, `${E.EVENTS[k].tz}${when ? '（高级版）' : ''}`, `${E.EVENTS[k].te}${when ? ' (advanced)' : ''}`]
+const rank = (i) => [E.RANKS[i].zh, E.RANKS[i].en, `日例 ${E.RANKS[i].pay} 两。${i === 0 ? '开局位份。' : `恩宠要到 ${both(i)[0]}；低于这个数会降级。`}`, `Stipend ${E.RANKS[i].pay}. ${i === 0 ? 'Where everyone starts.' : `Needs ${both(i)[1]} favour; fall below that and you drop.`}`]
 const tier = (k) => [E.TIERS[k].zh, E.TIERS[k].en, `办成：尽力 +${E.TIERS[k].work}，邀功 +${E.TIERS[k].boast}；办砸 −${E.TIERS[k].fail}。门槛 ${E.TIERS[k].d > 0 ? '+1' : E.TIERS[k].d < 0 ? '−1' : '不变'}。`, `Pass: work +${E.TIERS[k].work}, credit +${E.TIERS[k].boast}; fail −${E.TIERS[k].fail}. Target ${E.TIERS[k].d > 0 ? '+1' : E.TIERS[k].d < 0 ? '−1' : 'unchanged'}.`]
+const card = (k) => [`${E.CARDS[k].icon} ${E.CARDS[k].zh} ×${E.CARDS[k].n}`, `${E.CARDS[k].icon} ${E.CARDS[k].en} ×${E.CARDS[k].n}`, E.CARDS[k].tz, E.CARDS[k].te]
+const of = (kind) => Object.keys(E.CARDS).filter((k) => E.CARDS[k].kind === kind)
+const sum = (kind) => of(kind).reduce((a, k) => a + E.CARDS[k].n, 0)
 
 export default {
   harem: {
     win: [
-      ['最先被封为皇后的人赢。', 'The first to be crowned Empress wins.'],
-      ['精简版大约 10 天分出胜负，高级版大约 20 天。', 'The simple game takes about 10 days, the advanced one about 20.'],
-      [`封后分两步：升到皇贵妃且功绩满 ${both(E.EMPRESS)[0]}，就是「候封」（TV 上显示 ⏳）；第二天她那项宫务办成，当场封后。办砸或降级就要重来。`, `Two steps: an Imperial Consort with ${both(E.EMPRESS)[1]} merit is “waiting” (⏳ on the TV). If her errand passes next day she is crowned; a failure or a fall sends her back.`],
-      ['同一天多人达标：功绩高者胜，再比累计领过的日例。', 'If several qualify at once, the higher merit wins, then the larger total of stipends.'],
-      [`第 ${S.overtime} 天（高级版第 ${A.overtime} 天）之后进入加时：每个位份要求的功绩每天降 ${S.drop}（高级版 ${A.drop}），一定会有人封后。`, `After day ${S.overtime} (${A.overtime} advanced) it is overtime: every rank needs ${S.drop} (${A.drop}) less merit each day, so somebody is always crowned.`],
-      [`阵营模式（4 人起）：暗分牡丹党和海棠党，只知道自己是哪党。首位皇后那一党全胜。单数人时，人少一党里有两人开局互相知道。`, 'Faction mode (4+): two secret houses, Peony and Crabapple; you know only your own. The first Empress’s whole house wins. At an odd table two of the smaller house are told about each other.'],
+      [`爬到皇后，再守住 ${E.REIGN} 天，升为太后就赢。`, `Climb to Empress, hold the throne for ${E.REIGN} days, become Empress Dowager and win.`],
+      [`封后：当天早上已是皇贵妃，当天结算后恩宠够 ${both(E.EMPRESS)[0]}，而且后位空着。多人同时达标：恩宠高者胜，再比累计领过的日例。`, `Crowning: you began the day as Imperial Consort, you end it with ${both(E.EMPRESS)[1]} favour, and the throne is empty. Ties: more favour, then the larger total of stipends.`],
+      ['皇后有凤威（3–8 人是 2 或 3 点）。凤威掉光就被废为贵妃，可以爬回来。', 'The Empress has 2 or 3 points of standing. With none left she is deposed to Noble Consort, and may climb back.'],
+      [`精简版大约 ${S.overtime + 2} 天分出胜负，高级版大约 ${A.overtime + 4} 天。第 ${S.overtime} 天（高级版第 ${A.overtime} 天）之后加时：每个位份要求的恩宠每天降 ${S.drop}（高级版 ${A.drop}）。`, `The simple game takes about ${S.overtime + 2} days, the advanced about ${A.overtime + 4}. After day ${S.overtime} (${A.overtime} advanced) it is overtime: every rank needs ${S.drop} (${A.drop}) less favour each day.`],
+      [`最迟第 ${S.last} 天（高级版第 ${A.last} 天）结束：当时的皇后胜；没有皇后，位份最高的人胜。`, `The game ends on day ${S.last} (${A.last} advanced) at the latest: the Empress wins, or else the highest rank.`],
     ],
     items: [
       ['一天做什么', 'Each day'],
-      ['内务府', 'The treasury', '第 2 天起，位份最高的人（同级比功绩）挑一人：赏（今天日例加倍）或扣（今天没有日例）。不能连续两天对同一人。', 'From day 2 the highest rank (merit breaks ties) doubles one woman’s stipend or stops it. Not the same woman twice running.'],
-      ['宫务', 'Errands', '3–4 人每天 2 项，5–8 人 3 项，每项名额 = 人数 ÷ 项数（进一）。没选的人自动补位。', 'Two errands at 3–4 players, three at 5–8, each with players ÷ errands places (rounded up). The undecided are placed automatically.'],
-      ['点数', 'Your draw', '每天暗摸 1–3 点。一项宫务要「人数 × 2 − 1」点才办成，一个人办要 2 点。', 'You draw 1–3 in secret. An errand needs twice its people minus one; a lone worker needs 2.'],
-      ['两个行动', 'Two actions', '每天暗中做两件事：① 办差（尽力或邀功）② 一个小动作（挑一个，也可以不做）。两件一起长按呈奏。', 'Each day, in secret: ① work your errand (work hard or take credit) and ② one small move (optional). Both are sent with one press.'],
-      ['一个人办差', 'Alone on an errand', `办成只得 +${E.TRICK.solo}（娘娘们扎堆才有功绩）。门槛照旧，别人一样能射你这项。`, `A pass earns only ${E.TRICK.solo}. The target is unchanged and others can still sabotage you.`],
-      ['① 办差', '① Your errand'],
-      ['尽力办差', 'Work hard', `出摸到的点数。办成 +${E.TIERS.mid.work} 功绩，办砸 −${E.TIERS.mid.fail}。答应、常在、贵人办成多 +1。`, `Give your draw. Pass +${E.TIERS.mid.work} merit, fail −${E.TIERS.mid.fail}. The three lowest ranks get +1 on a pass.`],
-      ['借势邀功', 'Take credit', `只出 1 点。办成 +${E.TIERS.mid.boast}，办砸 −${E.TIERS.mid.fail}。一个人办差不能邀功。`, `Give only 1. Pass +${E.TIERS.mid.boast}, fail −${E.TIERS.mid.fail}. Not on an errand of one.`],
-      ['② 小动作（每天最多一个）', '② One small move a day'],
-      ['使绊子', 'Sabotage', `花 1 支冷箭，任选一项宫务 −1。害它办砸，第二天你功绩 +${E.TRICK.hit}。每人开局 ${E.ARROWS} 支，首次升到嫔再得 1 支，最多 ${E.MAX_ARROWS} 支。`, `Costs an arrow: any errand −1. Sink it and you gain ${E.TRICK.hit} merit next day. ${E.ARROWS} arrows each, one more on first reaching Concubine, ${E.MAX_ARROWS} at most.`],
-      ['帮一把', 'Lend a hand', `别人的一项 +1。办成了你功绩 +${E.TRICK.help}。`, `Another errand +1. If it passes you gain ${E.TRICK.help}.`],
-      ['打扮', 'Dress up', `${E.PRICE.dress} 两。翻牌子多 ${E.FAVOR.dress} 支签。`, `${E.PRICE.dress} silver. ${E.FAVOR.dress} extra lots in the Emperor’s draw.`],
-      ['护身', 'Shield', `${E.PRICE.guard} 两。这次办砸只扣一半。`, `${E.PRICE.guard} silver. A failure costs you half.`],
-      ['加成', 'Boost', `${E.PRICE.buff} 两，高级版。自己这项多 1 点。不能连着两天用。`, `${E.PRICE.buff} silver, advanced. One more point on your errand. Not two days running.`],
-      ['皇上翻牌子', 'The Emperor’s tablet', `每天抽一人：功绩 +${E.FAVOR.merit}，赏银 ${E.FAVOR.silver} 两。人人 1 支签，差事办成多 1 支，打扮多 ${E.FAVOR.dress} 支。昨天被翻到的人今天不进抽签。`, `Each day one is drawn: +${E.FAVOR.merit} merit and ${E.FAVOR.silver} silver. Everyone has a lot, a passed errand adds one, dressing up adds ${E.FAVOR.dress}. Yesterday’s favourite sits out.`],
-      ['树大招风', 'Tall poppy', `昨天得宠的人，她的宫务被使绊子害砸，下手的人功绩再多 ${E.FAVOR.shot}。`, `Sink the errand of yesterday’s favourite and the saboteur earns ${E.FAVOR.shot} more.`],
+      ['① 选宫务', '① Pick an errand', '3–4 人每天 2 项，5–8 人 3 项，每项名额 = 人数 ÷ 项数（进一）。没选的人自动补位。和谁一组，就是帮谁或害谁。', 'Two errands at 3–4 players, three at 5–8, each with players ÷ errands places (rounded up). The undecided are placed for them. Whom you join is whom you help or hurt.'],
+      ['② 办差', '② Work it', `每天暗摸 1–3 点。一项宫务要「人数 × 2 − 1」点才办成。尽力：出摸到的点数，办成 +${E.TIERS.mid.work}。邀功：只出 1 点，办成 +${E.TIERS.mid.boast}。办砸一律 −${E.TIERS.mid.fail}。嫔以下办成多 +1。`, `You draw 1–3 in secret. An errand needs twice its people minus one. Work hard: give your draw, pass +${E.TIERS.mid.work}. Take credit: give 1, pass +${E.TIERS.mid.boast}. A failure costs ${E.TIERS.mid.fail}. Below Concubine a pass earns one more.`],
+      ['一个人办差', 'Alone on an errand', `要 2 点，办成只得 +${E.GAIN.solo}，而且不能邀功。`, `Needs 2, earns only ${E.GAIN.solo}, and there is nobody to take credit from.`],
+      ['③ 出一张牌', '③ Play a card', `最多一张，也可以不出。开局 ${E.START_HAND} 张，每天早上抽 1 张（位份最低的人多抽 1 张），手牌最多 ${E.HAND} 张，其中防御牌最多 ${E.WARDS} 张。和办差一起长按呈奏。`, `One at most, or none. ${E.START_HAND} to start, one each morning (one more for the lowest rank), ${E.HAND} at most, no more than ${E.WARDS} of them wards. Sent together with your errand.`],
+      ['加抽', 'Extra draw', `${E.BUY} 两抽 1 张，每天一次。这是银两唯一的用处。`, `${E.BUY} silver buys one card, once a day. It is what silver is for.`],
+      ['翻牌子', 'The Emperor’s tablet', `每天抽一人：恩宠 +${E.FAVOR.merit}，赏银 ${E.FAVOR.silver} 两。人人 1 支签，差事办成多 1 支。昨天被翻到的人今天不进抽签。`, `Each day one is drawn: +${E.FAVOR.merit} favour and ${E.FAVOR.silver} silver. Everyone has a lot, a passed errand adds one. Yesterday’s favourite sits out.`],
+      ['结盟（嫔以上）', 'Alliances (Concubine up)', '精简版：邀一位同级或更低的人结金兰，一辈子一次。高级版：暗党最多 3 人，互相看得到当天选择。盟友同组办砸，扣得少（精简版最多扣 2，高级版扣一半）。', 'Simple: swear sisterhood with one of your rank or below, once a game. Advanced: a secret faction of up to three who see each other’s choice. Allies on a failed errand lose less (2 at most, or half).'],
+      ['凤位大战（有皇后时）', 'The battle for the throne'],
+      ['打掉凤威', 'Hurting her', '四种打法：她的差事办砸、宫斗牌打中她、挑战赢她、联名废后。3–4 人当天中任意一种，凤威 −1；5 人以上要同一天中两种才 −1。每天最多 −1。', 'Four ways: her errand fails, a scheme card hits her, someone beats her in a contest, or a petition carries. At 3–4 players any one costs her a point; from 5 players two different ones on the same day are needed. One point a day at most.'],
+      ['📜 联名废后', '📜 The petition', `办差时选签或不签。其他人过半签了就成：签的人各 +${E.SIGN}。没过半：名字公开，各 −${E.SIGN}。`, `Sign or not with your errand. If more than half of the others sign, it carries: +${E.SIGN} each. If not, the names are read out: −${E.SIGN} each.`],
+      ['最后一击', 'The last blow', `她掉光凤威那天出手的人（使绊子、宫斗牌、挑战），各 +${E.LAST_BLOW}。`, `Whoever struck on the day she fell (sabotage, scheme or contest) gets +${E.LAST_BLOW}.`],
+      ['凤印：禁足', 'The seal: confine', '皇后每天禁足一人（不能连续两天同一人）：那人今天不能出牌、联名、加抽。', 'Each day the Empress confines one (not the same two days running): no card, signature or extra draw for her.'],
+      ['凤印：日例', 'The seal: stipends', '还可以挑一人：赏（今天日例加倍）或扣（今天没有日例）。', 'She may also double one woman’s stipend, or stop it, for the day.'],
       ['位份', 'Ranks'],
       rank(0), rank(1), rank(2), rank(3), rank(4), rank(5), rank(6),
-      ['皇后', 'Empress', `日例 ${E.RANKS[E.EMPRESS].pay} 两。先「候封」，再办成一次宫务。功绩要 ${both(E.EMPRESS)[0]}。`, `Stipend ${E.RANKS[E.EMPRESS].pay}. Be “waiting” first, then pass one more errand. Needs ${both(E.EMPRESS)[1]} merit.`],
-      ['嫔位以上：多几种小动作', 'More moves from Concubine up'],
-      ['结金兰', 'Sworn sister', '精简版。邀一位同级或更低的人，一辈子一次。两人同组办砸，每人最多扣 2。', 'Simple edition. Invite one of your rank or below, once per game. On the same failed errand neither loses more than 2.'],
-      ['冷宫暗党', 'Secret faction', '高级版。邀同级或更低的人，最多 3 人，互相看得到当天选择。两人以上同组办砸，只扣一半。', 'Advanced. Up to three, invited from your rank or below, who see each other’s choice. Two or more on a failed errand lose half.'],
-      ['打探', 'Spy', `高级版，${E.PRICE.spy} 两。翻牌后私下看到一人怎么办差、出了几点、做了什么小动作。`, `Advanced, ${E.PRICE.spy} silver. After the reveal you learn how one woman worked, her points and her move.`],
-      ['买冷箭', 'Buy an arrow', `高级版，${E.PRICE.arrow} 两。`, `Advanced, ${E.PRICE.arrow} silver.`],
-      ['垂帘听政', 'Wager', `高级版。押一项自己没参与的宫务成或败，押中得 ${E.TRICK.bet} 两（不给功绩）。`, `Advanced. Bet on an errand you are not on: ${E.TRICK.bet} silver if right (no merit).`],
-      ['听壁角', 'Listening in', '高级版。嫔位以上每天自动知道一共有几个绊子。', 'Advanced. From Concubine up you learn how much sabotage there was each day.'],
-      ['戏码（精简版每 3 天一条，高级版第 2 天起每天一条）', 'Palace events (every third day; every day from 2 when advanced)'],
-      event('letter'), event('soup'), event('doctor'), event('drunk'), event('dowager', true), event('poor', true),
+      ['皇后', 'Empress', `日例 ${E.RANKS[E.EMPRESS].pay} 两。恩宠要到 ${both(E.EMPRESS)[0]}，后位空着才封。只有一位。`, `Stipend ${E.RANKS[E.EMPRESS].pay}. Needs ${both(E.EMPRESS)[1]} favour and an empty throne. There is only one.`],
+      ['太后', 'Empress Dowager', `皇后守住 ${E.REIGN} 天就是太后：游戏结束，她赢。`, `An Empress who lasts ${E.REIGN} days: the game ends and she wins.`],
+      [`恩宠牌（两个版本都有，共 ${sum('favour')} 张）`, `Favour cards (both editions, ${sum('favour')})`],
+      ...of('favour').map(card),
+      [`宫斗牌（匿名，嫔以下不会中，共 ${sum('scheme')} 张）`, `Scheme cards (anonymous, never on anyone below Concubine, ${sum('scheme')})`],
+      ...of('scheme').map(card),
+      [`防御牌（自动生效，共 ${sum('ward')} 张）`, `Ward cards (they play themselves, ${sum('ward')})`],
+      ...of('ward').map(card),
+      [`挑战牌（高级版，当众比点数，共 ${sum('contest')} 张）`, `Contest cards (advanced, fought in the open, ${sum('contest')})`],
+      ...of('contest').map(card),
+      [`事件牌（高级版，早上抽到立刻发生，共 ${sum('event')} 张）`, `Event cards (advanced, they happen at once, ${sum('event')})`],
+      ...of('event').map(card),
+      [`特殊牌（高级版，共 ${sum('special')} 张）`, `Special cards (advanced, ${sum('special')})`],
+      ...of('special').map(card),
       ['宫务风险（高级版）', 'Errand risk (advanced)'],
       tier('safe'), tier('mid'), tier('risk'),
     ],
     hidden: [
-      ['功绩是公开的，TV 上有功绩榜。银两和冷箭数只有自己看得到；TV 不公布谁选了什么。', 'Merit is public and ranked on the TV. Only you see your silver and arrows; the TV never shows who chose what.'],
-      ['使绊子是偷偷做的：自己照常办差、照常领功绩。只有「没有绊子就能办成」的差事被害砸，才算绊成。', 'Sabotage is secret: you still work your own errand and earn as usual. It counts only if the errand would have passed without it.'],
-      ['绊成的功绩第二天结算才到账，当天看不出是谁。绊子没成，冷箭照样用掉。', 'The reward for sabotage arrives a day later, so nothing shows that day. A failed attempt still spends the arrow.'],
-      ['功绩最多攒到下一级的门槛，每天最多升或降一级。掉到嫔以下，暗阁上锁，结盟作废。', 'Merit is capped at the next rank’s threshold, and you move one rank a day at most. Fall below Concubine and the back room locks and your alliances end.'],
+      ['恩宠是公开的，TV 上有恩宠榜；每个人手里几张牌也公开。牌面和银两只有自己看得到。', 'Favour and the number of cards are public. Which cards and how much silver only you can see.'],
+      ['宫斗牌是匿名的：TV 只说今天暗中出手几次，终局才公开是谁。', 'Schemes are anonymous: the TV says only how many there were, and names them at the end.'],
+      ['使绊子只有把「本来能办成」的差事害砸才算绊成，恩宠第二天到账。', 'Sabotage counts only if the errand would have passed without it, and the favour arrives a day later.'],
+      ['护身符挡下一张针对你的牌就用掉了。使绊子打的是一组人：组里任何一个有护身符或反咬一口的，都能挡下。', 'A ward is used up by the card it blocks. Sabotage aims at a team: any ward among them stops it.'],
+      ['恩宠最多攒到下一级的门槛，每天最多升或降一级。掉到嫔以下，结盟作废。', 'Favour is capped at the next rank’s threshold, and you move one rank a day at most. Fall below Concubine and your alliances end.'],
+      ['超时没选：差事自动补位，办差按「尽力」、不出牌、不联名。皇后超时没禁足，今天就没人禁足。', 'Out of time: you are placed on an errand, work hard, play nothing and sign nothing. An Empress out of time confines nobody.'],
     ],
   },
 }

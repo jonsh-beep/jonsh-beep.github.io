@@ -8,35 +8,52 @@ const make = (n = 4, settings = {}) => E.create(ids(n), settings, ctx)
 const need = (st) => E.paceOf(st.advanced).need, S = E.PACE.simple
 const next = (st) => E.handle(st, st.order[0], { a: 'next' }, host)
 const act = (st, p, m) => E.handle(st, p, m, ctx)
-const off = (st) => { st.event = null; st.eventData = null } // keep a test free of round events
-// put everyone on the errands a test names (the rest are filled in), then fix the draws
+let serial = 1000
+const give = (st, p, k) => { const c = { u: serial++, k }; st.hand[p].push(c); return c }
+const play1 = (st, p, k, extra = {}, more = {}) => act(st, p, { a: 'act', do: 'work', card: { u: give(st, p, k).u, ...extra }, ...more })
+// put everyone on the errands a test names (the rest are filled in), with empty hands and fixed draws
 const seat = (st, teams, draw = 3) => {
-  off(st)
-  st.boss = null
+  st.event = null; st.eventData = null
+  st.order.forEach((p) => { st.hand[p] = [] })
   teams.forEach((team, k) => team.forEach((p) => { st.seats[p] = k }))
   next(st)
   st.order.forEach((p) => { st.draw[p] = draw })
 }
-// the Emperor's pick is random: in a test he always favours the last seat, so merit can be counted
+// the Emperor's pick is random: in a test he always favours the last seat, so favour can be counted
 const play = (st, how = {}) => {
   const dice = vi.spyOn(Math, 'random').mockReturnValue(0.999)
-  st.order.forEach((p) => { if (st.phase === 'plan') expect(act(st, p, { a: 'act', do: 'work', ...how[p] })).toBeNull() })
+  st.order.forEach((p) => { if (st.phase === 'plan' && !st.acts[p]) expect(act(st, p, { a: 'act', do: 'work', ...how[p] })).toBeNull() })
   dice.mockRestore()
 }
-const calm = (st) => { st.hot = null }
 const two = [['a', 'b'], ['c', 'd']]
+const day = (st, p) => E.priv(st, p).notes.filter((n) => n.k === 'result').at(-1)
+const crown = (st, p) => { st.empress = p; st.rank[p] = E.EMPRESS; st.merit[p] = need(st)[E.EMPRESS]; st.power = E.powerFor(st.order.length, st.advanced); st.reign = 0 }
 
 describe('the table', () => {
-  it.each([3, 4, 5, 6, 7, 8])('%i players start as attendants with arrows and silver', (n) => {
+  it.each([3, 4, 5, 6, 7, 8])('%i players start as attendants with three cards', (n) => {
     const st = make(n)
     expect(st.phase).toBe('pick')
     expect(st.tasks).toHaveLength(n <= 4 ? 2 : 3)
     expect(E.slotsFor(n) * st.tasks.length).toBeGreaterThanOrEqual(n)
-    st.order.forEach((p) => expect([st.rank[p], st.arrows[p], st.silver[p]]).toEqual([0, 2, 100]))
+    st.order.forEach((p) => {
+      expect([st.rank[p], st.silver[p], st.hand[p].length]).toEqual([0, 100, 3])
+      st.hand[p].forEach((c) => expect(E.CARDS[c.k].kind).not.toBe('event'))
+    })
   })
   it('refuses the wrong size', () => {
     expect(make(2).error).toBeTruthy()
-    expect(E.create(ids(3), { mode: 'faction' }, ctx).error).toBeTruthy()
+    expect(E.create([...ids(8), 'i'], {}, ctx).error).toBeTruthy()
+  })
+  it('has 30 cards when simple and 52 when advanced', () => {
+    const count = (st) => st.deck.length + st.discard.length + st.order.reduce((n, p) => n + st.hand[p].length, 0)
+    expect(count(make(4))).toBe(30)
+    expect(count(make(4, { edition: 'advanced' }))).toBe(52)
+  })
+  it('never deals a third ward into one hand', () => {
+    for (let game = 0; game < 40; game++) {
+      const st = make(8, { edition: 'advanced' })
+      st.order.forEach((p) => expect(st.hand[p].filter((c) => E.CARDS[c.k].kind === 'ward').length).toBeLessThanOrEqual(E.WARDS))
+    }
   })
   it('will not overfill an errand, and fills in whoever did not choose', () => {
     const st = make(4)
@@ -46,13 +63,15 @@ describe('the table', () => {
     next(st)
     expect(st.phase).toBe('plan')
     expect([E.members(st, 0).length, E.members(st, 1).length]).toEqual([2, 2])
-    st.order.forEach((p) => expect(st.draw[p]).toBeGreaterThanOrEqual(1))
   })
-  it('deals as soon as everyone has chosen', () => {
+  it('waits for the Empress to use her seal before dealing', () => {
     const st = make(4)
-    off(st)
+    crown(st, 'a')
     two.forEach((team, k) => team.forEach((p) => act(st, p, { a: 'seat', k })))
+    expect(st.phase).toBe('pick')
+    expect(act(st, 'a', { a: 'confine', p: 'c' })).toBeNull()
     expect(st.phase).toBe('plan')
+    expect(st.confined).toBe('c')
   })
 })
 
@@ -60,157 +79,242 @@ describe('an errand', () => {
   it('passes on enough points and pays the workers, with one extra for the low ranks', () => {
     const st = make(4)
     seat(st, two)
-    st.merit.a = 1
     st.rank.c = 3; st.merit.c = need(st)[3]
     play(st)
     expect(st.results.tasks.map((t) => [t.total, t.need, t.pass])).toEqual([[6, 3, true], [6, 3, true]])
-    expect(st.merit.a).toBe(6)
-    expect(st.rank.a).toBe(1)
-    expect(st.rank.c).toBeGreaterThanOrEqual(3)
+    expect(st.merit.a).toBe(E.TIERS.mid.work + 1)
+    expect(st.merit.c).toBe(need(st)[3] + E.TIERS.mid.work)
+    expect([st.rank.a, st.rank.b]).toEqual([1, 1]) // five is just enough to rise
   })
-  const day = (st, p) => E.priv(st, p).notes.filter((n) => n.k === 'result').at(-1)
-  const shoot = (k) => ({ trick: { t: 'shoot', k } })
-  it('lets an outsider sink an errand, and pays for it a day later', () => {
-    const st = make(4)
-    seat(st, two, 3)
-    st.draw.a = 2; st.draw.b = 1 // 3 of 3: one sabotage is enough
-    play(st, { c: shoot(0) })
-    expect(st.results.tasks[0]).toMatchObject({ total: 2, pass: false })
-    expect([st.merit.a, st.merit.b]).toEqual([0, 0])
-    expect(day(st, 'c')).toMatchObject({ shot: true, hit: true, pass: true })
-    expect(st.owed.c).toBe(E.TRICK.hit)
-    expect(st.arrows.c).toBe(E.ARROWS - 1)
-    next(st)
-    seat(st, two)
-    play(st)
-    expect(day(st, 'c').arrived).toBe(E.TRICK.hit)
-    expect(st.owed.c).toBe(0)
-  })
-  it('pays nothing for sabotage that changes nothing', () => {
-    const lost = make(4)
-    seat(lost, two, 1) // fails on its own
-    play(lost, { c: shoot(0) })
-    expect([lost.owed.c, lost.arrows.c]).toEqual([0, 1])
-    const won = make(4)
-    seat(won, two, 3) // 6 - 1 still passes
-    play(won, { c: shoot(0) })
-    expect(won.results.tasks[0]).toMatchObject({ total: 5, pass: true })
-    expect(won.owed.c).toBe(0)
-  })
-  it('lets a helping hand save another errand and earn a little', () => {
-    const st = make(4)
-    seat(st, two, 3)
-    st.draw.a = st.draw.b = 1
-    expect(act(st, 'a', { a: 'act', do: 'work', trick: { t: 'help', k: 0 } })).toMatch(/别人/)
-    play(st, { c: { trick: { t: 'help', k: 0 } } })
-    expect(st.results.tasks[0]).toMatchObject({ total: 3, pass: true })
-    expect(day(st, 'c').help).toBe(E.TRICK.help)
-    expect(day(st, 'd').help).toBe(0)
-    expect(st.merit.c).toBe(st.merit.d - E.FAVOR.merit + E.TRICK.help)
-  })
-  it('counts little for one alone on an errand, who can still be sabotaged', () => {
+  it('asks a lone worker for two points and pays little for it', () => {
+    expect([E.needFor(1), E.needFor(2), E.needFor(3), E.needFor(3, 'risk')]).toEqual([2, 3, 5, 6])
     const st = make(3)
     seat(st, [['a', 'b'], ['c']])
     play(st)
-    expect(day(st, 'c').errand).toBe(E.TRICK.solo)
-    expect(day(st, 'a').errand).toBeGreaterThan(E.TRICK.solo)
-    const hit = make(3)
-    seat(hit, [['a', 'b'], ['c']], 2)
-    play(hit, { a: shoot(1) })
-    expect(hit.results.tasks[1]).toMatchObject({ total: 1, pass: false })
+    expect(day(st, 'c').parts.errand).toBe(E.GAIN.solo)
+    expect(act(make(3), 'a', { a: 'act', do: 'boast' })).toBeNull() // not the time: ignored
   })
-  it('halves the loss behind a shield', () => {
-    const st = make(4)
-    seat(st, two, 1)
-    st.rank.a = st.rank.b = 2; st.merit.a = st.merit.b = 8
-    play(st, { a: { trick: { t: 'guard' } } })
-    expect(st.merit.a).toBe(7)
-    expect(st.merit.b).toBe(5)
-    expect(st.silver.a).toBeGreaterThanOrEqual(30)
-  })
-  it('refuses credit alone, an empty quiver and what this edition does not have, keeping the turn open', () => {
+  it('refuses credit alone and keeps the turn open', () => {
     const st = make(3)
     seat(st, [['a', 'b'], ['c']])
     expect(act(st, 'c', { a: 'act', do: 'boast' })).toMatch(/邀功/)
-    st.arrows.a = 0
-    expect(act(st, 'a', { a: 'act', do: 'work', trick: { t: 'shoot', k: 1 } })).toMatch(/冷箭/)
-    expect(act(st, 'a', { a: 'act', do: 'work', trick: { t: 'buff' } })).toMatch(/这一版/)
     expect(st.acts).toEqual({})
   })
-  it('will not sell the boost two days running', () => {
-    const st = make(4, { edition: 'advanced' })
-    seat(st, two)
-    st.silver.a = 1000
-    play(st, { a: { trick: { t: 'buff' } } })
-    expect(day(st, 'a').v).toBe(4)
-    next(st)
-    seat(st, two)
-    expect(act(st, 'a', { a: 'act', do: 'work', trick: { t: 'buff' } })).toMatch(/昨天/)
-    expect(E.priv(st, 'a').cooling).toBe(true)
+  it('halves nothing for strangers: everyone on a failed errand pays in full', () => {
+    const st = make(4)
+    seat(st, two, 1)
+    st.merit.a = st.merit.c = 4; st.rank.a = st.rank.c = 0
+    play(st)
+    expect([st.merit.a, st.merit.c]).toEqual([1, 1])
   })
-  it('leaves last day’s favourite out of the draw, and will not sell her a dress for it', () => {
+})
+
+describe('favour cards', () => {
+  it('pearls always count, the dance only on a pass, and help saves an errand', () => {
+    const st = make(4)
+    seat(st, two, 3)
+    st.draw.a = st.draw.b = 1
+    play1(st, 'a', 'dance')
+    play1(st, 'c', 'help', { errand: 0 })
+    play1(st, 'd', 'pearl')
+    play(st)
+    expect(st.results.tasks[0]).toMatchObject({ total: 3, pass: true })
+    expect(day(st, 'a').parts.dance).toBe(E.GAIN.dance)
+    expect(day(st, 'c').parts.help).toBe(E.GAIN.help)
+    expect(day(st, 'd').parts.pearl).toBe(E.GAIN.pearl)
+  })
+  it('help is only for somebody else’s errand', () => {
+    const st = make(4)
+    seat(st, two)
+    expect(play1(st, 'a', 'help', { errand: 0 })).toMatch(/别人/)
+    expect(st.acts.a).toBeUndefined()
+    expect(st.hand.a).toHaveLength(1)
+  })
+  it('dressing up adds lots, but not for yesterday’s favourite', () => {
     const st = make(4)
     seat(st, two)
     play(st)
     expect(st.hot).toBe('d')
     next(st)
     seat(st, two)
-    expect(act(st, 'd', { a: 'act', do: 'work', trick: { t: 'dress' } })).toMatch(/得宠/)
+    expect(play1(st, 'd', 'dress')).toMatch(/得宠/)
+    st.hand.d = []
+    expect(play1(st, 'c', 'dress')).toBeNull()
     play(st)
-    expect(st.hot).toBe('c')
     expect(day(st, 'd').lots).toBe(0)
+    expect(day(st, 'c').lots).toBe(2 + E.FAVOR.dress)
   })
-  it('asks a lone worker for two points', () => {
-    expect(E.needFor(1)).toBe(2)
-    expect(E.needFor(2)).toBe(3)
-    expect(E.needFor(3)).toBe(5)
-    expect(E.needFor(3, 'risk')).toBe(6)
+})
+
+describe('schemes and wards', () => {
+  const noble = (st, ...who) => who.forEach((p) => { st.rank[p] = E.PIN; st.merit[p] = need(st)[E.PIN] })
+  it('cannot touch anyone below Concubine', () => {
+    const st = make(4)
+    seat(st, two)
+    expect(play1(st, 'a', 'tattle', { p: 'b' })).toMatch(/嫔/)
+    expect(play1(st, 'a', 'trip', { errand: 1 })).toMatch(/嫔/)
+  })
+  it('sabotage sinks an errand in secret and pays a day later', () => {
+    const st = make(4)
+    seat(st, two, 3)
+    noble(st, 'a')
+    st.draw.a = 2; st.draw.b = 1 // 3 of 3: one sabotage is enough
+    play1(st, 'c', 'trip', { errand: 0 })
+    play(st)
+    expect(st.results.tasks[0]).toMatchObject({ total: 2, pass: false })
+    expect(st.owed.c).toBe(E.GAIN.trip)
+    expect(st.results.schemes).toBe(1)
+    expect(JSON.stringify(E.pub(st))).not.toMatch(/"trip"/)
+    next(st)
+    seat(st, two)
+    play(st)
+    expect(day(st, 'c').parts.arrived).toBe(E.GAIN.trip)
+  })
+  it('pays nothing for sabotage that changes nothing', () => {
+    const st = make(4)
+    seat(st, two, 3)
+    noble(st, 'a')
+    play1(st, 'c', 'trip', { errand: 0 }) // 6 - 1 still passes
+    play(st)
+    expect(st.owed.c).toBe(0)
+  })
+  it('a charm blocks a scheme and is used up', () => {
+    const st = make(4)
+    seat(st, two)
+    noble(st, 'b')
+    give(st, 'b', 'charm')
+    play1(st, 'a', 'tattle', { p: 'b' })
+    play(st)
+    expect(day(st, 'b').parts.tattle).toBeUndefined()
+    expect(st.hand.b).toHaveLength(0)
+    expect(E.priv(st, 'a').notes.some((n) => n.k === 'blocked')).toBe(true)
+  })
+  it('a bite blocks it and costs the schemer', () => {
+    const st = make(4)
+    seat(st, two)
+    noble(st, 'b')
+    give(st, 'b', 'bite')
+    play1(st, 'c', 'tattle', { p: 'b' })
+    play(st)
+    expect(day(st, 'c').parts.bite).toBe(-E.GAIN.bite)
+    expect(day(st, 'b').parts.tattle).toBeUndefined()
+  })
+  it('tales cost favour, a theft takes a card, and discord breaks an alliance', () => {
+    const st = make(4)
+    seat(st, two)
+    noble(st, 'b', 'c')
+    play1(st, 'a', 'tattle', { p: 'b' })
+    give(st, 'c', 'pearl')
+    play1(st, 'd', 'steal', { p: 'c' })
+    play(st)
+    expect(day(st, 'b').parts.tattle).toBe(-E.GAIN.tattle)
+    expect(st.hand.c).toHaveLength(0)
+    expect(st.hand.d.map((c) => c.k)).toEqual(['pearl'])
+
+    const t = make(4)
+    seat(t, two)
+    noble(t, 'a', 'b')
+    act(t, 'a', { a: 'invite', p: 'b' }); act(t, 'b', { a: 'answer', yes: true })
+    play1(t, 'c', 'rift', { p: 'b' })
+    play(t)
+    expect(E.friends(t, 'a')).toEqual([])
+  })
+})
+
+describe('contests', () => {
+  const fight = (k, mine, hers, advanced = 'advanced') => {
+    const st = make(4, { edition: advanced })
+    seat(st, two)
+    st.draw.a = mine; st.draw.c = hers
+    st.merit.a = st.merit.c = 10
+    st.tasks.forEach((t) => { t.tier = 'mid' })
+    play1(st, 'a', k, { p: 'c' })
+    play(st)
+    return st
+  }
+  it('the higher draw takes three favour from the lower, in the open', () => {
+    const st = fight('beauty', 3, 1)
+    expect(E.pub(st).results.contests[0]).toMatchObject({ a: 'a', b: 'c', av: 3, bv: 1, winner: 'a' })
+    expect([day(st, 'a').parts.contest, day(st, 'c').parts.contest]).toEqual([E.GAIN.contest, -E.GAIN.contest])
+  })
+  it('the lower shot wins the shuttlecock, and a draw changes nothing', () => {
+    expect(fight('shuttle', 1, 3).results.contests[0].winner).toBe('a')
+    expect(fight('poem', 2, 2).results.contests[0].winner).toBeNull()
+  })
+  it('snatching snacks moves silver, not favour', () => {
+    const st = fight('snack', 3, 1)
+    expect(day(st, 'c').coins.snack).toBe(-E.GAIN.snack)
+    expect(day(st, 'a').coins.snack).toBe(E.GAIN.snack)
+    expect(day(st, 'a').parts.contest).toBeUndefined()
+  })
+})
+
+describe('silver and alliances', () => {
+  it('buys one card a day', () => {
+    const st = make(4)
+    seat(st, two)
+    st.silver.a = 500
+    expect(act(st, 'a', { a: 'buy' })).toBeNull()
+    expect([st.silver.a, st.hand.a.length]).toEqual([400, 1])
+    expect(act(st, 'a', { a: 'buy' })).toMatch(/一天/)
+    st.silver.b = 0
+    expect(act(st, 'b', { a: 'buy' })).toMatch(/银两/)
+  })
+  it('sworn sisters are from Concubine up, once, and lose less together', () => {
+    const st = make(6)
+    seat(st, [['a', 'b'], ['c', 'd'], ['e', 'f']], 1)
+    expect(act(st, 'a', { a: 'invite', p: 'b' })).toMatch(/嫔/)
+    st.order.forEach((p) => { st.rank[p] = E.PIN; st.merit[p] = need(st)[E.PIN] + 3 })
+    expect(act(st, 'a', { a: 'invite', p: 'b' })).toBeNull()
+    act(st, 'b', { a: 'answer', yes: true })
+    expect(E.friends(st, 'a')).toEqual(['b'])
+    play(st)
+    expect(day(st, 'a').parts.errand).toBe(-2)
+    expect(day(st, 'c').parts.errand).toBe(-E.TIERS.mid.fail)
+  })
+  it('a faction holds three at most and sees its own choices', () => {
+    const st = make(6, { edition: 'advanced' })
+    seat(st, [['a', 'b'], ['c', 'd'], ['e', 'f']])
+    st.order.forEach((p) => { st.rank[p] = E.PIN; st.merit[p] = need(st)[E.PIN] })
+    act(st, 'a', { a: 'invite', p: 'b' }); act(st, 'b', { a: 'answer', yes: true })
+    act(st, 'b', { a: 'invite', p: 'c' }); act(st, 'c', { a: 'answer', yes: true })
+    expect(E.friends(st, 'a').sort()).toEqual(['b', 'c'])
+    expect(act(st, 'c', { a: 'invite', p: 'd' })).toMatch(/3/)
+    act(st, 'b', { a: 'act', do: 'work' })
+    expect(E.priv(st, 'a').friendActs).toEqual([{ p: 'b', do: 'work', card: null }])
+    expect(E.priv(st, 'd').friendActs).toEqual([])
   })
 })
 
 describe('rank', () => {
-  it('moves one step at a time, up or down', () => {
-    const st = make(4)
+  it('moves one step a day, and a golden pardon stops a fall', () => {
+    const st = make(4, { edition: 'advanced' })
     seat(st, two)
     st.merit.a = 100
-    st.rank.c = 4; st.merit.c = 0
+    st.rank.c = 4; st.merit.c = 0; st.rank.d = 4; st.merit.d = 0
+    give(st, 'd', 'pardon')
     st.draw.c = st.draw.d = 1
+    st.tasks.forEach((t) => { t.tier = 'mid' })
     play(st)
     expect(st.rank.a).toBe(1)
-    expect(st.rank.c).toBeLessThanOrEqual(4)
-    expect(st.results.moves.find((m) => m.p === 'c')).toEqual({ p: 'c', up: false })
+    expect(st.rank.c).toBe(3)
+    expect(st.rank.d).toBe(4)
+    expect(st.hand.d).toHaveLength(0)
   })
-  it('gives one extra arrow on first reaching Concubine, only once', () => {
+  it('crowns only a woman who was already Imperial Consort that morning', () => {
+    const fresh = make(4)
+    seat(fresh, two)
+    fresh.rank.a = E.TOP - 1; fresh.merit.a = 100
+    play(fresh)
+    expect([fresh.rank.a, fresh.empress]).toEqual([E.TOP, null])
+
     const st = make(4)
     seat(st, two)
-    st.rank.a = 2; st.merit.a = need(st)[3] - 2
+    st.rank.a = E.TOP; st.merit.a = need(st)[E.EMPRESS]
     play(st)
-    expect(st.rank.a).toBe(3)
-    expect(st.arrows.a).toBe(3)
-  })
-  it('crowns only a woman already waiting, whose errand passes', () => {
-    const st = make(4)
-    seat(st, two)
-    st.rank.a = 6; st.merit.a = need(st)[E.EMPRESS]
-    play(st)
-    expect(st.winner).toBeNull()
-    expect(st.waiting.a).toBe(true)
-    next(st)
-    seat(st, two)
-    play(st)
-    expect(st.phase).toBe('over')
-    expect(st.winner).toBe('a')
-    expect(st.rank.a).toBe(E.EMPRESS)
-    expect(E.pub(st).waiting.a).toBe(false)
-    expect(st.winners).toEqual(['a'])
-  })
-  it('can be denied by sabotage', () => {
-    const st = make(4)
-    seat(st, two, 2)
-    st.rank.a = 6; st.merit.a = need(st)[E.EMPRESS]; st.waiting.a = true
-    play(st, { c: { trick: { t: 'shoot', k: 0 } }, d: { trick: { t: 'shoot', k: 0 } } })
-    expect(st.winner).toBeNull()
-    expect(st.waiting.a).toBe(false)
+    expect([st.empress, st.rank.a, st.power, st.reign]).toEqual(['a', E.EMPRESS, E.powerFor(4, false), 0])
+    expect(st.results.crowned).toBe('a')
+    expect(st.phase).toBe('reveal')
   })
   it('gets cheaper in overtime and always ends', () => {
     expect(E.needAt(7, S.overtime)).toBe(S.need[7])
@@ -224,207 +328,166 @@ describe('rank', () => {
   })
 })
 
-describe('the treasury, events and factions', () => {
-  it('lets the top rank double or stop one stipend, never the same woman twice running', () => {
-    const st = make(4)
-    next(st); play(st); next(st)
-    expect(st.boss).toBeTruthy()
-    off(st)
-    const [x, y] = st.order.filter((p) => p !== st.boss)
-    expect(act(st, st.boss, { a: 'boss', p: x, kind: 'dock' })).toBeNull()
-    expect(act(st, st.boss, { a: 'boss', p: y, kind: 'reward' })).toBeNull()
-    expect(st.bossPick).toEqual({ p: y, kind: 'reward' })
-    next(st)
-    const silver = st.silver[y], rank = st.rank[y]
-    st.draw.a = st.draw.b = st.draw.c = st.draw.d = 3
-    play(st)
-    const favour = st.results.hot === y ? 100 : 0
-    expect(st.silver[y] - silver - favour).toBe(E.RANKS[rank].pay * 2)
-    if (st.phase === 'reveal') {
-      next(st)
-      if (st.boss !== y) expect(act(st, st.boss, { a: 'boss', p: y, kind: 'dock' })).toMatch(/两天/)
-    }
-  })
-  it('brings an event every third round when simple and every round from two when advanced', () => {
-    const seen = (settings) => {
-      const st = make(5, settings), rounds = []
-      for (let i = 0; i < 40 && st.phase !== 'over' && st.round <= 7; i++) { if (st.phase === 'pick') rounds.push([st.round, !!st.event]); next(st) }
-      return rounds.filter(([, e]) => e).map(([r]) => r)
-    }
-    expect(seen({})).toEqual([3, 6])
-    expect(seen({ edition: 'advanced' })).toEqual([2, 3, 4, 5, 6, 7])
-  })
-  it('pays a right diagnosis', () => {
-    const st = make(4)
-    st.event = 'doctor'; st.eventData = { answer: 'joy' }; st.boss = null
-    act(st, 'a', { a: 'guess', g: 'joy' })
-    next(st)
-    const silver = st.silver.a
-    play(st)
-    expect(st.silver.a - silver - (st.results.hot === 'a' ? 100 : 0)).toBe(30 + 100)
-  })
-  it('splits an even table in two and tells two of the smaller side at an odd one', () => {
-    const even = make(6, { mode: 'faction' })
-    expect(Object.values(even.party).filter((x) => x === 'peony')).toHaveLength(3)
-    expect(even.told).toHaveLength(0)
-    const odd = make(7, { mode: 'faction' })
-    expect(odd.told).toHaveLength(2)
-    expect(new Set(odd.told.map((p) => odd.party[p])).size).toBe(1)
-    const [x, y] = odd.told
-    expect(E.priv(odd, x).mates).toEqual([y])
-    expect(E.priv(odd, odd.order.find((p) => !odd.told.includes(p))).mates).toEqual([])
-    odd.order.forEach((p) => expect(odd.rank[p]).toBe(0))
-  })
-  it('gives the crown to the whole faction', () => {
-    const st = make(4, { mode: 'faction' })
-    seat(st, two)
-    st.rank.a = 6; st.merit.a = need(st)[E.EMPRESS]; st.waiting.a = true
-    play(st)
-    expect(st.winners).toEqual(st.order.filter((p) => st.party[p] === st.party.a))
-  })
-})
-
-describe('the moves that open at Concubine', () => {
-  const nobles = (settings) => {
-    const st = make(6, settings)
-    seat(st, [['a', 'b'], ['c', 'd'], ['e', 'f']])
-    st.order.forEach((p) => { st.rank[p] = 3; st.merit[p] = need(st)[3] + 2; st.silver[p] = 500 })
+describe('the battle for the throne', () => {
+  const court = (n = 4) => {
+    const st = make(n)
+    crown(st, 'a')
+    seat(st, n === 4 ? two : [['a', 'b'], ['c', 'd'], ['e']])
+    st.merit.b = st.merit.c = st.merit.d = 4
     return st
   }
-  const move = (st, p, trick) => act(st, p, { a: 'act', do: 'work', trick })
-  it('stay shut below Concubine', () => {
+  it('three days on the throne make her Empress Dowager, and the winner', () => {
+    const st = court()
+    for (let i = 0; i < E.REIGN; i++) {
+      if (i) { next(st); seat(st, two) }
+      play(st)
+    }
+    expect(st.phase).toBe('over')
+    expect([st.winner, st.rank.a]).toEqual(['a', E.DOWAGER])
+  })
+  it('a carried petition pays its signers and costs her a point', () => {
+    const st = court()
+    const power = st.power
+    expect(E.petitionNeed(4)).toBe(2)
+    play(st, { b: { sign: true }, c: { sign: true } })
+    expect(st.results.petition).toMatchObject({ count: 2, carried: true, signers: [] })
+    expect(day(st, 'b').parts.petition).toBe(E.SIGN)
+    expect(st.power).toBe(power - 1)
+  })
+  it('a failed petition names and punishes those who signed', () => {
+    const st = court()
+    play(st, { b: { sign: true } })
+    expect(E.pub(st).results.petition).toMatchObject({ count: 1, carried: false, signers: ['b'] })
+    expect(day(st, 'b').parts.petition).toBe(-E.SIGN)
+    expect(st.power).toBe(E.powerFor(4, false))
+  })
+  it('with no standing left she falls, and whoever struck is rewarded', () => {
+    const st = court()
+    st.power = 1
+    play1(st, 'c', 'tattle', { p: 'a' })
+    play(st)
+    expect(st.results.dethroned).toEqual({ p: 'a', by: 'card' })
+    expect([st.empress, st.rank.a, st.merit.a]).toEqual([null, E.TOP - 1, E.needAt(E.TOP - 1, 1)])
+    expect(day(st, 'c').parts.blow).toBe(E.LAST_BLOW)
+  })
+  it('a golden pardon keeps her on the throne once', () => {
+    const st = court()
+    st.power = 1
+    give(st, 'a', 'pardon')
+    play1(st, 'c', 'tattle', { p: 'a' })
+    play(st)
+    expect([st.empress, st.power]).toEqual(['a', 1])
+    expect(st.results.throne.saved).toBe(true)
+  })
+  it('five or more need two different blows on the same day', () => {
+    expect([E.knocksFor(4), E.knocksFor(5), E.knocksFor(8)]).toEqual([1, 2, 2])
+    const one = court(5)
+    const power = one.power
+    play1(one, 'c', 'tattle', { p: 'a' })
+    play(one)
+    expect(one.power).toBe(power)
+    const both = court(5)
+    play1(both, 'c', 'tattle', { p: 'a' })
+    play(both, { b: { sign: true }, d: { sign: true }, e: { sign: true } })
+    expect(both.results.throne.knocks.sort()).toEqual(['card', 'petition'])
+    expect(both.power).toBe(power - 1)
+  })
+  it('the confined cannot play or sign, and not the same one two days running', () => {
     const st = make(4)
+    crown(st, 'a')
+    act(st, 'a', { a: 'confine', p: 'b' })
     seat(st, two)
-    expect(move(st, 'a', { t: 'sister', p: 'b' })).toMatch(/嫔/)
-    expect(st.acts.a).toBeUndefined()
+    expect(play1(st, 'b', 'pearl')).toMatch(/禁足/)
+    expect(act(st, 'b', { a: 'buy' })).toMatch(/禁足/)
+    st.hand.b = []
+    play(st, { b: { sign: true } })
+    expect(st.results.petition.count).toBe(0)
+    next(st)
+    expect(act(st, 'a', { a: 'confine', p: 'b' })).toMatch(/两天/)
   })
-  it('swear two sisters who lose less together', () => {
-    const st = nobles()
-    expect(move(st, 'a', { t: 'sister', p: 'b' })).toBeNull()
-    expect(E.priv(st, 'b').invite).toBe('a')
-    act(st, 'b', { a: 'answer', yes: true })
-    expect(E.friends(st, 'a')).toEqual(['b'])
-    st.order.forEach((p) => { st.draw[p] = 1 })
+  it('she may double or stop one stipend', () => {
+    const st = make(4)
+    crown(st, 'a')
+    st.event = null
+    act(st, 'a', { a: 'money', p: 'b', kind: 'dock' })
+    act(st, 'a', { a: 'confine', p: 'c' })
+    seat(st, two)
     play(st)
-    expect(st.merit.a).toBe(need(st)[3])
-    expect(st.merit.c).toBe(need(st)[3] - 1)
-  })
-  it('form a faction of three at most that sees its own choices', () => {
-    const st = nobles({ edition: 'advanced' })
-    move(st, 'a', { t: 'party', p: 'b' }); act(st, 'b', { a: 'answer', yes: true })
-    move(st, 'b', { t: 'party', p: 'c' }); act(st, 'c', { a: 'answer', yes: true })
-    expect(E.friends(st, 'a').sort()).toEqual(['b', 'c'])
-    expect(move(st, 'c', { t: 'party', p: 'd' })).toMatch(/3/)
-    expect(E.priv(st, 'a').friendActs).toEqual([{ p: 'b', do: 'work', trick: 'party' }])
-    expect(E.priv(st, 'd').friendActs).toEqual([])
-  })
-  it('spy, sell arrows and take wagers, one move a day', () => {
-    const st = nobles({ edition: 'advanced' })
-    st.tasks.forEach((t) => { t.tier = 'mid' })
-    expect(move(st, 'a', { t: 'spy', p: 'c' })).toBeNull()
-    expect(move(st, 'a', { t: 'arrow' })).toBeNull() // already sent: ignored
-    expect(st.arrows.a).toBe(2)
-    expect(move(st, 'b', { t: 'arrow' })).toBeNull()
-    expect(st.arrows.b).toBe(3)
-    expect(st.silver.b).toBe(350)
-    expect(move(st, 'd', { t: 'bet', k: 1, win: true })).toMatch(/别人/)
-    expect(move(st, 'e', { t: 'bet', k: 0, win: true })).toBeNull()
-    play(st)
-    expect(E.priv(st, 'a').notes).toContainEqual({ round: 1, k: 'spy', p: 'c', do: 'work', v: 3, trick: null })
-    expect(st.merit.e).toBe(need(st)[3] + 2 + E.TIERS.mid.work)
-    expect(E.priv(st, 'e').notes.find((n) => n.k === 'result').wager).toBe(E.TRICK.bet)
-  })
-  it('lock again when she falls below Concubine', () => {
-    const st = nobles()
-    move(st, 'a', { t: 'sister', p: 'b' }); act(st, 'b', { a: 'answer', yes: true })
-    st.merit.a = need(st)[3]; st.draw.a = st.draw.b = 1
-    play(st)
-    expect(st.rank.a).toBe(2)
-    expect(E.friends(st, 'a')).toEqual([])
+    expect(day(st, 'b').coins.pay).toBeUndefined()
+    expect(day(st, 'd').coins.pay).toBe(E.RANKS[0].pay)
   })
 })
 
-describe('talk and secrets', () => {
-  it('tells only her where her merit stood before the round', () => {
-    const st = make(4)
+describe('events', () => {
+  const morning = (k, n = 4) => {
+    const st = make(n, { edition: 'advanced' })
     seat(st, two)
     play(st)
-    expect(E.priv(st, 'a').was).toBe(0)
-    expect(E.priv(st, 'a').merit).toBeGreaterThan(0)
-    expect(JSON.stringify(E.pub(st))).not.toContain('"was"')
+    st.merit.a = 0
+    st.deck.push({ u: serial++, k })
+    next(st)
+    return st
+  }
+  it('happen when drawn in the morning, never into a hand', () => {
+    const st = morning('dowager')
+    expect(st.event).toBe('dowager')
+    st.order.forEach((p) => st.hand[p].forEach((c) => expect(E.CARDS[c.k].kind).not.toBe('event')))
   })
-  it('keeps a public record of each round, without anyone’s choice', () => {
-    const st = make(4)
-    seat(st, two)
-    play(st, { a: { trick: { t: 'shoot', k: 1 } } })
-    expect(E.pub(st).log).toEqual([expect.objectContaining({ round: 1, tasks: st.results.tasks })])
-    expect(JSON.stringify(E.pub(st).log)).not.toMatch(/shoot|trick|"do"/)
+  it('an amnesty gives everyone three favour and a fire takes a card', () => {
+    const st = morning('amnesty')
+    expect(st.merit.a).toBe(3)
+    const fire = morning('fire')
+    fire.order.forEach((p) => expect(E.priv(fire, p).notes.some((n) => n.k === 'burnt')).toBe(true))
   })
-  it('writes her back-room moves into her own notebook, and fills them in at the reveal', () => {
+  it('a right diagnosis pays, and the answer stays hidden until the reveal', () => {
+    const st = morning('doctor')
+    const answer = st.eventData.answer
+    expect(E.pub(st).eventData).toEqual({})
+    act(st, 'a', { a: 'guess', g: answer })
+    next(st)
+    play(st)
+    expect(day(st, 'a').coins.guess).toBe(E.GUESS_PAY)
+    expect(E.pub(st).eventData.answer).toBe(answer)
+  })
+})
+
+describe('secrets', () => {
+  it('publishes favour and the number of cards, but never hands, silver or choices before the end', () => {
     const st = make(5, { edition: 'advanced' })
     seat(st, [['a', 'b'], ['c', 'd'], ['e']])
-    st.rank.a = st.rank.b = st.rank.c = st.rank.d = E.PIN
-    st.silver.a = st.silver.b = 500
-    const notes = (p) => E.priv(st, p).notes
-    const move = (p, trick) => act(st, p, { a: 'act', do: 'work', trick })
-    move('a', { t: 'spy', p: 'c' })
-    move('b', { t: 'arrow' })
-    move('c', { t: 'bet', k: 0, win: true })
-    move('d', { t: 'party', p: 'e' })
-    expect(notes('a')).toContainEqual({ round: 1, k: 'spy', p: 'c' })
-    expect(notes('b')).toContainEqual({ round: 1, k: 'arrow', n: st.arrows.b })
-    expect(notes('c')).toContainEqual({ round: 1, k: 'bet', card: st.tasks[0].card, win: true })
-    act(st, 'e', { a: 'answer', yes: false })
-    expect(notes('d')).toContainEqual({ round: 1, k: 'invite', p: 'e', joined: false })
-    expect(notes('e')).toContainEqual({ round: 1, k: 'answer', p: 'd', yes: false, joined: false })
-    play(st)
-    expect(notes('a').find((n) => n.k === 'spy')).toEqual(expect.objectContaining({ do: expect.any(String), v: expect.any(Number) }))
-    expect(notes('c').find((n) => n.k === 'bet').gain).toBe(st.results.tasks[0].pass ? E.TRICK.bet : 0)
-    expect(JSON.stringify(E.pub(st))).not.toMatch(/"spy"|"invite"/)
-  })
-  it('writes her sabotage, help and purchases into her notebook too', () => {
-    const st = make(4)
-    seat(st, two)
-    act(st, 'a', { a: 'act', do: 'work', trick: { t: 'shoot', k: 1 } })
-    act(st, 'b', { a: 'act', do: 'work', trick: { t: 'help', k: 1 } })
-    act(st, 'c', { a: 'act', do: 'work', trick: { t: 'dress' } })
-    expect(E.priv(st, 'a').notes).toContainEqual({ round: 1, k: 'shoot', card: st.tasks[1].card })
-    expect(E.priv(st, 'b').notes).toContainEqual({ round: 1, k: 'help', card: st.tasks[1].card })
-    expect(E.priv(st, 'c').notes).toContainEqual({ round: 1, k: 'item', t: 'dress' })
-  })
-  it('writes each round into her own notebook', () => {
-    const st = make(4)
-    seat(st, two)
-    play(st)
-    expect(E.priv(st, 'a').notes).toContainEqual(expect.objectContaining({ round: 1, k: 'result', pass: true, from: 0, to: st.merit.a, errand: st.merit.a, lots: 2, pay: E.RANKS[0].pay, did: 'work', v: 3, sum: 6, need: 3, mates: 1 }))
-    expect(JSON.stringify(E.pub(st))).not.toContain('"result"')
-  })
-  it('publishes merit, but never silver, arrows, choices or factions before the end', () => {
-    const st = make(5, { mode: 'faction' })
-    seat(st, [['a', 'b'], ['c', 'd'], ['e']])
-    act(st, 'a', { a: 'act', do: 'work', trick: { t: 'shoot', k: 1 } })
+    st.rank.a = E.PIN
+    st.tasks.forEach((t) => { t.tier = 'mid' })
+    play1(st, 'e', 'spy', { p: 'a' })
     const seen = JSON.stringify(E.pub(st))
     expect(E.pub(st).merit).toEqual(st.merit)
-    for (const word of ['"silver"', '"arrows"', '"party"', '"truth"', '"owed"', '"acts"', '"told"', '"shooters"', 'arrow', 'shoot', 'peony', 'crab']) expect(seen).not.toContain(word)
+    for (const word of ['"silver"', '"hand"', '"truth"', '"owed"', '"acts"', '"deck"', '"spy"', '"shooters"']) expect(seen).not.toContain(word)
     play(st)
     const after = JSON.stringify(E.pub(st))
-    for (const word of ['"party"', '"acts"', '"owed"', 'arrow', 'peony']) expect(after).not.toContain(word)
+    for (const word of ['"silver"', '"hand"', '"acts"', '"owed"', '"spy"', '"truth"']) expect(after).not.toContain(word)
+    expect(E.priv(st, 'e').notes.find((n) => n.k === 'spy')).toMatchObject({ p: 'a', do: 'work' })
+  })
+  it('keeps her own record of each day', () => {
+    const st = make(4)
+    seat(st, two)
+    play(st)
+    expect(day(st, 'a')).toMatchObject({ round: 1, pass: true, from: 0, to: st.merit.a, parts: { errand: 5 }, coins: { pay: E.RANKS[0].pay }, lots: 2, did: 'work', v: 3, sum: 6, need: 3, mates: 1 })
+    expect(E.priv(st, 'a').was).toBe(0)
   })
 })
 
 describe('computer players', () => {
-  it.each([[3, {}], [5, { edition: 'advanced' }], [8, { mode: 'faction' }], [8, { edition: 'advanced', mode: 'faction' }]])('%i of them finish a game (%o)', (n, settings) => {
-    for (let game = 0; game < 10; game++) {
+  it.each([[3, {}], [4, { edition: 'advanced' }], [5, {}], [8, { edition: 'advanced' }], [8, {}]])('%i of them finish a game (%o)', (n, settings) => {
+    for (let game = 0; game < 8; game++) {
       const st = E.create(ids(n), settings, ctx)
       let guard = 0
-      while (st.phase !== 'over' && guard++ < 2000) {
+      while (st.phase !== 'over' && guard++ < 3000) {
         let moved = false
         for (const p of st.order) {
           const m = E.botMove(st, p)
           if (m) { expect(E.handle(st, p, m, ctx)).toBeNull(); moved = true }
         }
         if (!moved) next(st)
-        st.order.forEach((p) => { expect(st.silver[p]).toBeGreaterThanOrEqual(0); expect(st.arrows[p]).toBeGreaterThanOrEqual(0) })
+        st.order.forEach((p) => { expect(st.silver[p]).toBeGreaterThanOrEqual(0); expect(st.hand[p].length).toBeLessThanOrEqual(E.HAND) })
       }
       expect(st.phase).toBe('over')
       expect(st.winner).toBeTruthy()

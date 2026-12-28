@@ -50,7 +50,7 @@ export function useTVShow(v, lang) {
       const nm = winnerNames(v)
       const side = v.game === 'avalon' ? (v.mg.winner === 'good' ? ['好人阵营获胜！', 'Good wins!'] : ['坏人阵营获胜！', 'Evil wins!'])
         : v.game === 'court' ? (v.mg.winner === 'court' ? ['朝廷胜！', 'The court wins!'] : ['内奸胜！', 'The traitor wins!'])
-        : v.game === 'harem' && nm ? [`${nm}封后！`, `${nm} is crowned Empress!`] : null
+        : v.game === 'harem' && nm ? (v.mg.rank[v.mg.winner] === 8 ? [`${nm}成为太后！`, `${nm} is now the Empress Dowager!`] : [`${nm}胜出！`, `${nm} wins!`]) : null
       say(side ? side[0] : nm ? `游戏结束，恭喜${nm}获胜！` : '游戏结束！', side ? side[1] : nm ? `Game over! Congratulations, ${nm}!` : 'Game over!', { priority: 4 })
     }
     if (v.game === 'avalon' && mgPhase === 'questresult') {
@@ -119,8 +119,8 @@ export function useTVShow(v, lang) {
     if (!acted && v.toAct && v.toAct !== p.toAct && !v.results) sfx.turn()
   }, [v])
   useEffect(() => { // background music while a game is on
-    setBgm(bgmFor(v.game, v.stage === 'game' ? 'game' : 'lobby'))
-  }, [v.stage, v.game])
+    setBgm(bgmFor(v.game, v.stage === 'game' ? 'game' : 'lobby', v.mg))
+  }, [v.stage, v.game, v.mg?.empress])
   useEffect(() => { // last-5-seconds ticking for any timed mini-game phase
     if (!MINI[v.game] || !v.mg) return
     const i = setInterval(() => countdownTick(v.mg, sfx), 1000)
