@@ -6,7 +6,7 @@ import { Sprite } from '../../components/art/Art'
 import * as E from './engine'
 import { secs, byIdOf, Spectator, RulesBox, R, ActionDock, Hold } from '../ui'
 
-export const id = 'court', icon = '🏯', zh = '金銮晨会', en = 'Morning Court', min = 4, max = 8
+export const id = 'court', icon = '🏯', zh = '金銮晨会', en = 'Morning Court', min = 4, max = 10
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
@@ -33,6 +33,14 @@ export function claimText(c, by, t) {
   if (c.k === 'guard') return t(`昨夜我守了${GATE[c.gate][1]}`, `I guarded the ${GATE[c.gate][2]}`)
   if (c.k === 'blame') return t(`我弹劾 ${nameOf(by, c.p)}！`, `I accuse ${nameOf(by, c.p)}!`)
   return t(`查得 ${nameOf(by, c.p)} 办「${E.CARDS[c.card].zh}」出了 ${c.v} 点`, `I checked: ${nameOf(by, c.p)} gave ${c.v} on “${E.CARDS[c.card].en}”`)
+}
+// nine or ten narrow cards on the TV have room for one short line per thing said
+export function claimShort(c, by, t) {
+  const icon = c.card && STAT[E.CARDS[c.card].stat][0]
+  if (c.k === 'gave') return `${icon} ${t(`出 ${c.v} 点`, `gave ${c.v}`)}`
+  if (c.k === 'guard') return `🔔 ${t('守', '')}${gateName(c.gate, t)}`
+  if (c.k === 'blame') return `☝️ ${nameOf(by, c.p)}`
+  return `📜 ${icon}${c.v} ${nameOf(by, c.p)}`
 }
 export function newsText(n, t) {
   if (!n) return ''
@@ -61,12 +69,13 @@ export function recap(u) {
 
 export function Rules({ big }) {
   return <RulesBox big={big}>
-    <R k="目标 Goal">朝廷撑过 7 天，或投票定罪抓到内奸就赢。国库、军力、民心任一归零，敌军满 3，或定错人，内奸赢。 / The court wins by lasting 7 days or convicting a traitor. The traitor wins if a stat hits 0, the enemy meter reaches 3, or the court convicts the wrong person.</R>
+    <R k="目标 Goal">朝廷撑过 7 天，或投票定罪抓到任何一名内奸就赢。国库、军力、民心任一归零，敌军满 3，或定错人，内奸赢。 / The court wins by lasting 7 days or convicting any traitor. The traitors win if a stat hits 0, the enemy meter reaches 3, or the court convicts the wrong person.</R>
+    <R k="内奸 Traitors">4–5 人 1 名，6–8 人 2 名，9–10 人 3 名，彼此知道。 / 1 at 4–5 players, 2 at 6–8, 3 at 9–10. They know each other.</R>
     <R k="值日 Duty">没有皇帝。大家轮流值日：挑 2 张奏折（漏掉的那项 -1）、把所有官员派出去、点 2 名更夫。 / No emperor. Officials take turns on duty: pick 2 petitions (the third stat loses 1), send everyone, name 2 watchmen.</R>
-    <R k="表决 Vote">全体投「准 / 驳」，过半驳回就换人重拟（每天一次）。同时可投下狱一天（第 2 天起）或定罪（第 3 天起，7–8 人第 4 天起）。投了什么全部公开。 / Everyone votes. A majority can turn the decree down (once a day), lock someone up (from day 2) or convict (from day 3; day 4 at 7–8). All votes are shown.</R>
+    <R k="表决 Vote">全体投「准 / 驳」，过半驳回就换人重拟（每天一次）。同时可投下狱一天（第 2 天起）或定罪（第 3 天起，7–10 人第 4 天起）。投了什么全部公开。 / Everyone votes. A majority can turn the decree down (once a day), lock someone up (from day 2) or convict (from day 3; day 4 at 7–10). All votes are shown.</R>
     <R k="办差 Work">每人摸到 0–3 点（专长 +1）。总点数达到「人数 × 2」过关 +1，否则 -1。内奸可以「通敌」：摸到的点作废。 / Each draws 0–3 (+1 specialty). The team passes (+1) with 2 points per member, else -1. A traitor may throw the draw away.</R>
     <R k="回奏 Report">公布每件差事的总点数，不公布谁出了几点。 / Each task's total is read out, not who gave what.</R>
-    <R k="夜 Night">各点一座门。当天有人通敌，内奸点的门遭袭；更夫守住就没事。内奸整局可栽赃一次。 / Everyone taps a gate. If anyone sabotaged today, the traitor’s gate is raided unless a watchman guards it. The traitors may frame someone once.</R>
+    <R k="夜 Night">各点一座门。当天有人通敌，内奸点的门遭袭；更夫守住就没事。内奸整局可栽赃一次。 / Everyone taps a gate. If anyone sabotaged today, a traitor’s gate is raided unless a watchman guards it. The traitors may frame someone once.</R>
   </RulesBox>
 }
 
@@ -146,14 +155,17 @@ function DayCard({ day, u, m, by, t }) {
 
 const TITLES = { merit: ['🏅', '首功', 'Most merit'], liar: ['🎭', '最会撒谎', 'Best liar'], wronged: ['🥀', '最冤', 'Most wronged'] }
 
+// who threw a draw away on each petition, so three traitors take one line and not three
+const byCard = (list) => Object.entries(list.reduce((m, s) => ({ ...m, [s.card]: [...(m[s.card] || []), s.pid] }), {}))
+
 const Truth = ({ u, by, t, tv }) => (
-  <div className={`rounded-2xl bg-white/15 ${tv ? 'p-4 text-xl' : 'p-2 text-sm'}`}>
-    <div className={`cute ${tv ? 'text-3xl' : 'text-lg'}`}>{t('内奸', 'Traitor')}：{names(by, u.traitors, t)}</div>
+  <div className={`rounded-2xl bg-white/15 ${tv ? (u.officials.length > 8 ? 'p-3 text-base leading-tight' : 'p-4 text-xl') : 'p-2 text-sm'}`}>
+    <div className={`cute ${tv ? (u.officials.length > 8 ? 'text-2xl' : 'text-3xl') : 'text-lg'}`}>{t('内奸', u.traitors.length > 1 ? 'Traitors' : 'Traitor')}：{names(by, u.traitors, t)}</div>
     <div className="font-black">{Object.entries(TITLES).filter(([k]) => u.titles?.[k]).map(([k, x]) => <span key={k} className="mr-3">{x[0]} {t(x[1], x[2])} {nameOf(by, u.titles[k])}</span>)}</div>
     {recap(u).map((d) => (
       <div key={d.day} className="mt-1">
         <b>{t(`第 ${d.day} 天`, `Day ${d.day}`)}</b>
-        {d.sabotage.map((s, i) => <span key={i}> · {nameOf(by, s.pid)} {t('通敌', 'sabotaged')}（{cardName(s.card, t)}）</span>)}
+        {byCard(d.sabotage).map(([c, pids]) => <span key={c}> · {names(by, pids, t)} {t('通敌', 'sabotaged')}（{cardName(c, t)}）</span>)}
         {d.raid && <span> · {t('夜袭', 'raid on')} {gateName(d.raid, t)}</span>}
         {u.framed?.day === d.day && <span> · {t(`${nameOf(by, u.framed.p)} 被栽赃`, `${nameOf(by, u.framed.p)} was framed`)}</span>}
         {d.lies.map((l, i) => <span key={i}> · {nameOf(by, l.pid)} {t(`谎报 ${l.said}（实为 ${l.was}）`, `said ${l.said}, gave ${l.was}`)}</span>)}
@@ -254,7 +266,7 @@ function Decree({ u, by, send, t }) {
           : t('还没派人', 'nobody yet')}</div>)}
       </div>
       <div className="font-black">{t(`③ 点 ${count} 名更夫`, `③ Name ${count} night watch${count > 1 ? 'men' : 'man'}`)}</div>
-      <div className="text-xs opacity-70">{t('当天有人通敌，夜里敌军就打内奸点的那座门。忠臣更夫点中同一座门就守得住。', 'If anyone sabotaged today, the enemy raids the gate the traitor taps. A loyal watchman on that gate holds it.')}</div>
+      <div className="text-xs opacity-70">{t('当天有人通敌，夜里敌军就打内奸点的那座门。忠臣更夫点中同一座门就守得住。', 'If anyone sabotaged today, the enemy raids the gate a traitor taps. A loyal watchman on that gate holds it.')}</div>
       <div className="flex flex-wrap gap-1">{u.officials.map((p) => <button key={p} onClick={() => guard(p)} className={chip(watch.includes(p))}>🔔 {nameOf(by, p)}</button>)}</div>
     </>}
     <button disabled={typeof why === 'string'} onClick={() => send({ a: 'decree', tasks: chosen, teams, watch })} className="btn bg-emerald-500">📜 {t('拟好了，交付表决', 'Put it to the vote')}</button>
@@ -404,7 +416,7 @@ export function Phone({ pub, me, send, t }) {
           </div>
           <button {...hold} className="shrink-0 w-24 rounded-2xl bg-white/15 border-2 border-dashed border-white/40 px-1 font-black text-sm leading-tight touch-none select-none">
             {peek
-              ? <span className={m.traitor ? 'text-rose-300' : ''}>{m.traitor ? <>🗡️ {t('内奸', 'TRAITOR')}</> : <>🛡️ {t('忠臣', 'Loyal')}</>}{m.mates.length > 0 && <span className="block text-[11px]">{t('同党', 'Ally')} {m.mates.map((p) => nameOf(by, p)).join('、')}</span>}</span>
+              ? <span className={m.traitor ? 'text-rose-300' : ''}>{m.traitor ? <>🗡️ {t('内奸', 'TRAITOR')}</> : <>🛡️ {t('忠臣', 'Loyal')}</>}{m.mates.length > 0 && <span className="block text-[11px]">{t('同党', 'Ally')} {names(by, m.mates, t)}</span>}</span>
               : <>🙈<br />{t('按住看暗身份', 'Hold for your secret side')}</>}
           </button>
         </div>
@@ -414,7 +426,7 @@ export function Phone({ pub, me, send, t }) {
 
       <div className="flex-1 min-h-0 overflow-auto px-3 py-2 flex flex-col gap-2">
         {u.phase === 'over' && <>
-          <div className="rounded-2xl bg-amber-400/20 border-4 border-amber-400 p-3 text-center pop"><div className="cute text-2xl text-amber-300">{u.winner === 'court' ? t('朝廷胜！🎉', 'The court wins! 🎉') : t('内奸胜！🗡️', 'The traitor wins! 🗡️')}</div><div className="text-sm">{whyText(u, by, t)}</div></div>
+          <div className="rounded-2xl bg-amber-400/20 border-4 border-amber-400 p-3 text-center pop"><div className="cute text-2xl text-amber-300">{u.winner === 'court' ? t('朝廷胜！🎉', 'The court wins! 🎉') : t('内奸胜！🗡️', u.traitors.length > 1 ? 'The traitors win! 🗡️' : 'The traitor wins! 🗡️')}</div><div className="text-sm">{whyText(u, by, t)}</div></div>
           <Truth u={u} by={by} t={t} />
         </>}
         {drafting && <div className="rounded-2xl p-2 flex flex-col gap-2 shrink-0" style={paper}><Decree key={`${u.day}-${u.rejected}`} u={u} by={by} send={send} t={t} /></div>}
@@ -441,6 +453,7 @@ export function TV({ v, t }) {
   // the last ballot opened today stays on the officials' cards, so everyone can see who voted how
   const round = [...u.voteLog].reverse().find((x) => x.day === u.day)
   const up = u.officials.length - (u.jailed ? 1 : 0)
+  const packed = u.officials.length > 8
   return <>
     <div className="absolute cute text-3xl" style={{ left: 40, top: 66, ...shadow }}>🏯 {t(`第 ${u.day}/${E.DAYS} 天`, `Day ${u.day}/${E.DAYS}`)} · {t(...PHASE[u.phase])}</div>
     <div className="absolute cute text-3xl" style={{ left: 520, top: 66, ...shadow }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : u.phase === 'vote' ? `🗳️ ${u.voted.length}/${u.officials.length}` : ''}</div>
@@ -478,7 +491,7 @@ export function TV({ v, t }) {
       </div>
     </>}
 
-    {u.phase !== 'over' && <div className="absolute text-center cute text-2xl" style={{ left: 40, width: 1200, top: 428, ...shadow }}>
+    {u.phase !== 'over' && <div className={`absolute text-center cute ${packed && u.clue ? 'text-xl' : 'text-2xl'}`} style={{ left: 40, width: 1200, top: 428, ...shadow }}>
       {[u.clue && `🕵️ ${t('内奸在', 'A traitor is among')} ${u.clue.map((p) => nameOf(by, p)).join(t('、', ' & '))}`,
         u.phase === 'court' && u.rejected && t('❌ 上一道旨被驳回，换人重拟', '❌ The last decree was turned down'),
         bulletinText(u.bulletin, t)].filter(Boolean).join('　')}
@@ -491,24 +504,24 @@ export function TV({ v, t }) {
         return <div key={p} className={`tvpanel py-2 px-1 text-center ${u.duty === p ? 'ring-4 ring-amber-300' : ''} ${u.jailed === p ? 'opacity-50' : ''}`} style={{ width, height: 232, overflow: 'hidden' }}>
           <div className="flex justify-center items-end"><Avatar a={by[p]?.avatar} size={52} /><Sprite name={`court-${u.roles[p]}`} w={44} h={60} /></div>
           <div className="font-black truncate">{u.duty === p ? '📌' : ''}{u.jailed === p ? '⛓️' : ''}{nameOf(by, p)}</div>
-          <div className="text-sm">{ROLE[u.roles[p]][0]} {roleName(u.roles[p], t)}{plan?.watch.includes(p) ? ' 🔔' : ''}</div>
+          <div className={packed ? 'text-xs whitespace-nowrap' : 'text-sm'}>{ROLE[u.roles[p]][0]} {roleName(u.roles[p], t)}{plan?.watch.includes(p) ? ' 🔔' : ''}</div>
           {u.phase === 'vote' && u.voted.includes(p) && <div className="cute text-lg text-emerald-300">✔ {t('已投', 'voted')}</div>}
           {b && <div className="text-xs font-black leading-tight">
             <span className={b.ok ? 'text-emerald-300' : 'text-rose-300'}>{b.ok ? t('准', 'Yes') : t('驳', 'No')}</span>
             {b.jail && <div className="truncate">⛓️→{nameOf(by, b.jail)}</div>}
             {b.convict && <div className="truncate">⚖️→{nameOf(by, b.convict)}</div>}
           </div>}
-          {u.claims.filter((c) => c.pid === p).slice(-3).map((c, i) => <div key={i} className="text-xs leading-tight mt-1">{claimText(c, by, t)}{c.doubt && <b className="text-rose-300"> {t('存疑', '?!')}</b>}</div>)}
+          {u.claims.filter((c) => c.pid === p).slice(-3).map((c, i) => <div key={i} className={`text-xs leading-tight mt-1 ${packed ? 'truncate' : ''}`}>{packed ? claimShort(c, by, t) : claimText(c, by, t)}{c.doubt && <b className="text-rose-300"> {packed ? '?!' : t('存疑', '?!')}</b>}</div>)}
         </div>
       })}
     </div>}
 
     {u.phase === 'over' && <>
       <div className="absolute text-center cute pop" style={{ left: 40, width: 1200, top: 180, ...shadow }}>
-        <div className="text-6xl">{u.winner === 'court' ? t('🎉 朝廷胜！', '🎉 The court wins!') : t('🗡️ 内奸胜！', '🗡️ The traitor wins!')}</div>
+        <div className="text-6xl">{u.winner === 'court' ? t('🎉 朝廷胜！', '🎉 The court wins!') : t('🗡️ 内奸胜！', u.traitors.length > 1 ? '🗡️ The traitors win!' : '🗡️ The traitor wins!')}</div>
         <div className="text-2xl mt-1">{whyText(u, by, t)}</div>
       </div>
-      <div className="absolute overflow-hidden" style={{ left: 190, width: 900, top: 290, maxHeight: 410 }}><Truth u={u} by={by} t={t} tv /></div>
+      <div className="absolute overflow-hidden" style={{ left: packed ? 40 : 190, width: packed ? 1200 : 900, top: 290, maxHeight: packed ? 425 : 410 }}><Truth u={u} by={by} t={t} tv /></div>
     </>}
   </>
 }

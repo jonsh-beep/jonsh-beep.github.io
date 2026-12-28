@@ -6,7 +6,7 @@ import { useT } from '../../i18n'
 import { secs, byIdOf, TVPanel, Spectator, RulesBox, R, Who } from '../ui'
 
 const { CARDS, HEROES, ROLES, TABLE, SIDES, GEAR, SECONDS } = E
-export const id = 'beacon', icon = '⚔️', zh = '三国烽烟令', en = 'Beacon Orders', min = 4, max = 8
+export const id = 'beacon', icon = '⚔️', zh = '三国烽烟令', en = 'Beacon Orders', min = 4, max = 10
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
@@ -343,11 +343,12 @@ function useCalls(u, name) {
 
 // the table mat of one player: judging area, four equipment slots, identity card, hero card and life tokens.
 // Up to four players stand tall in one row. Five or more take two rows, so each mat is wide and reads left to right.
+// Nine or ten make five to a row: the same mat, `tight`, with smaller pictures and print.
 const frame = { border: `1.5px solid ${LINE}`, borderRadius: 6 }
-function Mat({ p, who, t, turn, hot, won, tall, width, top }) {
+function Mat({ p, who, t, turn, hot, won, tall, tight, width, top }) {
   const r = p.role && ROLES[p.role], hero = HEROES[p.hero]
-  const face = tall ? Math.min(width - 60, 100) : 78
-  const slot = tall ? 46 : 28
+  const face = tall ? Math.min(width - 60, 100) : tight ? 64 : 78
+  const slot = tall ? 46 : tight ? 26 : 28
   const cardW = tall ? 50 : 28
   const cardBox = { width: tall ? 82 : 58, height: Math.round(cardW * 1.545), borderRadius: 6 }
   // face down until the role is known, with its name along the foot of the card
@@ -373,30 +374,32 @@ function Mat({ p, who, t, turn, hot, won, tall, width, top }) {
     <div className="flex items-center gap-1 px-1 shrink-0 overflow-hidden" style={{ ...frame, height: tall ? 46 : 26 }}>
       <Pic f="judge" size={tall ? 36 : 22} round={5} />
       <span className="font-black opacity-70 whitespace-nowrap" style={{ fontSize: tall ? 15 : 12.5 }}>{t('判定区', 'Judging')}</span>
-      {p.judge.map((k) => <span key={k} className="rounded px-0.5 font-black whitespace-nowrap flex items-center gap-0.5" style={{ background: TINT.delayed, color: INK, fontSize: 13 }}><Pic f={k} size={tall ? 26 : 20} round={3} />{tall && p.judge.length > 1 ? '' : t(CARDS[k].zh, CARDS[k].en)}</span>)}
+      {p.judge.map((k) => <span key={k} className="rounded px-0.5 font-black whitespace-nowrap flex items-center gap-0.5" style={{ background: TINT.delayed, color: INK, fontSize: 13 }}><Pic f={k} size={tall ? 26 : 20} round={3} />{(tall || tight) && p.judge.length > 1 ? '' : t(CARDS[k].zh, CARDS[k].en)}</span>)}
     </div>
   )
   const gear = (
     <div className="grid grid-cols-2 gap-1 shrink-0">
       {GEAR.map((g) => {
         const has = p.equip.find((x) => x.slot === g), [zh, en, sign] = SLOTS[g]
+        const label = has ? t(CARDS[has.k].zh, SHORT[has.k] || CARDS[has.k].en) : t(zh, en)
+        const pictured = !tight || label.length <= 5 // a long English name takes the whole narrow slot
         return <div key={g} className={`flex items-center min-w-0 ${tall ? 'gap-1 px-1' : 'gap-0.5 px-0.5'}`} style={has ? { background: TINT[CARDS[has.k].type], color: INK, borderRadius: 6, height: slot } : { ...frame, height: slot, opacity: 0.55 }}>
-          {has ? <Pic f={has.k} size={slot - (tall ? 6 : 12)} round={4} /> : <span style={{ fontSize: slot * 0.5, filter: 'grayscale(1)' }}>{sign}</span>}
-          <span className="font-black truncate" style={{ fontSize: tall ? 14 : 12.5, letterSpacing: tall ? 0 : '-.02em' }}>{has ? t(CARDS[has.k].zh, SHORT[has.k] || CARDS[has.k].en) : t(zh, en)}</span>
+          {pictured && (has ? <Pic f={has.k} size={slot - (tall ? 6 : 12)} round={4} /> : <span style={{ fontSize: slot * 0.5, filter: 'grayscale(1)' }}>{sign}</span>)}
+          <span className="font-black truncate" style={{ fontSize: tall ? 14 : tight ? 11.5 : 12.5, letterSpacing: tall ? 0 : '-.02em' }}>{label}</span>
         </div>
       })}
     </div>
   )
-  const person = <><Avatar a={who?.avatar} size={tall ? 34 : 30} /><b className="truncate" style={{ fontSize: tall ? 22 : 19 }}>{p.dead && '💀 '}{who?.name}</b></>
-  const health = hero && <><Life hp={p.hp} max={p.max} size={tall ? 17 : 14} dark /><b className="opacity-80" style={{ fontSize: tall ? 15 : 13 }}>{p.hp}/{p.max}</b></>
+  const person = <><Avatar a={who?.avatar} size={tall ? 34 : tight ? 26 : 30} /><b className="truncate" style={{ fontSize: tall ? 22 : tight ? 17 : 19 }}>{p.dead && '💀 '}{who?.name}</b></>
+  const health = hero && <><Life hp={p.hp} max={p.max} size={tall ? 17 : tight ? 11 : 14} dark /><b className="opacity-80" style={{ fontSize: tall ? 15 : tight ? 12 : 13 }}>{p.hp}/{p.max}</b></>
   const merit = <span className="whitespace-nowrap rounded-full px-1.5 font-black shrink-0" style={{ background: top ? '#ffd36a' : 'rgba(255,255,255,.14)', color: top ? INK : '#ffe9b0', fontSize: tall ? 15 : 13 }} title={t('战功', 'Merit')}>{top ? '👑' : '★'} {p.merit}</span>
   const skills = hero
-    ? <div className="flex-1 min-h-0 overflow-hidden px-1.5 py-0.5" style={{ ...frame, fontSize: tall ? 14.5 : 13.5, lineHeight: tall ? 1.2 : 1.24 }}><b style={{ color: '#ffd36a' }}>{t(...hero.skill)}</b>{t('：', ': ')}{t(...hero.text)}
+    ? <div className="flex-1 min-h-0 overflow-hidden px-1.5 py-0.5" style={{ ...frame, fontSize: tall ? 14.5 : tight ? 12.5 : 13.5, lineHeight: tall ? 1.2 : tight ? 1.18 : 1.24 }}><b style={{ color: '#ffd36a' }}>{t(...hero.skill)}</b>{t('：', ': ')}{t(...hero.text)}
       {p.second && <div style={{ marginTop: 2 }}><b style={{ color: '#8fe3bd' }}>{t(SECONDS[p.second].zh, SECONDS[p.second].en)}</b>{t('：', ': ')}{t(...SECONDS[p.second].text)}</div>}
     </div>
     : <div className="flex-1 flex items-center justify-center text-center font-black opacity-80" style={{ ...frame, fontSize: 18 }}>{turn ? t('正在选武将…', 'Choosing a hero…') : t('等着选武将', 'Waiting to choose')}</div>
   return (
-    <div className="no-outline relative flex flex-col p-1.5 leading-tight overflow-hidden gap-1" style={{ height: tall ? 520 : 264, background: won ? '#6b5417' : CLOTH, color: '#f2f5ee', textShadow: 'none', borderRadius: 10, border: `4px solid ${hot ? '#ff6b5e' : turn ? '#ffc233' : '#0f211c'}`, boxShadow: turn ? '0 0 16px 4px rgba(255,194,51,.75)' : '0 3px 0 rgba(0,0,0,.35)', filter: p.dead ? 'grayscale(1) brightness(.6)' : 'none' }}>
+    <div className="no-outline relative flex flex-col p-1.5 leading-tight overflow-hidden gap-1" style={{ height: tall ? 520 : tight ? 274 : 264, background: won ? '#6b5417' : CLOTH, color: '#f2f5ee', textShadow: 'none', borderRadius: 10, border: `4px solid ${hot ? '#ff6b5e' : turn ? '#ffc233' : '#0f211c'}`, boxShadow: turn ? '0 0 16px 4px rgba(255,194,51,.75)' : '0 3px 0 rgba(0,0,0,.35)', filter: p.dead ? 'grayscale(1) brightness(.6)' : 'none' }}>
       {tall ? <>
         {judge}
         {gear}
@@ -405,9 +408,9 @@ function Mat({ p, who, t, turn, hot, won, tall, width, top }) {
         <div className="flex items-center gap-1 justify-center shrink-0">{person}{merit}</div>
         {hero && <div className="flex flex-wrap items-center justify-center gap-x-1.5 whitespace-nowrap shrink-0"><b style={{ fontSize: 17 }}>{heroName(p.hero, t)}</b>{health}</div>}
       </> : <>
-        <div className="flex items-center gap-1 px-0.5 shrink-0" style={{ height: 28 }}>{person}<span className="ml-auto" />{merit}{hero && <b className="whitespace-nowrap" style={{ fontSize: 16, color: '#ffd36a' }}>{heroName(p.hero, t)}</b>}</div>
+        <div className="flex items-center gap-1 px-0.5 shrink-0" style={{ height: 28 }}>{person}<span className="ml-auto" />{merit}{hero && <b className="whitespace-nowrap" style={{ fontSize: tight ? 14 : 16, color: '#ffd36a' }}>{heroName(p.hero, t)}</b>}</div>
         <div className="flex gap-1.5 shrink-0">
-          <div className="flex flex-col items-center gap-0.5 shrink-0" style={{ width: 94 }}>{portrait}<div className="flex items-center gap-1">{health}</div></div>
+          <div className="flex flex-col items-center gap-0.5 shrink-0" style={{ width: tight ? 80 : 94 }}>{portrait}<div className="flex items-center gap-1">{health}</div></div>
           <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">{gear}<div className="flex justify-center gap-2">{role}{hand}</div></div>
         </div>
         {judge}
@@ -426,7 +429,9 @@ export function TV({ v, t, name }) {
   const ask = u.phase === 'respond' && u.ask
   const notes = [...u.events].reverse().filter((e) => e.k !== 'turn')
   // five or more players need the whole screen: the log gives up its column and the last two lines sit in the bar below
-  const tall = n <= 4, cols = tall ? 4 : n <= 6 ? 3 : 4, span = tall ? 898 : 1240, width = Math.floor((span - (cols - 1) * 8) / cols)
+  const tall = n <= 4, tight = n > 8, cols = tall ? 4 : n <= 6 ? 3 : tight ? 5 : 4, span = tall ? 898 : 1240, width = Math.floor((span - (cols - 1) * 8) / cols)
+  // two rows of the tight mat are taller, so the bar under them is shorter and keeps one line less of history
+  const barTop = tight ? 622 : 602, barHeight = tight ? 94 : 114, rows = tight ? 3 : 4
   const most = Math.max(0, ...u.order.map((p) => u.players[p].merit))
   const ranked = [...u.order].sort((a, b) => u.players[b].merit - u.players[a].merit)
   const entry = (e, i) => <div key={e.seq} className={`${i === 0 ? 'font-black' : 'opacity-80'} ${tall ? '' : 'truncate'}`}>{t(...line(e, name))}{e.gain && <b className="ml-1 whitespace-nowrap rounded px-1" style={{ background: '#ffe29a', color: INK }}>+{e.gain.n}{t(' 战功', ' merit')}</b>}</div>
@@ -447,18 +452,18 @@ export function TV({ v, t, name }) {
         {u.phase !== 'pick' && <span className="flex gap-1 shrink-0">{STEPS.map(([k, zh, en]) => <span key={k} className="rounded-full px-2 font-black" style={u.step === k ? { background: '#f4c95d', color: INK } : { opacity: 0.5 }}>{t(zh, en)}</span>)}</span>}
         <span className="opacity-60 shrink-0">{t(`牌堆 ${u.deck}`, `${u.deck} cards left`)}</span>
       </div>
-      {u.table.length > 0 && <div className="flex gap-1 items-center justify-center text-sm mt-1 flex-wrap">{u.table.map((c) => <span key={c.id} className="flex items-center gap-0.5 rounded px-1 font-black" style={{ background: TINT[CARDS[c.k].type], color: INK }}><Pic f={c.k} size={20} round={3} />{t(CARDS[c.k].zh, CARDS[c.k].en)}</span>)}</div>}
+      {u.table.length > 0 && <div className="flex gap-1 items-center justify-center text-sm mt-1 flex-wrap">{u.table.map((c) => <span key={c.id} className={`flex items-center gap-0.5 rounded px-1 font-black ${tight ? 'text-xs' : ''}`} style={{ background: TINT[CARDS[c.k].type], color: INK }}><Pic f={c.k} size={tight ? 16 : 20} round={3} />{t(CARDS[c.k].zh, CARDS[c.k].en)}</span>)}</div>}
     </>
   return <>
     <div className="absolute grid gap-2" style={{ left: 20, top: 60, width: span, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-      {u.order.map((pid) => <Mat key={pid} p={u.players[pid]} who={by[pid]} t={t} tall={tall} width={width} top={most > 0 && u.players[pid].merit === most} turn={u.phase === 'pick' ? u.picking.includes(pid) : u.turn === pid && u.phase !== 'over'} hot={ask && (ask.need === 'negate' ? ask.on : ask.who) === pid} won={u.winners.includes(pid)} />)}
+      {u.order.map((pid) => <Mat key={pid} p={u.players[pid]} who={by[pid]} t={t} tall={tall} tight={tight} width={width} top={most > 0 && u.players[pid].merit === most} turn={u.phase === 'pick' ? u.picking.includes(pid) : u.turn === pid && u.phase !== 'over'} hot={ask && (ask.need === 'negate' ? ask.on : ask.who) === pid} won={u.winners.includes(pid)} />)}
     </div>
 
     {/* five or more: the turn on the left, the history beside it, merit sits on each mat */}
-    <div className="absolute rounded-2xl flex flex-col items-center justify-center text-center px-3 overflow-hidden" style={{ ...box, left: 20, width: tall ? 898 : 460, top: tall ? 588 : 602, height: tall ? 118 : 114 }}>{status}</div>
-    {!tall && <div className="absolute rounded-2xl px-3 py-1 overflow-hidden" style={{ left: 488, width: 772, top: 602, height: 114, background: '#faf6ec', color: INK, border: '3px solid #24292e', textShadow: 'none' }}>
+    <div className="absolute rounded-2xl flex flex-col items-center justify-center text-center px-3 overflow-hidden" style={{ ...box, left: 20, width: tall ? 898 : 460, top: tall ? 588 : barTop, height: tall ? 118 : barHeight }}>{status}</div>
+    {!tall && <div className="absolute rounded-2xl px-3 py-1 overflow-hidden" style={{ left: 488, width: 772, top: barTop, height: barHeight, background: '#faf6ec', color: INK, border: '3px solid #24292e', textShadow: 'none' }}>
       <div className="cute text-base leading-tight">📜 {t('战况', 'Log')}</div>
-      <div className="grid grid-cols-2 gap-x-4 text-sm leading-5" style={{ gridAutoFlow: 'column', gridTemplateRows: 'repeat(4, 20px)' }}>{notes.slice(0, 8).map(entry)}</div>
+      <div className="grid grid-cols-2 gap-x-4 text-sm leading-5" style={{ gridAutoFlow: 'column', gridTemplateRows: `repeat(${rows}, 20px)` }}>{notes.slice(0, rows * 2).map(entry)}</div>
     </div>}
 
     {tall && <TVPanel tall>

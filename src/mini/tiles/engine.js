@@ -5,7 +5,12 @@ export const defaults = {}
 export const FLOOR = [-1, -1, -2, -2, -2, -3, -3]
 export const BONUS = { row: 2, col: 7, color: 10 }
 export const MARK = 'M' // the first-mover seal, which also occupies a floor slot
-const T = { draft: 45000, score: 15000 }
+// 2-4 players is the original game. A bigger table keeps 2n+1 trays, needs a bigger bag to fill them
+// (5 tiles of each colour per player) and gets a shorter turn clock.
+export function sizes(n) {
+  const big = n > 4
+  return { trays: 2 * n + 1, bag: big ? 25 * n : 100, draft: big ? 30000 : 45000, score: big ? 20000 : 15000 }
+}
 const MAX_ROUNDS = 25 // safety net: if nobody ever finishes a row the game still ends
 
 // our own wall layout: every colour appears once in each row and column
@@ -17,10 +22,10 @@ const arm = (st, ctx, ms) => { st.deadline = ms ? Date.now() + ms : null; ctx?.t
 const newBoard = () => ({ score: 0, rows: Array.from({ length: 5 }, () => ({ c: null, n: 0 })), wall: Array.from({ length: 5 }, () => [false, false, false, false, false]), floor: [] })
 
 export function create(ids, settings, ctx) {
-  const n = ids.length, start = Math.floor(Math.random() * n)
+  const n = ids.length, start = Math.floor(Math.random() * n), size = sizes(n)
   const st = {
-    order: ids.slice(), turn: ids[start], first: null, phase: 'draft', round: 0, bag: shuffle(Array.from({ length: 100 }, (_, i) => i % 5)), lid: [],
-    factories: Array.from({ length: 2 * n + 1 }, () => []), center: [], marker: true, boards: Object.fromEntries(ids.map((i) => [i, newBoard()])),
+    order: ids.slice(), turn: ids[start], first: null, phase: 'draft', round: 0, bag: shuffle(Array.from({ length: size.bag }, (_, i) => i % 5)), lid: [],
+    factories: Array.from({ length: size.trays }, () => []), center: [], marker: true, boards: Object.fromEntries(ids.map((i) => [i, newBoard()])),
     result: null, seq: 0, events: [],
   }
   deal(st, ctx)
@@ -39,7 +44,7 @@ function deal(st, ctx) {
   })
   st.center = []; st.marker = true; st.first = null; st.phase = 'draft'
   log(st, 'round', null, { round: st.round })
-  arm(st, ctx, T.draft)
+  arm(st, ctx, sizes(st.order.length).draft)
 }
 
 export const canPlace = (board, row, color) => row === -1 || (!board.wall[row][colOf(row, color)] && board.rows[row].n <= row && (board.rows[row].n === 0 || board.rows[row].c === color))
@@ -67,7 +72,7 @@ function take(st, pid, from, color, row, ctx) {
   log(st, 'take', pid, { from, color, n, row, seal })
   if (!st.center.length && st.factories.every((f) => !f.length)) return tiling(st, ctx)
   st.turn = st.order[(st.order.indexOf(pid) + 1) % st.order.length]
-  arm(st, ctx, T.draft)
+  arm(st, ctx, sizes(st.order.length).draft)
 }
 
 // points for a tile just set at (r, c): the connected run across plus the run down
@@ -104,7 +109,7 @@ function tiling(st, ctx) {
   if (st.order.some((p) => fullRows(st.boards[p].wall)) || st.round >= MAX_ROUNDS || !left) return finish(st, ctx)
   st.phase = 'score'; st.turn = null
   log(st, 'score', null)
-  arm(st, ctx, T.score)
+  arm(st, ctx, sizes(st.order.length).score)
 }
 
 function finish(st, ctx) {

@@ -6,7 +6,7 @@ import { Sprite } from '../../components/art/Art'
 import * as E from './engine'
 import { secs, byIdOf, Spectator, RulesBox, R, ActionDock, Hold } from '../ui'
 
-export const id = 'harem', icon = '👑', zh = '凤位争夺战', en = 'Phoenix Throne', min = 3, max = 8
+export const id = 'harem', icon = '👑', zh = '凤位争夺战', en = 'Phoenix Throne', min = 3, max = 10
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
@@ -55,6 +55,7 @@ export function Settings({ settings, set }) {
     <div className="flex flex-col gap-1">
       <div className="font-bold">版本 / Edition</div>
       <div className="flex gap-2"><Btn on={s.edition === 'simple'} onClick={() => set({ edition: 'simple' })}>精简版<br />Simple<br /><span className="text-xs">约 12 天 · 30 张牌</span></Btn><Btn on={s.edition === 'advanced'} onClick={() => set({ edition: 'advanced' })}>高级版<br />Advanced<br /><span className="text-xs">约 23 天 · 52 张牌</span></Btn></div>
+      <div className="text-xs opacity-70">9–10 人用两副牌 / Two decks at 9–10 players</div>
     </div>
   )
 }
@@ -374,7 +375,7 @@ function Truth({ u, by, t, tv }) {
     })
     return { round: r.round, lines }
   }).filter((d) => d.lines.length)
-  return <div className={`rounded-2xl bg-white/15 ${tv ? 'p-3 text-base' : 'p-2 text-sm'}`}>
+  return <div className={`rounded-2xl bg-white/15 ${tv ? (u.order.length > 8 ? 'p-3 text-sm' : 'p-3 text-base') : 'p-2 text-sm'}`}>
     <div className="font-black">🤫 {t('暗中做过的事', 'What was done in the dark')}</div>
     {(tv ? days.slice(-8) : days).map((d) => <div key={d.round} className={tv ? 'truncate' : ''}><b>{t(`第 ${d.round} 天`, `Day ${d.round}`)}</b>：{d.lines.join(t('，', ', '))}</div>)}
   </div>
@@ -448,6 +449,7 @@ export function TV({ v, t }) {
   if (r?.petition?.count) lines.push(r.petition.carried ? t(`📜 联名成了（${r.petition.count} 人）`, `📜 The petition carried (${r.petition.count})`) : t(`📜 联名没成：${names(by, r.petition.signers, t)}`, `📜 Petition failed: ${names(by, r.petition.signers, t)}`))
   r?.contests.forEach((c) => lines.push(`${card(c.card, t)} ${nameOf(by, c.a)} ${c.av}:${c.bv} ${nameOf(by, c.b)}${c.winner ? ` → ${nameOf(by, c.winner)}` : ''}`))
   if (r?.schemes) lines.push(t(`🏹 暗中出手 ${r.schemes} 次`, `🏹 ${r.schemes} schemes`))
+  const packed = u.order.length > 8
   return <>
     {u.empress && u.phase !== 'over' && <div aria-hidden className="absolute" style={{ left: 0, top: 0, width: 1280, height: 720, boxShadow: 'inset 0 0 90px 24px rgba(200,40,40,.65)', pointerEvents: 'none' }} />}
     <div className="absolute cute text-3xl" style={{ left: 40, top: 66, ...shadow }}>👑 {t(`第 ${u.round} 天`, `Day ${u.round}`)} · {t(...PHASE[u.phase])}{u.empress ? t(' · 凤位大战', ' · Battle for the throne') : u.round > E.paceOf(u.advanced).overtime ? t(' · 加时', ' · overtime') : ''}</div>
@@ -460,7 +462,7 @@ export function TV({ v, t }) {
           return <div key={x.card} className="tvpanel p-2 text-center" style={{ width: u.tasks.length > 2 ? 286 : 389, height: 184 }}>
             <div className={`cute whitespace-nowrap ${t('text-2xl', 'text-base')}`}>{E.ERRANDS[x.card].icon} {errandName(x.card, t)}</div>
             {u.advanced && <div className="text-base opacity-70">{t(E.TIERS[x.tier].zh, E.TIERS[x.tier].en)}</div>}
-            <div className="flex justify-center gap-1 mt-1" style={{ minHeight: 56 }}>{x.team.map((p) => <div key={p} className="text-center" style={{ width: 70 }}><Avatar a={by[p]?.avatar} size={40} /><div className="text-xs font-black truncate">{u.empress === p ? '👑' : ''}{nameOf(by, p)}</div></div>)}</div>
+            <div className="flex justify-center gap-1 mt-1" style={{ minHeight: 56 }}>{x.team.map((p) => <div key={p} className="text-center" style={{ width: x.team.length > 3 ? 62 : 70 }}><Avatar a={by[p]?.avatar} size={40} /><div className="text-xs font-black truncate">{u.empress === p ? '👑' : ''}{nameOf(by, p)}</div></div>)}</div>
             {res && res.team.length > 0
               ? <div className={`cute text-4xl pop ${res.pass ? 'text-emerald-300' : 'text-rose-300'}`}>{res.pass ? t('办成！', 'DONE') : t('办砸！', 'FAILED')} <span className="text-2xl">{res.total}/{res.need}</span></div>
               : <div className="cute text-2xl">{x.team.length ? t(`要 ${x.need} 点`, `needs ${x.need}`) : t(`${u.slots} 个名额`, `${u.slots} places`)}</div>}
@@ -477,10 +479,10 @@ export function TV({ v, t }) {
       </div>
 
       <div className="absolute tvpanel px-3 py-1 overflow-hidden" style={{ left: 945, width: 295, top: 112, height: 304 }}>
-        <div className="cute text-xl text-center">🏆 {t('恩宠榜', 'Favour board')}</div>
-        {standings(u).map((p, i) => <div key={p} className="flex items-center gap-1 font-black leading-none" style={{ height: 33 }}>
+        <div className={`cute text-center ${packed ? 'text-lg leading-none' : 'text-xl'}`}>🏆 {t('恩宠榜', 'Favour board')}</div>
+        {standings(u).map((p, i) => <div key={p} className="flex items-center gap-1 font-black leading-none" style={{ height: packed ? 26 : 33 }}>
           <span className="w-4 text-sm opacity-60">{i + 1}</span>
-          <Avatar a={by[p]?.avatar} size={28} />
+          <Avatar a={by[p]?.avatar} size={packed ? 24 : 28} />
           <span className="flex-1 min-w-0 truncate text-base">{nameOf(by, p)}</span>
           <span className="text-xs opacity-60 whitespace-nowrap">{t(E.RANKS[u.rank[p]].zh, E.RANKS[u.rank[p]].en.split(' ').pop())}</span>
           <span className="w-8 text-right font-black text-xl">{u.merit[p]}</span>
@@ -490,6 +492,7 @@ export function TV({ v, t }) {
       <div className="absolute flex gap-1" style={{ left: 40, width: 1200, top: 438, height: 278 }}>
         {E.RANKS.slice(0, E.DOWAGER).map((rank, i) => {
           const here = u.order.filter((p) => u.rank[p] === i), crowd = here.length > 3, top = i === E.EMPRESS
+          const jam = here.length > 6 // three to a row, or the last ones fall off the bottom
           return <div key={i} className="tvpanel flex-1 min-w-0 p-1 text-center overflow-hidden" style={{ marginTop: (E.EMPRESS - i) * 4, ...(top && u.empress && { boxShadow: '0 0 0 4px #e0a62b' }) }}>
             <div className="flex items-center gap-1 text-left">
               <Sprite name={`harem-${i}`} w={36} h={52} className="shrink-0" />
@@ -500,11 +503,16 @@ export function TV({ v, t }) {
             </div>
             {i === E.TOP && <div className="text-xs font-black whitespace-nowrap">{t(`👑 ${E.needAt(E.EMPRESS, u.round, u.advanced)} 可封后`, `👑 ${E.needAt(E.EMPRESS, u.round, u.advanced)}: throne`)}</div>}
             {top && u.empress && <div className="cute text-xl text-rose-300">{dots(u.power, E.powerFor(u.order.length, u.advanced))}<div className="text-sm">{t(`${u.reign}/${E.REIGN} 天`, `${u.reign}/${E.REIGN}`)}</div></div>}
-            <div className="flex flex-wrap justify-center gap-x-0.5">{here.map((p) => <div key={p} className={`text-center ${moved[p] != null ? 'pop' : ''}`} style={{ width: crowd ? 44 : 52 }}>
-              <Avatar a={by[p]?.avatar} size={crowd ? 30 : 38} />
-              <div className={`font-black truncate ${crowd ? 'text-[10px]' : 'text-xs'}`}>{nameOf(by, p)}</div>
-              <div className="text-xs leading-none" style={{ minHeight: 12 }}>{moved[p] === true ? '⬆️' : moved[p] === false ? '⬇️' : ''}{u.hot === p ? '🏵' : ''}{u.confined === p ? '⛓️' : ''}</div>
-            </div>)}</div>
+            <div className="flex flex-wrap justify-center gap-x-0.5">{here.map((p) => {
+              const marks = `${moved[p] === true ? '⬆️' : moved[p] === false ? '⬇️' : ''}${u.hot === p ? '🏵' : ''}${u.confined === p ? '⛓️' : ''}`
+              return <div key={p} className={`relative text-center ${moved[p] != null ? 'pop' : ''}`} style={{ width: jam ? 42 : crowd ? 44 : 52 }}>
+                <Avatar a={by[p]?.avatar} size={jam ? 28 : crowd ? 30 : 38} style={jam ? { display: 'block', margin: '0 auto' } : undefined} />
+                <div className={`font-black truncate ${jam ? 'text-[10px] leading-tight' : crowd ? 'text-[10px]' : 'text-xs'}`}>{nameOf(by, p)}</div>
+                {jam
+                  ? marks && <div className="absolute top-0 right-0 text-[10px] leading-none">{marks}</div>
+                  : <div className="text-xs leading-none" style={{ minHeight: 12 }}>{marks}</div>}
+              </div>
+            })}</div>
           </div>
         })}
       </div>
@@ -532,7 +540,7 @@ export function TV({ v, t }) {
         <div className="flex justify-center items-end">{u.winners.map((p) => <Avatar key={p} a={by[p]?.avatar} size={150} />)}<Sprite name={`harem-${u.rank[u.winner] === E.DOWAGER ? E.DOWAGER : E.EMPRESS}`} w={110} h={170} /></div>
         <div className="text-6xl mt-2">👑 {winText(u, by, t)}</div>
       </div>
-      <div className="absolute overflow-hidden" style={{ left: 190, width: 900, top: 420, maxHeight: 290 }}><Truth u={u} by={by} t={t} tv /></div>
+      <div className="absolute overflow-hidden" style={{ left: packed ? 40 : 190, width: packed ? 1200 : 900, top: 420, maxHeight: 290 }}><Truth u={u} by={by} t={t} tv /></div>
     </>}
   </>
 }

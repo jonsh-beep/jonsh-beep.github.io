@@ -230,3 +230,50 @@ describe('screens', () => {
     expect(html).toContain('钟楼：重掷 2 颗')
   })
 })
+
+describe('big tables (6 to 10)', () => {
+  const total = (st) => cards(st).reduce((a, b) => a + b, 0) + st.order.reduce((a, p) => a + Object.values(st.stalls[p]).reduce((x, y) => x + y, 0), 0)
+  it('is offered up to 10, and 2 to 5 keep the old deck and clocks', () => {
+    expect([G.min, G.max]).toEqual([2, 10])
+    for (const n of [2, 5]) {
+      const st = E.create(ids(n), {}, ctx())
+      expect([cards(st), E.clocks(st)]).toEqual([[72, 72], E.T])
+    }
+  })
+  for (const [n, copies] of [[6, 15], [10, 24]]) {
+    it(`${n}: ${copies} cards of each stall, shorter clocks`, () => {
+      const st = E.create(ids(n), {}, ctx())
+      expect(cards(st)).toEqual([copies * 6, copies * 6])
+      expect(Object.values(st.coins)).toEqual(Array(n).fill(E.START_COINS))
+      expect(E.clocks(st).buy).toBeLessThan(E.T.buy)
+    })
+    it(`${n} computers finish, no coins go negative, no card goes missing`, () => {
+      for (let g = 0; g < 15; g++) {
+        const st = E.create(ids(n), {}, ctx())
+        for (let i = 0; i < 3000 && st.phase !== 'over'; i++) {
+          expect(E.handle(st, st.turn, E.botMove(st, st.turn), ctx())).toBe(null)
+          expect(Math.min(...Object.values(st.coins))).toBeGreaterThanOrEqual(0)
+        }
+        expect([st.phase, st.capped]).toEqual(['over', false])
+        expect(total(st)).toBeLessThanOrEqual(copies * 12)
+      }
+    })
+    it(`${n}: TV and phones render through a whole game`, () => {
+      const t = (zh) => zh
+      const players = ids(n).map((p) => ({ id: p, name: '玩家' + p, avatar: '👧' }))
+      const st = E.create(ids(n), {}, ctx())
+      const show = () => {
+        const mg = E.pub(st)
+        const tv = renderToStaticMarkup(h(G.TV, { v: { players, mg }, t, name: (p) => '玩家' + p }))
+        expect(tv).toContain('玩家p' + (n - 1))
+        for (const html of [tv, ...[...st.order, 'watcher'].map((p) => renderToStaticMarkup(h(G.Phone, { pub: { players, mg }, me: { pid: p, mg: E.priv(st, p) }, send: () => {}, t })))]) expect(html).not.toMatch(/undefined|NaN|\[object/)
+      }
+      for (let i = 0; i < 3000 && st.phase !== 'over'; i++) {
+        if (i % 17 === 0) show()
+        E.handle(st, st.turn, E.botMove(st, st.turn), ctx())
+      }
+      show()
+      expect(renderToStaticMarkup(h(G.Rules, {}))).toContain('10 人')
+    })
+  }
+})

@@ -36,6 +36,6 @@ function sim({ n, hands, leaves }) {
   }
 }
 describe('poker chip conservation', () => {
-  it('no leaves', () => { for (let k = 0; k < 60; k++) sim({ n: 2 + (k % 8), hands: 25, leaves: false }) })
-  it('with players leaving mid-hand', () => { for (let k = 0; k < 80; k++) sim({ n: 3 + (k % 7), hands: 25, leaves: true }) })
+  it('no leaves', () => { for (let k = 0; k < 60; k++) sim({ n: 2 + (k % 9), hands: 25, leaves: false }) })
+  it('with players leaving mid-hand', () => { for (let k = 0; k < 80; k++) sim({ n: 3 + (k % 8), hands: 25, leaves: true }) })
 })

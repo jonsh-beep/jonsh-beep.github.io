@@ -2,12 +2,12 @@
 import { HK_POINTS } from '../../mini/mahjong/scoring'
 import { DEAL, partnerCap, callsFor } from '../../mini/doudizhu/engine'
 import { OPENING, JOKER_PENALTY, CAP, TILES } from '../../mini/rummy/engine'
-import { FLOOR, BONUS, colorAt } from '../../mini/tiles/engine'
+import { FLOOR, BONUS, colorAt, sizes as tileSizes } from '../../mini/tiles/engine'
 import { GLAZE } from '../../mini/tiles/index.jsx'
 import { heads } from '../../mini/take5/index.jsx'
 import { COUNTS } from '../../mini/kitten/engine'
 import { PENALTY, TEAMS } from '../../mini/cabo/engine'
-import { CARDS, ELDERS, ELDER_PTS, GOLD, WIN, LIMIT, RESERVE_MAX } from '../../mini/gems/engine'
+import { CARDS, ELDERS, ELDER_PTS, GOLD, WIN, LIMIT, RESERVE_MAX, sizes as gemSizes } from '../../mini/gems/engine'
 import { GEM, ARTIFACT } from '../../mini/gems/index.jsx'
 
 // ---------------------------------------------------------------- 麻将
@@ -356,10 +356,10 @@ const tiles = {
     ['分最高者胜。同分时满横行多的胜；还相同则座位顺序靠前（较早加入）的胜。', 'Most points wins. Ties: more full rows; still tied, the earlier seat (joined first).'],
   ],
   items: [
-    ['花砖（共 100 块，每色 20 块）', 'Tiles (100: 20 of each colour)'],
-    ...GLAZE.map((g) => [g.zh, g.en, `${g.zh}色花砖，有自己的花纹，共 20 块。`, `${g.en} tile with its own motif; 20 in the game.`]),
+    ['花砖（2–4 人共 100 块，每色 20 块；5 人起每色 人数×5 块）', 'Tiles (2–4 players: 100, 20 of each colour; from 5 players, 5 per player of each colour)'],
+    ...GLAZE.map((g) => [g.zh, g.en, `${g.zh}色花砖，有自己的花纹。2–4 人共 20 块，5 人起 人数×5 块（10 人 50 块）。`, `${g.en} tile with its own motif. 20 in the game with 2–4 players, 5 per player from 5 (50 with 10).`]),
     ['场地', 'Table areas'],
-    ['茶盘', 'Trays', '2 人 5 个，3 人 7 个，4 人 9 个。每轮开始每个放 4 块。', '5 trays with 2 players, 7 with 3, 9 with 4. Each gets 4 tiles at the start of a round.'],
+    ['茶盘', 'Trays', `人数×2+1 个：2 人 5 个，4 人 9 个，6 人 13 个，10 人 ${tileSizes(10).trays} 个。每轮开始每个放 4 块。`, `Two per player plus one: 5 with 2 players, 9 with 4, 13 with 6, ${tileSizes(10).trays} with 10. Each gets 4 tiles at the start of a round.`],
     ['茶几中央', 'Centre', '从茶盘取砖后剩下的全移到这里。', 'Leftovers from a tray move here.'],
     ['先手印「先」', 'First-mover seal', '每轮放在中央。第一个从中央拿砖的人得到它：占一格地面（要扣分），下一轮先走。', 'Sits in the centre each round. The first to take from the centre gets it: it fills a floor slot (costs points) and they start the next round.'],
     ['布袋', 'Bag', '抽砖的地方。抽空时把盒子里的弃砖洗回来。', 'Tiles are drawn from here; when empty, the discards are shuffled back in.'],
@@ -375,8 +375,8 @@ const tiles = {
     ['设置', 'Settings', '无。', 'None.'],
   ],
   hidden: [
-    ['2–4 人。第一轮随机决定谁先走，之后按加入顺序轮；下一轮由拿先手印的人先走。', '2–4 players. The first starter is random, turns follow join order, and the seal holder starts the next round.'],
-    ['每步限时 45 秒，超时系统自动帮你选一步。结算画面 15 秒。', '45 seconds per turn; on timeout the game picks a move for you. The score screen lasts 15 seconds.'],
+    ['2–10 人。第一轮随机决定谁先走，之后按加入顺序轮；下一轮由拿先手印的人先走。', '2–10 players. The first starter is random, turns follow join order, and the seal holder starts the next round.'],
+    [`每步限时：2–4 人 ${tileSizes(4).draft / 1000} 秒，5 人起 ${tileSizes(5).draft / 1000} 秒，超时系统自动帮你选一步。结算画面 ${tileSizes(4).score / 1000} 秒（5 人起 ${tileSizes(5).score / 1000} 秒）。`, `Turn clock: ${tileSizes(4).draft / 1000} seconds with 2–4 players, ${tileSizes(5).draft / 1000} from 5; on timeout the game picks a move for you. The score screen lasts ${tileSizes(4).score / 1000} seconds (${tileSizes(5).score / 1000} from 5).`],
     ['必须拿走该颜色的全部，不能只拿一部分；放不下的全掉地面。', 'You must take all tiles of that colour; whatever does not fit falls to the floor.'],
     ['地面 7 格满了之后再多的砖直接回盒子，不扣分；地面满时拿先手印不会占格，但仍然先走。', 'Once all 7 floor slots are full, extra tiles go to the box unpenalised; a seal taken then occupies no slot but still gives the first move.'],
     ['一轮在所有茶盘和中央都拿空时结束。结算从第 1 行到第 5 行依次上墙，所以上面行刚贴的砖能帮下面的行加分。', 'A round ends when trays and centre are empty. Rows are tiled from 1 to 5, so a tile just placed above can raise the score of one below.'],
@@ -529,8 +529,8 @@ const tierInfo = [1, 2, 3].map((tier) => {
   return { n: list.length, pts: `${pts[0]}–${pts.at(-1)}`, cost: `${Math.min(...costs)}–${Math.max(...costs)}` }
 })
 const tierRow = ({ n: count, pts, cost }, zh, en) => [zh, en,
-  `共 ${count} 张，台面翻开 4 张。分值 ${pts}，总费用 ${cost} 颗（折扣前）。`,
-  `${count} cards, 4 face up. Worth ${pts} points; total cost ${cost} gems before discounts.`]
+  `一套 ${count} 张（5–7 人用两套，8–10 人用三套）。台面翻开 4 张（5–7 人 5 张，8–10 人 6 张）。分值 ${pts}，总费用 ${cost} 颗（折扣前）。`,
+  `${count} cards per set (two sets with 5–7 players, three with 8–10). 4 face up (5 with 5–7, 6 with 8–10). Worth ${pts} points; total cost ${cost} gems before discounts.`]
 
 const ELDER_NAMES = [['松隐翁', 'Pine Hermit'], ['云鹤姥', 'Crane Matron'], ['寒潭叟', 'Cold-Pool Sage'], ['丹炉师', 'Furnace Master'], ['星盘婆', 'Star Granny'], ['竹笛翁', 'Flute Elder'], ['茶烟客', 'Tea Scholar'], ['石门老', 'Stone Gate'], ['灯下人', 'Lamp Keeper'], ['铁砚公', 'Iron Inkstone']]
 const elderRow = ({ id, req }) => {
@@ -540,25 +540,27 @@ const elderRow = ({ id, req }) => {
     `Needs discounts: ${need.map(([v, c]) => `${GEM[c].en} ${v}`).join(', ')}. +${ELDER_PTS} points.`]
 }
 
+const [small, mid, huge] = [4, 5, 8].map(gemSizes)
 const gems = {
   win: [
     [`分数 = 买下的法宝分值 + 每位长老 ${ELDER_PTS} 分。`, `Score = points on your bought cards plus ${ELDER_PTS} per elder.`],
-    [`有人在回合结束时达到 ${WIN} 分，就进入最后一轮：打到起始玩家之前为止，让每人回合数相同。`, `Once someone ends a turn on ${WIN}+ the final round starts: play continues until it would return to the first player, so all have equal turns.`],
-    ['结束时分最高者胜（不一定是第一个到 15 的人）。', 'The highest score then wins, not necessarily the first to 15.'],
+    [`目标分：2–4 人 ${WIN} 分，5–10 人 ${mid.win} 分。`, `Target: ${WIN} points with 2–4 players, ${mid.win} with 5–10.`],
+    ['有人在回合结束时达到目标分，就进入最后一轮：打到起始玩家之前为止，让每人回合数相同。', 'Once someone ends a turn on the target or more, the final round starts: play continues until it would return to the first player, so all have equal turns.'],
+    ['结束时分最高者胜（不一定是第一个到目标分的人）。', 'The highest score then wins, not necessarily the first to reach the target.'],
     ['同分时买的法宝张数少的胜；还相同则座位顺序靠前（较早加入）的胜。', 'Ties: fewer cards bought; still tied, the earlier seat (joined first).'],
     ['防卡局：连续「跳过」达到人数 × 3 次，或打满 100 轮，立刻结束按分数排名。', 'Safety stops: the game ends and is ranked at once after passes in a row reach 3 × players, or after 100 rounds.'],
   ],
   items: [
     ['灵石', 'Gems'],
     ...GEM.map((g, c) => (c === GOLD
-      ? [g.zh, g.en, '共 5 颗。万能，可代替任何颜色。不能直接拿，只能在预留时得到 1 颗。', '5 in total. Wild for any colour. Cannot be taken directly; you get one when you reserve.']
-      : [g.zh, g.en, `普通灵石。堆里总数：2 人 4 颗，3 人 5 颗，4 人 7 颗。买法宝「${ARTIFACT[c][0]}」给这个颜色的折扣。`, `Ordinary gem. Stack size: 4 with 2 players, 5 with 3, 7 with 4. ${ARTIFACT[c][1]} cards give this colour’s discount.`])),
+      ? [g.zh, g.en, `共 ${small.gold} 颗（5 人起等于人数）。万能，可代替任何颜色。不能直接拿，只能在预留时得到 1 颗。`, `${small.gold} in total (from 5 players, one per player). Wild for any colour. Cannot be taken directly; you get one when you reserve.`]
+      : [g.zh, g.en, `普通灵石。堆里总数：2 人 4 颗，3 人 5 颗，4 人 7 颗，5–10 人是人数 + ${mid.per - 5} 颗（10 人 ${gemSizes(10).per} 颗）。买法宝「${ARTIFACT[c][0]}」给这个颜色的折扣。`, `Ordinary gem. Stack size: 4 with 2 players, 5 with 3, 7 with 4, and players + ${mid.per - 5} from 5 to 10 (${gemSizes(10).per} with 10). ${ARTIFACT[c][1]} cards give this colour’s discount.`])),
     ['法宝牌', 'Artifact cards'],
     tierRow(tierInfo[0], '灵 ✦', 'Spirit ✦'),
     tierRow(tierInfo[1], '玄 ✦✦', 'Mystic ✦✦'),
     tierRow(tierInfo[2], '仙 ✦✦✦', 'Celestial ✦✦✦'),
     ...ARTIFACT.map(([zh, en], c) => [zh, en, `买下后永久让${GEM[c].zh}费用 −1（可叠加）。每个等级都有这种法宝。`, `Once bought, ${GEM[c].en} costs are 1 lower for good (stacks). Appears at every tier.`]),
-    ['长老（每局随机出现「人数 + 1」位）', 'Elders (players + 1 appear each game)'],
+    [`长老（每局随机出现「人数 + 1」位，最多 ${ELDERS.length} 位）`, `Elders (players + 1 appear each game, at most ${ELDERS.length})`],
     ...ELDERS.map(elderRow),
     ['回合行动（选一个）', 'Turn actions (pick one)'],
     ['拿不同色灵石', 'Take different colours', '拿 3 种颜色各 1 颗。如果只剩 2 种或 1 种颜色有货，就必须拿这 2 颗或 1 颗。不能故意少拿。', 'One each of 3 colours. If only 2 or 1 colours have stock you take exactly those. You cannot take fewer by choice.'],
@@ -570,7 +572,9 @@ const gems = {
     ['设置', 'Settings', '无。', 'None.'],
   ],
   hidden: [
-    ['2–4 人。随机起始玩家，之后按加入顺序轮。', '2–4 players. A random player starts, then join order.'],
+    ['2–10 人。随机起始玩家，之后按加入顺序轮。', '2–10 players. A random player starts, then join order.'],
+    [`5 人起开局送法宝：每人白得 ${mid.head} 张（8 人起 ${huge.head} 张）0 分的灵级法宝，颜色各不相同、随机决定。它们算作你买的牌（给折扣，也计入同分时的张数）。`, `Starting cards from 5 players: everyone gets ${mid.head} free 0-point Spirit cards (${huge.head} from 8), random but of different colours. They count as your bought cards (discounts, and the fewer-cards tie-break).`],
+    [`限时：5 人起回合 ${mid.turn / 1000} 秒、归还 ${mid.discard / 1000} 秒，代替下面两条的 60 秒和 30 秒。`, `From 5 players the clocks are ${mid.turn / 1000} seconds a turn and ${mid.discard / 1000} to return gems, instead of the 60 and 30 below.`],
     ['回合限时 60 秒：超时自动随机拿最多 3 色灵石；如果拿了会超过 10 颗，就改为跳过。房主「跳过」一样。', 'A turn has 60 seconds: on timeout random gems of up to 3 colours are taken, or you pass if that would put you over 10. The host’s Skip does the same.'],
     ['归还限时 30 秒：超时从数量最多的颜色开始还，金髓最后还。', 'Returning has 30 seconds: then gems come off your biggest colour stacks first, Gold last.'],
     ['长老自动来访，不用花行动，但每回合最多来一位；同时够两位时，另一位下回合结束再来。先到先得。', 'Elders visit automatically and cost nothing, but at most one per turn; if you qualify for two, the second comes after a later turn. First to qualify gets them.'],

@@ -6,7 +6,7 @@
 import { shuffle } from '../../poker/engine'
 import { DISH, SHOPS, SHOP_KEYS, inGroup, LAND } from './data'
 import { CARD } from './cards'
-import { drop, emptyLot, gain, hasDishes, log, missingShops, others, pay, placeShop, removeDish, removeShop, rollDie, shielded, shopsOf } from './table'
+import { drop, emptyLot, gain, hasDishes, log, missingShops, openShops, others, pay, placeShop, removeDish, removeShop, rollDie, shielded, shopsOf } from './table'
 
 const L = (a) => (Array.isArray(a) ? a : [])
 const rival = (st, by, t) => typeof t === 'string' && t !== by && st.order.includes(t)
@@ -173,7 +173,7 @@ export const EFFECTS = {
     },
     run: ({ st, by, args }) => {
       if (args.markets.includes('guests')) { st.guestDeck = shuffle([...st.guestDeck, ...st.queue]); st.queue = st.guestDeck.splice(0, st.order.length + 2) }
-      if (args.markets.includes('shops')) { st.shopDeck = shuffle([...st.shopDeck, ...st.shopRow]); st.shopRow = st.shopDeck.splice(0, st.shopRow.length) }
+      if (args.markets.includes('shops')) openShops(st)
       if (args.markets.includes('cards')) { st.cardDeck = shuffle([...st.cardDeck, ...st.cardRow]); st.cardRow = st.cardDeck.splice(0, st.cardRow.length) }
       const zh = { guests: '客人', shops: '店铺', cards: '商业牌' }, en = { guests: 'guests', shops: 'shops', cards: 'cards' }
       log(st, `{0} 重洗了${args.markets.map((m) => zh[m]).join('和')}`, `{0} reshuffles ${args.markets.map((m) => en[m]).join(' and ')}`, { who: by })

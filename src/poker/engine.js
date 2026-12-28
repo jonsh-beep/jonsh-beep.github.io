@@ -110,7 +110,7 @@ export function buildPots(contribs) {
   return out
 }
 
-export const MAX_SEATS = 9
+export const MAX_SEATS = 10
 
 export function createTable({ sb = 1, bb = 2 } = {}) {
   return {

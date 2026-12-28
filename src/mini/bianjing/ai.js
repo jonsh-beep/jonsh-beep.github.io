@@ -1,9 +1,9 @@
 // The computer players. They send the same messages a phone would, and only ones the engine will accept.
-import { BUYABLE, CROWDS, DISH, EVENTS, HAND_MAX, PERMIT_COST, REPAIR_COST, SHOPS, inGroup } from './data'
+import { BET, BUYABLE, CROWDS, DISH, EVENTS, HAND_MAX, PERMIT_COST, PICKS, REPAIR_COST, SHOPS, inGroup } from './data'
 import { CARD, VETO } from './cards'
 import { checkCard, cheapestChoice, richest, targetsOf } from './effects'
-import { avgDish, canCut, dishCount, dishes, emptyLot, extraCost, landPrice, others, shielded, shopsOf, unlicensed } from './table'
-import { bigTable, buyError, jumpCost, platesFor, visitsFor } from './engine'
+import { avgDish, canCut, dishCount, dishes, extraCost, landPrice, others, shielded, shopsOf, unlicensed } from './table'
+import { betError, buyError, jumpCost, platesFor, visitsFor } from './engine'
 
 // how much a computer player likes holding each card (higher = keep, take first)
 const LIKES = [19, 2, 12, 8, 14, 23, 10, 3, 9, 4, 5, 6, 16, 21, 11, 1, 18, 15, 17, 22, 13, 7, 20]
@@ -78,12 +78,16 @@ function shopping(st, p) {
   if (leak && st.money[p] >= REPAIR_COST + 3) return { a: 'repair', shop: leak }
   const bare = unlicensed(st, p).length
   if (bare && st.money[p] >= bare * PERMIT_COST + 4) return { a: 'permit' }
-  if (mine.length < st.goal.shops) {
-    const kind = (k) => SHOPS[k].rent * 2 - SHOPS[k].price + mine.filter((x) => SHOPS[x].group === SHOPS[k].group).length
-    const shop = most(st.shopRow.filter((k) => !buyError(st, p, { a: 'build', shop: k })), kind)
-    if (shop) return { a: 'build', shop }
+  const orders = st.orders[p].length
+  if (mine.length + orders < st.goal.shops) {
+    // the players do not all want the same one: a little luck keeps them from colliding every time
+    const kind = (k) => SHOPS[k].rent * 2 - SHOPS[k].price + mine.filter((x) => SHOPS[x].group === SHOPS[k].group).length + Math.random() * 2
+    if (!orders || st.unlimited[p]) {
+      const shops = [...new Set(st.shopRow)].filter((k) => !buyError(st, p, { a: 'build', shops: [k], lic: true })).map((k) => ({ k, n: kind(k) })).sort((a, b) => b.n - a.n).map((x) => x.k).slice(0, st.unlimited[p] ? 1 : PICKS)
+      if (shops.length) return { a: 'build', shops, lic: true }
+    }
     const land = landPrice(st, p)
-    if (emptyLot(st, p) < 0 && land != null && st.money[p] >= land + 2 + extra && !buyError(st, p, { a: 'land' })) return { a: 'land' }
+    if (st.lots[p].filter((k) => !k).length <= orders && land != null && st.money[p] >= land + 2 + extra && !buyError(st, p, { a: 'land' })) return { a: 'land' }
     // a better dish only once money is not needed for the next shop
     const tier = avgDish(st, p) < 2.2 && BUYABLE.filter((t) => t > 1).reverse().find((t) => st.money[p] >= DISH[t].price + 7 && !buyError(st, p, { a: 'dish', tier: t }))
     if (tier) return { a: 'dish', tier }
@@ -95,20 +99,20 @@ export function botMove(st, p) {
   if (st.phase === 'over' || !st.order.includes(p)) return null
   if (st.pending) return st.pending.ask.includes(p) ? answer(st, p) : null
   if (st.asking) return st.asking.need.includes(p) && !st.asking.got[p] ? { a: 'choose', ...cheapestChoice(st, p) } : null
-  const hand = st.hand[p], mine = st.todo[0] === p
+  const hand = st.hand[p], mine = st.todo.includes(p)
   switch (st.phase) {
     case 'bid': {
       if (st.bids[p] != null) return null
       const top = st.money[p] >= 30 ? 2 : st.money[p] >= 8 ? 3 : 1
       return { a: 'bid', amt: Math.min(st.money[p], Math.floor(Math.random() * (top + 1))) }
     }
-    case 'lamp': return mine ? { a: 'lamp', yes: st.lampPrice * 8 <= st.money[p] } : null
+    case 'lamp': return st.todo[0] === p ? { a: 'lamp', yes: st.lampPrice * 8 <= st.money[p] } : null
     case 'draft': {
       if (!mine) return null
-      const best = most(st.cardRow.map((id, i) => ({ id, i })), (x) => worth(x.id))
-      if (!best) return { a: 'take', i: null }
-      if (hand.length < HAND_MAX) return { a: 'take', i: best.i }
-      return worth(best.id) > worth(worst(hand)) ? { a: 'take', i: best.i, drop: worst(hand) } : { a: 'take', i: null }
+      const want = st.cardRow.map((id, i) => ({ id, i, n: worth(id) + Math.random() * 6 })).sort((a, b) => b.n - a.n).slice(0, PICKS)
+      const full = hand.length >= HAND_MAX
+      const picks = want.filter((x) => !full || worth(x.id) > worth(worst(hand))).map((x) => x.i)
+      return { a: 'take', picks, drop: full ? worst(hand) : undefined }
     }
     case 'cards': {
       if (!mine) return null
@@ -121,11 +125,12 @@ export function botMove(st, p) {
       }
       return { a: 'done' }
     }
-    case 'trim': return st.todo.includes(p) ? { a: 'drop', card: worst(hand) } : null
-    case 'buy': return (bigTable(st) ? st.todo.includes(p) : mine) ? shopping(st, p) : null
+    case 'trim': return mine ? { a: 'drop', card: worst(hand) } : null
+    case 'buy': return mine ? shopping(st, p) : null
     case 'prep': {
       if (st.ready[p]) return null
       if (canCut(st, p) && dishCount(st, p)[4] && st.money[p] >= 4 && shopsOf(st, p).length < st.goal.shops) return { a: 'cut', tier: 4 }
+      if (!betError(st, p) && st.money[p] >= BET + 8 && Math.random() < 0.15) return { a: 'bet' }
       const crowd = avgDish(st, p) >= 2.2 && st.money[p] >= 14 ? 'rich' : avgDish(st, p) >= 1.6 ? 'road' : 'folk'
       if (!st.recruit[p] && st.money[p] >= CROWDS[crowd].cost + 7 && shopsOf(st, p).length < st.goal.shops && Math.random() < 0.3) return { a: 'flyer', crowd }
       return { a: 'done' }
@@ -135,7 +140,8 @@ export function botMove(st, p) {
       const guest = (i) => (i < 0 ? st.recruit[p] : st.queue[i])
       const value = (i) => platesFor(st, p, guest(i)) * avgDish(st, p) + visitsFor(st, p, guest(i)).reduce((a, v) => a + v.n, 0) - (i < 0 ? 0 : jumpCost(st, p, i))
       const open = st.queue.map((_, i) => i).filter((i) => jumpCost(st, p, i) <= st.money[p])
-      return { a: 'serve', i: most(st.recruit[p] ? [-1, ...open] : open, value) }
+      const picks = (st.recruit[p] ? [-1, ...open] : open).map((k) => ({ k, n: value(k) + Math.random() * 2 })).sort((a, b) => b.n - a.n).map((x) => x.k).slice(0, PICKS)
+      return { a: 'serve', picks }
     }
     default: return null
   }

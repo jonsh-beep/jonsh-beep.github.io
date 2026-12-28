@@ -4,9 +4,9 @@ import { secs, byIdOf, Spectator, Who, R, TVPanel, PhoneTabs, ActionDock } from 
 import { say } from '../../utils/voiceModerator'
 import { useT } from '../../i18n'
 import * as E from './engine'
-import { STALLS, LANDMARKS, TIERS, total, priceOf, blocked, rowKeys, has, unitPay, isDouble } from './engine'
+import { STALLS, LANDMARKS, TIERS, BIG, BIG_T, copiesFor, isBig, total, priceOf, blocked, rowKeys, has, unitPay, isDouble } from './engine'
 
-export const id = 'bazaar', icon = '🎐', zh = '流动夜市', en = 'Travelling Night Market', min = 2, max = 5
+export const id = 'bazaar', icon = '🎐', zh = '流动夜市', en = 'Travelling Night Market', min = 2, max = 10
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
@@ -70,6 +70,7 @@ function Details() {
   return (
     <div className="flex flex-col gap-2 text-sm">
       {head('十二种摊位（每种 12 张牌）', 'The twelve stalls (12 cards of each)')}
+      <div className="font-bold">{t(`${BIG}–10 人时牌更多：6 人每种 ${copiesFor(6)} 张，7 人 ${copiesFor(7)}，8 人 ${copiesFor(8)}，9 人 ${copiesFor(9)}，10 人 ${copiesFor(10)}。`, `With ${BIG}–10 players there are more: ${copiesFor(6)} of each at 6 players, ${copiesFor(7)} at 7, ${copiesFor(8)} at 8, ${copiesFor(9)} at 9, ${copiesFor(10)} at 10.`)}</div>
       {['low', 'high'].map((set) => (
         <div key={set} className="flex flex-col gap-1">
           <div className="font-black text-base">{set === 'low' ? t('小点数摊位（1–6）', 'Small-number stalls (1–6)') : t('大点数摊位（7–12，要掷 2 颗才碰得到）', 'Big-number stalls (7–12, need two dice)')}</div>
@@ -113,6 +114,7 @@ export function Rules({ big }) {
       <R k="同款叠加 Copies">同一种摊买几座，每次就收几倍。 / Owning several of the same stall pays that many times.</R>
       <R k="回合上限 Cap">{`打满 ${E.ROUND_CAP} 轮还没人建成，就比：地标数 → 铜钱加摊位原价总和 → 铜钱 → 座位靠后者。 / After ${E.ROUND_CAP} rounds with no winner: most landmarks, then coins plus stall list prices, then coins, then the later seat.`}</R>
       <R k="超时 Timeout">开市超时会替你挑一座摊；掷骰超时自动掷；买东西超时算不买，钱留着。 / Out of time: an opening stall is picked for you, the dice are rolled for you, and a purchase is skipped (you keep your coins).</R>
+      <R k="大桌 Big table">{`${BIG}–10 人：每种摊的牌按人数加量，时间更短（开市 ${BIG_T.setup / 1000} 秒、掷骰 ${BIG_T.roll / 1000} 秒、重掷 ${BIG_T.reroll / 1000} 秒、购买 ${BIG_T.buy / 1000} 秒）。其他规则不变。 / ${BIG}–10 players: more cards of each stall and shorter clocks (opening ${BIG_T.setup / 1000}s, roll ${BIG_T.roll / 1000}s, reroll ${BIG_T.reroll / 1000}s, buy ${BIG_T.buy / 1000}s). Nothing else changes.`}</R>
       {big ? <R k="完整清单 Full list">12 种摊位和 7 座地标的点数、价格、效果，在手机上点 📖 规则看。 / All 12 stalls and 7 landmarks, with numbers, prices and effects, are under 📖 Rules on the phone.</R> : <Details />}
     </div>
   )
@@ -266,7 +268,7 @@ export function Phone({ pub, me, send, t }) {
                   <div className="text-xs">{t(l.zhd, l.end)}</div>
                   {no && <div className="text-xs font-black" style={{ color: '#c0392b' }}>{no}</div>}
                 </div>
-                <div className="flex">{owners.map((p) => <Avatar key={p} a={by[p]?.avatar} size={22} />)}</div>
+                <div className={isBig(u) ? 'flex flex-wrap justify-end shrink-0' : 'flex'} style={isBig(u) ? { maxWidth: 72 } : undefined}>{owners.map((p) => <Avatar key={p} a={by[p]?.avatar} size={isBig(u) ? 18 : 22} />)}</div>
               </button>
             )
           })}
@@ -330,15 +332,16 @@ function lastDeal(u, name, t) {
 
 // who got what from the roll on the table, and why: one line a player
 function Gains({ u, by, t }) {
+  const big = isBig(u)
   const rows = u.order.map((p) => {
     const mine = u.flows.filter((f) => change(f, p) !== null)
     return { p, mine, net: mine.reduce((a, f) => a + change(f, p), 0) }
   }).filter((x) => x.mine.length)
   return (
-    <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 overflow-hidden">
+    <div className={`grid ${big ? 'grid-cols-3 gap-x-1' : 'grid-cols-2 gap-x-2'} gap-y-0.5 overflow-hidden`}>
       {rows.map(({ p, mine, net }) => (
-        <div key={p} className="flex items-center gap-1 rounded-lg px-1 text-sm leading-5 min-w-0" style={{ background: net > 0 ? '#e3f4e8' : net < 0 ? '#fbe5e2' : '#eee' }}>
-          <Avatar a={by[p]?.avatar} size={20} /><Amount n={net} />
+        <div key={p} className={`flex items-center gap-1 rounded-lg px-1 min-w-0 ${big ? 'text-xs' : 'text-sm leading-5'}`} style={{ background: net > 0 ? '#e3f4e8' : net < 0 ? '#fbe5e2' : '#eee', ...(big && { lineHeight: '18px' }) }}>
+          <Avatar a={by[p]?.avatar} size={big ? 18 : 20} /><Amount n={net} />
           <span className="truncate font-bold">{mine.map((f) => `${f.k === 'pity' ? t('空手补贴', 'consolation') : t(STALLS[f.k]?.zh || '', STALLS[f.k]?.en || '')} ${change(f, p) > 0 ? '+' : '−'}${f.n}`).join(t('，', ', '))}</span>
         </div>
       ))}
@@ -365,13 +368,13 @@ function History({ u, by, t }) {
 const LEFT = 16, ROW_W = 902, GAP = 8, CARD_W = (ROW_W - GAP * 4) / 5
 
 function TVStall({ u, k, t }) {
-  const s = STALLS[k], paid = u.flows.some((f) => f.k === k)
+  const s = STALLS[k], paid = u.flows.some((f) => f.k === k), big = isBig(u)
   return (
-    <div className="no-outline rounded-2xl flex flex-col items-center text-center px-1 py-0.5 overflow-hidden" style={{ height: 132, lineHeight: 1.15, background: TINT[s.type], color: '#24292e', textShadow: 'none', border: `3px solid ${paid ? '#e07b00' : '#24292e'}`, boxShadow: paid ? '0 0 14px 5px #f6c667' : '0 3px 0 rgba(36,41,46,.35)' }}>
-      <div className="flex justify-between w-full font-black text-base"><span className="rounded-md px-1" style={{ background: '#fffdf5' }}>🎲{nums(k, t)}</span><span>×{u.row[s.set][k]}</span><span>🪙{s.cost}</span></div>
-      <div className="flex items-center justify-center gap-1"><Art k={k} size={40} /><span className="font-black text-base leading-tight">{t(s.zh, s.en)}</span></div>
-      <div className="font-bold text-sm leading-tight">{effect(k, t)}</div>
-      <div className="text-sm leading-tight font-black opacity-70">{t(['蓝摊', '绿摊', '红摊', '紫摊'][['all', 'own', 'take', 'grab'].indexOf(s.type)], ['Blue', 'Green', 'Red', 'Purple'][['all', 'own', 'take', 'grab'].indexOf(s.type)])}</div>
+    <div className="no-outline rounded-2xl flex flex-col items-center text-center px-1 py-0.5 overflow-hidden" style={{ height: big ? 92 : 132, lineHeight: 1.15, background: TINT[s.type], color: '#24292e', textShadow: 'none', border: `3px solid ${paid ? '#e07b00' : '#24292e'}`, boxShadow: paid ? '0 0 14px 5px #f6c667' : '0 3px 0 rgba(36,41,46,.35)' }}>
+      <div className={`flex justify-between w-full font-black ${big ? 'text-sm' : 'text-base'}`}><span className="rounded-md px-1" style={{ background: '#fffdf5' }}>🎲{nums(k, t)}</span><span>×{u.row[s.set][k]}</span><span>🪙{s.cost}</span></div>
+      <div className="flex items-center justify-center gap-1"><Art k={k} size={big ? 30 : 40} /><span className={`font-black ${big ? (t(s.zh, s.en).length > 14 ? 'text-xs' : 'text-sm') : 'text-base'} leading-tight`}>{t(s.zh, s.en)}</span></div>
+      <div className={`font-bold ${big ? 'text-xs' : 'text-sm'} leading-tight`}>{effect(k, t)}</div>
+      {!big && <div className="text-sm leading-tight font-black opacity-70">{t(['蓝摊', '绿摊', '红摊', '紫摊'][['all', 'own', 'take', 'grab'].indexOf(s.type)], ['Blue', 'Green', 'Red', 'Purple'][['all', 'own', 'take', 'grab'].indexOf(s.type)])}</div>}
     </div>
   )
 }
@@ -379,23 +382,35 @@ function TVStall({ u, k, t }) {
 export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players), n = u.order.length
   useCalls(u, name)
-  const pw = (ROW_W - GAP * (n - 1)) / n
-  const home = (p) => (p ? [LEFT + u.order.indexOf(p) * (pw + GAP) + pw / 2, 600] : [690, 500])
+  // 2-5 players: one row of boards. 6-10: two rows, and the stalls and landmarks give up some height for them
+  const big = isBig(u), per = big ? Math.ceil(n / 2) : n
+  const pw = (ROW_W - GAP * (per - 1)) / per, ph = big ? 124 : 146
+  const seat = (i) => [LEFT + (i % per) * (pw + GAP), big ? 458 + Math.floor(i / per) * (ph + 6) : 566]
+  const home = (p) => (p ? [seat(u.order.indexOf(p))[0] + pw / 2, seat(u.order.indexOf(p))[1] + (big ? 60 : 34)] : big ? [620, 396] : [690, 500])
   const setup = u.phase === 'setup', over = u.phase === 'over'
   const stalls = (set) => {
     const keys = rowKeys(u, set)
-    return [0, 1, 2, 3, 4].map((i) => (keys[i] ? <TVStall key={keys[i]} u={u} k={keys[i]} t={t} /> : <div key={`empty-${i}`} className="rounded-2xl" style={{ height: 132, border: '3px dashed rgba(255,255,255,.35)' }} />))
+    return [0, 1, 2, 3, 4].map((i) => (keys[i] ? <TVStall key={keys[i]} u={u} k={keys[i]} t={t} /> : <div key={`empty-${i}`} className="rounded-2xl" style={{ height: big ? 92 : 132, border: '3px dashed rgba(255,255,255,.35)' }} />))
   }
   const phaseText = u.phase === 'reroll' ? t('要重掷吗？', 'Reroll?') : u.phase === 'buy' ? t('在逛摊子…', 'Shopping…') : u.phase === 'roll' ? (u.extra ? t('对子！再掷一次', 'Doubles! Roll again') : t('选 1 颗或 2 颗', 'Pick 1 or 2 dice')) : ''
   return (
     <>
       <style>{'@keyframes bzcoin{0%{transform:translate(0,0) scale(.6);opacity:1}55%{transform:translate(calc(var(--dx)*.55),calc(var(--dy)*.55 - 60px)) scale(1.35);opacity:1}92%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.9);opacity:0}}'}</style>
-      {[['low', 66], ['high', 204]].map(([set, top]) => (
+      {[['low', 66], ['high', big ? 164 : 204]].map(([set, top]) => (
         <div key={set} className="absolute grid" style={{ left: LEFT, top, width: ROW_W, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: GAP }}>{stalls(set)}</div>
       ))}
 
-      <div className="absolute grid" style={{ left: LEFT, top: 342, width: ROW_W, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: GAP }}>
-        {u.landmarks.map((k) => (
+      <div className="absolute grid" style={{ left: LEFT, top: big ? 262 : 342, width: ROW_W, gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: GAP }}>
+        {u.landmarks.map((k) => big ? (
+          <div key={k} className="no-outline rounded-2xl flex items-center gap-1 px-1 overflow-hidden" style={{ height: 74, lineHeight: 1.15, background: '#ffefc4', color: '#24292e', border: '3px solid #24292e', textShadow: 'none' }}>
+            <Art k={k} size={30} />
+            <div className="flex-1 min-w-0">
+              <div className="font-black truncate" style={{ fontSize: t(LANDMARKS[k].zh, LANDMARKS[k].en).length > 15 ? 12 : 14 }}>{t(LANDMARKS[k].zh, LANDMARKS[k].en)}</div>
+              <div className="font-black text-xs">🪙{priceLine(k)}</div>
+              <div className="font-bold" style={{ fontSize: 11 }}>{t(LANDMARKS[k].zhd, LANDMARKS[k].end)}</div>
+            </div>
+          </div>
+        ) : (
           <div key={k} className="no-outline rounded-2xl flex flex-col items-center text-center px-1 py-0.5 overflow-hidden" style={{ height: 110, lineHeight: 1.15, background: '#ffefc4', color: '#24292e', border: '3px solid #24292e', textShadow: 'none' }}>
             <div className="flex items-center justify-center gap-1"><Art k={k} size={28} /><span className="font-black text-base leading-tight">{t(LANDMARKS[k].zh, LANDMARKS[k].en)}</span></div>
             <div className="font-black text-sm leading-tight">🪙{priceLine(k)}</div>
@@ -404,7 +419,7 @@ export function TV({ v, t, name }) {
         ))}
       </div>
 
-      <div className="absolute rounded-2xl flex flex-col items-center justify-center text-center leading-tight" style={{ left: LEFT, top: 458, width: 368, height: 102, background: '#24365a', color: '#fff', border: '3px solid #f4c95d' }}>
+      <div className="absolute rounded-2xl flex flex-col items-center justify-center text-center leading-tight" style={{ left: LEFT, top: big ? 340 : 458, width: big ? 300 : 368, height: big ? 112 : 102, background: '#24365a', color: '#fff', border: '3px solid #f4c95d' }}>
         {over ? <>
           <div className="cute text-3xl pop">🏆 {name(u.winner)}</div>
           <div className="text-sm font-bold">{u.capped ? t('回合上限到了：比地标和身家', 'Round limit: decided on landmarks and wealth') : t(`建成 ${E.WIN} 座地标！`, `${E.WIN} landmarks built!`)}</div>
@@ -420,12 +435,23 @@ export function TV({ v, t, name }) {
           </>}
         </>}
       </div>
-      <div className="tvpanel absolute px-3 py-1 flex flex-col gap-0.5 overflow-hidden" style={{ left: 392, top: 458, width: 526, height: 102, borderRadius: 18 }}>
+      <div className="tvpanel absolute px-3 py-1 flex flex-col gap-0.5 overflow-hidden" style={{ left: big ? 324 : 392, top: big ? 340 : 458, width: big ? 594 : 526, height: big ? 112 : 102, borderRadius: 18 }}>
         <div className="font-black text-sm truncate">{u.rolledBy && t(`${name(u.rolledBy)} 掷出 ${total(u)}`, `${name(u.rolledBy)} rolled ${total(u)}`)}{u.rolledBy && lastDeal(u, name, t) && ' · '}{lastDeal(u, name, t) || (u.rolledBy ? '' : t('开市：每人轮流买 3 次', 'Opening: everyone buys up to 3 times'))}</div>
         <Gains u={u} by={by} t={t} />
       </div>
 
-      {u.order.map((p, i) => (
+      {big ? u.order.map((p, i) => (
+        <div key={p} className="tvpanel absolute px-1.5 py-1 flex flex-col gap-0.5 overflow-hidden" style={{ left: seat(i)[0], top: seat(i)[1], width: pw, height: ph, borderRadius: 16, outline: u.turn === p && !over ? '4px solid #f2a93a' : 'none' }}>
+          <div className="flex items-center gap-1 shrink-0" style={{ height: 28 }}><Avatar a={by[p]?.avatar} size={26} /><b className="flex-1 min-w-0 truncate text-base">{by[p]?.name}</b><span className="cute text-xl whitespace-nowrap">🪙{u.coins[p]}</span></div>
+          <div className="flex items-center justify-between gap-1 shrink-0">
+            <div className="flex gap-0.5">{u.landmarks.map((k) => <span key={k} className="flex" style={u.marks[p].includes(k) ? undefined : { filter: 'grayscale(1)', opacity: 0.22 }}><Art k={k} size={18} /></span>)}</div>
+            <b className="text-sm whitespace-nowrap">{u.marks[p].length}/{E.WIN}</b>
+          </div>
+          <div className="grid grid-cols-5 gap-0.5 content-start">
+            {E.STALL_KEYS.filter((k) => u.stalls[p][k]).map((k) => <span key={k} className="flex items-center justify-center rounded-md font-black" style={{ background: TINT[STALLS[k].type], fontSize: 11, height: 18 }}><Art k={k} size={16} />{u.stalls[p][k]}</span>)}
+          </div>
+        </div>
+      )) : u.order.map((p, i) => (
         <div key={p} className="tvpanel absolute px-2 py-1 flex flex-col gap-0.5 overflow-hidden" style={{ left: LEFT + i * (pw + GAP), top: 566, width: pw, height: 146, borderRadius: 18, outline: u.turn === p && !over ? '5px solid #f2a93a' : 'none' }}>
           <div className="flex items-center gap-1"><Avatar a={by[p]?.avatar} size={30} /><b className="flex-1 truncate text-base">{by[p]?.name}</b><span className="cute text-2xl whitespace-nowrap">🪙{u.coins[p]}</span></div>
           <div className="flex items-center justify-between gap-1">
@@ -438,15 +464,19 @@ export function TV({ v, t, name }) {
         </div>
       ))}
 
-      {u.flows.flatMap((f, i) => Array.from({ length: Math.min(f.n, 3) }, (_, j) => {
+      {u.flows.flatMap((f, i) => Array.from({ length: Math.min(f.n, big ? 2 : 3) }, (_, j) => {
         const [x, y] = home(f.from), [x2, y2] = home(f.to)
-        return <span key={`${u.rollNo}-${i}-${j}`} className="absolute no-outline pointer-events-none" style={{ left: x - 13, top: y - 13, width: 26, height: 26, zIndex: 20, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #fff3b0, #f2b53a 60%, #b97a12)', border: `3px solid ${INK}`, '--dx': `${x2 - x}px`, '--dy': `${y2 - y}px`, animation: `bzcoin 1.2s ${0.8 + i * 0.2 + j * 0.1}s ease-in-out both`, opacity: 0 }} />
+        return <span key={`${u.rollNo}-${i}-${j}`} className="absolute no-outline pointer-events-none" style={{ left: x - 13, top: y - 13, width: 26, height: 26, zIndex: 20, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #fff3b0, #f2b53a 60%, #b97a12)', border: `3px solid ${INK}`, '--dx': `${x2 - x}px`, '--dy': `${y2 - y}px`, animation: `bzcoin 1.2s ${0.8 + i * (big ? 0.1 : 0.2) + j * 0.1}s ease-in-out both`, opacity: 0 }} />
       }))}
 
       <TVPanel tall>
         <div className="cute text-2xl">{icon} {t(zh, en)}</div>
         <div className="text-sm font-bold mb-2">{t(`先建成 ${E.WIN} 座地标者胜`, `First to ${E.WIN} landmarks wins`)} · {setup ? t('开市中', 'Opening') : t(`第 ${u.round}/${E.ROUND_CAP} 轮`, `Round ${u.round}/${E.ROUND_CAP}`)}</div>
-        {[...u.order].sort((a, b) => u.marks[b].length - u.marks[a].length || u.coins[b] - u.coins[a]).map((p) => <div key={p} className="flex items-center gap-2 text-lg mb-1"><Avatar a={by[p]?.avatar} size={30} /><b className="flex-1 truncate">{by[p]?.name}</b><b className="whitespace-nowrap">🏯{u.marks[p].length} 🪙{u.coins[p]}</b></div>)}
+        <div className={big ? 'grid grid-cols-2 gap-x-2' : ''}>
+          {[...u.order].sort((a, b) => u.marks[b].length - u.marks[a].length || u.coins[b] - u.coins[a]).map((p) => big
+            ? <div key={p} className="flex items-center gap-1 min-w-0 text-sm leading-4 mb-0.5"><Avatar a={by[p]?.avatar} size={30} /><div className="min-w-0"><div className="font-black truncate">{by[p]?.name}</div><div className="font-black whitespace-nowrap">🏯{u.marks[p].length} 🪙{u.coins[p]}</div></div></div>
+            : <div key={p} className="flex items-center gap-2 text-lg mb-1"><Avatar a={by[p]?.avatar} size={30} /><b className="flex-1 truncate">{by[p]?.name}</b><b className="whitespace-nowrap">🏯{u.marks[p].length} 🪙{u.coins[p]}</b></div>)}
+        </div>
         <div className="mt-1 mb-1 font-black text-base">{t('收支记录（最近 3 轮）', 'Coins, last 3 rounds')}</div>
         <History u={u} by={by} t={t} />
       </TVPanel>

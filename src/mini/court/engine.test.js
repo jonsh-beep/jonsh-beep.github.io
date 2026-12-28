@@ -3,7 +3,7 @@ import * as E from './engine'
 
 const ctx = { isHost: false, timer() {} }
 const host = { ...ctx, isHost: true }
-const ids = (n) => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].slice(0, n)
+const ids = (n) => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].slice(0, n)
 const make = (n = 5) => E.create(ids(n), {}, ctx)
 const role = (st, r) => st.officials.find((p) => st.roles[p] === r)
 const loyal = (st) => st.officials.filter((p) => !st.traitors.includes(p))
@@ -34,18 +34,19 @@ const toDay = (st, day) => {
 }
 
 describe('seats', () => {
-  it.each([4, 5, 6, 7, 8])('%i players are all officials, with one chancellor, one eunuch and the right number of traitors', (n) => {
+  it.each([4, 5, 6, 7, 8, 9, 10])('%i players are all officials, with one chancellor, one eunuch and the right number of traitors', (n) => {
     const st = make(n)
     expect(st.officials).toEqual(ids(n))
     expect(Object.values(st.roles).filter((r) => r === 'chancellor')).toHaveLength(1)
     expect(Object.values(st.roles).filter((r) => r === 'eunuch')).toHaveLength(1)
-    expect(st.traitors).toHaveLength(n >= 7 ? 2 : 1)
+    expect(st.traitors).toHaveLength({ 4: 1, 5: 1, 6: 2, 7: 2, 8: 2, 9: 3, 10: 3 }[n])
     expect(st.checks).toBe(n >= 6 ? 2 : 1)
-    expect(st.stats).toEqual({ gold: 4, army: n === 7 ? 4 : 3, heart: n === 6 ? 3 : 4 }) // tuned so neither side is favoured
+    expect(st.stats).toEqual({ gold: n === 9 ? 5 : 4, army: n === 7 || n >= 9 ? 4 : 3, heart: n === 6 ? 3 : 4 }) // tuned so neither side is favoured
     expect(st.bulletin).toBeNull()
   })
   it('refuses the wrong table size', () => {
     expect(make(3).error).toBeTruthy()
+    expect(E.create([...ids(10), 'k'], {}, ctx).error).toBeTruthy()
   })
 })
 
@@ -332,8 +333,38 @@ describe('the end', () => {
   })
 })
 
+describe('a table of nine or ten', () => {
+  it.each([9, 10])('%i: the three traitors know each other, and catching any one wins', (n) => {
+    const st = make(n)
+    st.traitors.forEach((p) => expect(E.priv(st, p).mates).toEqual(st.traitors.filter((q) => q !== p)))
+    loyal(st).forEach((p) => expect(E.priv(st, p).mates).toEqual([]))
+    toDay(st, 3)
+    send(st)
+    expect(E.handle(st, loyal(st)[0], { a: 'vote', convict: st.traitors[2] }, ctx)).toBeTruthy() // not before day 4
+    ballot(st)
+    Object.values(st.jobs).forEach((list) => list.forEach((j) => { j.base = 3 }))
+    st.officials.forEach((p) => st.jobs[p].slice().forEach((j) => E.handle(st, p, { a: 'work', k: j.k }, ctx)))
+    night(st); next(st)
+    send(st)
+    const x = st.traitors[2], voters = st.officials.filter((p) => p !== x).slice(0, E.majority(n))
+    ballot(st, (p) => (voters.includes(p) ? { convict: x } : {}))
+    expect([st.winner, st.why, st.accused]).toEqual(['court', 'caught', x])
+  })
+  it.each([9, 10])('%i: every official gets work, the Chancellor checks twice, and a held gate catches a messenger', (n) => {
+    const st = make(n)
+    expect(E.priv(st, role(st, 'chancellor')).checks).toBe(2)
+    work(st, { sab: st.traitors })
+    expect(st.officials.every((p) => st.jobs[p].length === 1)).toBe(true)
+    const guard = loyal(st)[0]
+    st.decree.watch = [guard, loyal(st)[1]]
+    night(st, Object.fromEntries([...st.traitors, guard].map((p) => [p, 'army'])))
+    expect(st.news.kind).toBe('guarded')
+    expect(st.clue.filter((p) => st.traitors.includes(p))).toHaveLength(1)
+  })
+})
+
 describe('computer players', () => {
-  it.each([4, 6, 8])('%i computers can play a whole game', (n) => {
+  it.each([4, 6, 8, 9, 10])('%i computers can play a whole game', (n) => {
     for (let game = 0; game < 40; game++) {
       const st = make(n)
       for (let step = 0; step < 800 && st.phase !== 'over'; step++) {

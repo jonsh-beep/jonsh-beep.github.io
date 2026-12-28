@@ -69,9 +69,9 @@ describe('rules', () => {
     expect(st.hands.p1).not.toContain(out[0])
     expect(E.handle(st, 'p1', { a: 'swap', cards: [st.hands.p1[0]] }, ctx())).toBeTruthy()
   })
-  it('has cards enough for the greediest five-player game', () => {
-    const st = setup(5)
-    for (let i = 0; i < 200 && st.phase !== 'over'; i++) {
+  it.each([3, 4, 5, 6, 7, 8, 9, 10])('has cards enough for the greediest %i-player game', (n) => {
+    const st = setup(n)
+    for (let i = 0; i < 400 && st.phase !== 'over'; i++) {
       if (st.phase === 'pack') for (const p of E.merchants(st)) { expect(st.hands[p].length).toBe(E.HAND); seal(st, p, st.hands[p].slice(0, E.BAG), 'rice') }
       else E.handle(st, 'p0', { a: 'next' }, ctx(true))
     }
@@ -88,9 +88,64 @@ describe('rules', () => {
   })
 })
 
+describe('two gates', () => {
+  it.each([3, 4, 5, 6, 7, 8, 9, 10])('%i players: everyone guards exactly twice and never queues more than four', (n) => {
+    const st = setup(n)
+    expect(st.rounds).toBe(n < 6 ? n * 2 : n)
+    expect(E.deckSize(n)).toBe(n < 8 ? 240 : 480)
+    const turns = Object.fromEntries(ids(n).map((p) => [p, 0]))
+    for (let r = 0; r < st.rounds; r++) {
+      const guards = E.guardsFor(st.order, r)
+      expect(new Set(guards).size).toBe(n < 6 ? 1 : 2)
+      for (const g of guards) turns[g]++
+      if (r) for (const g of guards) expect(E.guardsFor(st.order, r - 1)).not.toContain(g)
+    }
+    expect(Object.values(turns)).toEqual(Array(n).fill(2))
+    for (const g of st.guards) expect(E.merchants(st).filter((p) => st.gates[p] === g).length).toBeLessThanOrEqual(4)
+    expect(E.merchants(st).every((p) => st.guards.includes(st.gates[p]))).toBe(true)
+  })
+  const tenInspecting = () => {
+    const st = setup(10)
+    expect(st.guards).toEqual(['p0', 'p5'])
+    for (const p of E.merchants(st)) expect(seal(st, p, [st.hands[p][0]], 'rice', 2)).toBe(null)
+    expect(st.phase).toBe('inspect')
+    return st
+  }
+  it('each guard rules only on their own queue, and the round ends when both are done', () => {
+    const st = tenInspecting()
+    expect(E.pendingAt(st, 'p0')).toEqual(['p1', 'p2', 'p3', 'p4'])
+    expect(E.pendingAt(st, 'p5')).toEqual(['p6', 'p7', 'p8', 'p9'])
+    expect(E.handle(st, 'p0', { a: 'decide', who: 'p6', open: false }, ctx())).toBeTruthy()
+    expect(E.handle(st, 'p5', { a: 'decide', who: 'p6', open: false }, ctx())).toBe(null)
+    expect(st.gold).toMatchObject({ p0: 50, p5: 52, p6: 48 })
+    for (const who of ['p1', 'p2', 'p3', 'p4']) expect(E.handle(st, 'p0', { a: 'decide', who, open: false }, ctx())).toBe(null)
+    expect(st.phase).toBe('inspect')
+    for (const who of ['p7', 'p8', 'p9']) E.handle(st, 'p5', { a: 'decide', who, open: false }, ctx())
+    expect(st.phase).toBe('result')
+    expect(E.priv(st, 'p5').isGuard).toBe(true)
+  })
+  it('each gate has its own clock', () => {
+    const st = tenInspecting(), timers = []
+    const c = { timer: (name, ms) => timers.push(ms) }
+    st.due.p0 -= 30000 // the east guard has been sitting for 30 s
+    E.handle(st, 'p5', { a: 'decide', who: 'p6', open: false }, c)
+    expect(timers.at(-1)).toBeLessThanOrEqual(15000) // the west guard moving does not buy the east guard time
+    E.onTimer(st, 't', c)
+    expect(st.results.map((r) => r.who)).toEqual(['p6', 'p1'])
+    for (let i = 0; i < 20 && st.phase === 'inspect'; i++) E.onTimer(st, 't', c)
+    expect(st.phase).toBe('result')
+  })
+  it('skipping through a ten-player game ends it', () => {
+    const st = setup(10)
+    for (let i = 0; i < 300 && st.phase !== 'over'; i++) E.handle(st, 'p0', { a: 'next' }, ctx(true))
+    expect(st.phase).toBe('over')
+    expect(Object.values(st.gold).reduce((a, b) => a + b, 0)).toBe(10 * E.START_GOLD)
+  })
+})
+
 describe('computer players', () => {
   it('finish games at every player count', () => {
-    for (const n of [3, 4, 5]) for (let g = 0; g < 8; g++) {
+    for (const n of [3, 4, 5, 6, 7, 8, 9, 10]) for (let g = 0; g < 8; g++) {
       const st = E.create(ids(n), {}, ctx())
       for (let i = 0; i < 1000 && st.phase !== 'over'; i++) {
         let acted = false
@@ -99,8 +154,8 @@ describe('computer players', () => {
       }
       expect(st.phase).toBe('over')
       const all = [...st.deck, ...st.discard, ...Object.values(st.hands).flat(), ...Object.values(st.stalls).flat()]
-      expect(new Set(all).size).toBe(E.DECK_SIZE)
-      expect(all.length).toBe(E.DECK_SIZE)
+      expect(new Set(all).size).toBe(E.deckSize(n))
+      expect(all.length).toBe(E.deckSize(n))
       expect(Object.values(st.gold).reduce((a, b) => a + b, 0)).toBe(n * E.START_GOLD)
     }
   })
@@ -108,21 +163,22 @@ describe('computer players', () => {
 
 describe('screens', () => {
   const t = (zh) => zh, name = (p) => p
-  it('render TV, phones and rules in every phase', () => {
-    const players = ids(5).map((p) => ({ id: p, name: 'N' + p, avatar: '🐇', connected: true }))
-    const st = E.create(ids(5), {}, ctx())
+  it.each([5, 6, 10])('render TV, phones and rules in every phase at %i players', (n) => {
+    const players = ids(n).map((p) => ({ id: p, name: 'N' + p, avatar: '🐇', connected: true }))
+    const st = E.create(ids(n), {}, ctx())
     const show = () => {
       const u = E.pub(st)
       expect(renderToString(h(G.TV, { v: { players, mg: u }, t, name })).length).toBeGreaterThan(200)
-      for (const p of [...ids(5), 'ghost']) renderToString(h(G.Phone, { pub: { players, mg: u, hostId: 'p0' }, me: { pid: p, mg: E.priv(st, p) }, send: () => {}, t }))
+      for (const p of [...ids(n), 'ghost']) renderToString(h(G.Phone, { pub: { players, mg: u, hostId: 'p0' }, me: { pid: p, mg: E.priv(st, p) }, send: () => {}, t }))
     }
     show()
     const bot = (p) => E.handle(st, p, E.botMove(st, p), ctx())
     bot('p1'); show()
-    for (const p of ['p2', 'p3', 'p4']) bot(p)
+    for (const p of E.merchants(st).slice(1)) bot(p)
     show()
-    E.handle(st, 'p0', { a: 'decide', who: 'p1', open: true }, ctx()); show()
-    E.handle(st, 'p0', { a: 'decide', who: 'p2', open: false }, ctx()); show()
+    const [first, second] = E.pendingAt(st, 'p0')
+    E.handle(st, 'p0', { a: 'decide', who: first, open: true }, ctx()); show()
+    E.handle(st, 'p0', { a: 'decide', who: second, open: false }, ctx()); show()
     for (let i = 0; i < 200 && st.phase !== 'over'; i++) { E.handle(st, 'p0', { a: 'next' }, ctx(true)); show() }
     expect(st.phase).toBe('over')
     expect(renderToString(h(G.Rules, { big: true })).length).toBeGreaterThan(50)

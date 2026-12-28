@@ -5,7 +5,7 @@ import * as E from './engine'
 export const engine = E
 const ctx = { isHost: false, timer() {} }
 const host = { ...ctx, isHost: true }
-const ids = (n) => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].slice(0, n)
+const ids = (n) => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].slice(0, n)
 
 const act = (st, p, m, change) => (m.a === 'act' ? { ...m, ...change(st, p, m) } : m)
 const banned = (kinds) => (st, p, m) => act(st, p, m, (s, x, y) => ({ card: y.card && kinds.includes(E.CARDS[y.card.k].kind) ? null : y.card }))

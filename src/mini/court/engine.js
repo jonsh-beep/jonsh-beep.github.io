@@ -1,5 +1,5 @@
 // 金銮晨会 (Morning Court). There is no emperor: everyone at the table is an official, and they take the day's
-// decree in turns. One of them (two at a big table) secretly works for the enemy. The whole table votes on each
+// decree in turns. A few of them (1 to 3, by table size) secretly work for the enemy. The whole table votes on each
 // decree, and may lock someone up for a day or convict a traitor. The court wins by lasting seven days or by
 // convicting a traitor; the traitor wins if the realm falls or the court convicts the wrong person.
 import { shuffle } from '../../poker/engine'
@@ -34,14 +34,16 @@ export const OFFICIALS = {
   6: ['chancellor', 'eunuch', 'civil', 'civil', 'martial', 'martial'],
   7: ['chancellor', 'eunuch', 'civil', 'civil', 'civil', 'martial', 'martial'],
   8: ['chancellor', 'eunuch', 'civil', 'civil', 'civil', 'martial', 'martial', 'martial'],
+  9: ['chancellor', 'eunuch', 'civil', 'civil', 'civil', 'civil', 'martial', 'martial', 'martial'],
+  10: ['chancellor', 'eunuch', 'civil', 'civil', 'civil', 'civil', 'martial', 'martial', 'martial', 'martial'],
 }
-export const traitorCount = (n) => (n >= 7 ? 2 : 1)
+export const traitorCount = (n) => (n >= 9 ? 3 : n >= 6 ? 2 : 1)
 export const checksFor = (n) => (n >= 6 ? 2 : 1)
-// the realm opens a little weak, by table size, so that either side wins about half the time (sim.js): the army
-// is one short everywhere but at seven, and morale too at six
-export const startFor = (n) => ({ gold: START, army: n === 7 ? START : START - 1, heart: n === 6 ? START - 1 : START })
+// the realm opens by table size so that either side wins about half the time (sim.js): the army is one short at
+// every table but 7, 9 and 10, morale too at six, and at nine the treasury has one to spare
+export const startFor = (n) => ({ gold: n === 9 ? START + 1 : START, army: n === 7 || n >= 9 ? START : START - 1, heart: n === 6 ? START - 1 : START })
 export const messengerFor = (n) => n >= 7 // the first gate held captures a messenger, who names names
-// a big table has two traitors to aim at, so it must wait a day longer before it may convict
+// from seven up there is more than one traitor to aim at, so the court must wait a day longer before it may convict
 export const accuseDay = (n) => (n >= 7 ? 4 : 3)
 export const majority = (n) => Math.floor(n / 2) + 1
 export const watchFor = (bulletin) => (bulletin === 'dark' ? 1 : 2)
@@ -60,7 +62,7 @@ export const fallen = (st) => (STATS.some((s) => st.stats[s] <= 0) ? 'collapse' 
 
 export function create(ids, _s, ctx) {
   const roles = OFFICIALS[ids.length]
-  if (!roles) return { error: '需要 4–8 人 / Needs 4–8 players' }
+  if (!roles) return { error: '需要 4–10 人 / Needs 4–10 players' }
   const pool = shuffle(roles)
   const st = {
     phase: 'court', day: 1, order: [...ids], officials: [...ids], turn: rnd(ids.length),

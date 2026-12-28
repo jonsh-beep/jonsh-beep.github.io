@@ -5,6 +5,7 @@ import { MINI } from '../mini/registry'
 import { BOTS } from '../mini/bots'
 import MapStage from '../mini/MapStage.jsx'
 import { gameBg } from './TVScreen.jsx'
+import PokerPreview from './PokerPreview.jsx'
 import NeonBackdrop from '../components/ui/NeonBackdrop'
 
 const AV = ['🐈‍⬛', '👴', '👧', '🐇', '🧣', '🌱', '🧑‍🌾', '☁️', '🐼', '🦊']
@@ -15,6 +16,10 @@ const t = (zh) => zh
 
 export default function GamePreview() {
   const q = new URLSearchParams(location.hash.split('?')[1] || '')
+  return q.get('g') === 'poker' ? <PokerPreview q={q} /> : <MiniPreview q={q} />
+}
+
+function MiniPreview({ q }) {
   const g = q.get('g') || 'bomb', steps = Number(q.get('s') || 0), who = q.get('p') || 'b'
   const G = MINI[g]
   const players = all.slice(0, Number(q.get('n') || 6)) // &n=10 seats ten

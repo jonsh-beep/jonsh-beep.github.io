@@ -4,7 +4,7 @@ import * as E from './engine'
 
 const ctx = { isHost: false, timer() {} }
 const host = { ...ctx, isHost: true }
-const ids = (n) => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].slice(0, n)
+const ids = (n) => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].slice(0, n)
 const make = (n = 4, settings = {}) => E.create(ids(n), settings, ctx)
 const need = (st) => E.paceOf(st.advanced).need, S = E.PACE.simple
 const next = (st) => E.handle(st, st.order[0], { a: 'next' }, host)
@@ -31,7 +31,7 @@ const day = (st, p) => E.priv(st, p).notes.filter((n) => n.k === 'result').at(-1
 const crown = (st, p) => { st.empress = p; st.rank[p] = E.EMPRESS; st.merit[p] = need(st)[E.EMPRESS]; st.power = E.powerFor(st.order.length, st.advanced); st.reign = 0 }
 
 describe('the table', () => {
-  it.each([3, 4, 5, 6, 7, 8])('%i players start as attendants with three cards', (n) => {
+  it.each([3, 4, 5, 6, 7, 8, 9, 10])('%i players start as attendants with three cards', (n) => {
     const st = make(n)
     expect(st.phase).toBe('pick')
     expect(st.tasks).toHaveLength(n <= 4 ? 2 : 3)
@@ -43,7 +43,7 @@ describe('the table', () => {
   })
   it('refuses the wrong size', () => {
     expect(make(2).error).toBeTruthy()
-    expect(E.create([...ids(8), 'i'], {}, ctx).error).toBeTruthy()
+    expect(E.create([...ids(10), 'k'], {}, ctx).error).toBeTruthy()
   })
   it('has 30 cards when simple and 52 when advanced', () => {
     const count = (st) => st.deck.length + st.discard.length + st.order.reduce((n, p) => n + st.hand[p].length, 0)
@@ -516,8 +516,22 @@ describe('secrets', () => {
   })
 })
 
+describe('a table of nine or ten', () => {
+  it.each([9, 10])('%i: two decks, three errands with room for all, and a standing of 3 that takes two blows', (n) => {
+    const st = make(n), big = make(n, { edition: 'advanced' })
+    expect(st.deck.length + st.discard.length + st.order.reduce((a, p) => a + st.hand[p].length, 0)).toBe(60)
+    expect(big.deck.length + big.discard.length + big.order.reduce((a, p) => a + big.hand[p].length, 0)).toBe(104)
+    expect(new Set([...st.deck, ...st.discard, ...st.order.flatMap((p) => st.hand[p])].map((c) => c.u)).size).toBe(60)
+    expect(E.slotsFor(n)).toBe(n === 9 ? 3 : 4)
+    expect([E.powerFor(n, false), E.knocksFor(n)]).toEqual([3, 2])
+  })
+  it('needs half of the others to sign at nine and ten, more than half at smaller tables', () => {
+    expect([3, 4, 5, 6, 7, 8, 9, 10].map(E.petitionNeed)).toEqual([2, 2, 3, 3, 4, 4, 4, 5])
+  })
+})
+
 describe('computer players', () => {
-  it.each([[3, {}], [4, { edition: 'advanced' }], [5, {}], [8, { edition: 'advanced' }], [8, {}]])('%i of them finish a game (%o)', (n, settings) => {
+  it.each([[3, {}], [4, { edition: 'advanced' }], [5, {}], [8, { edition: 'advanced' }], [8, {}], [9, {}], [9, { edition: 'advanced' }], [10, {}], [10, { edition: 'advanced' }]])('%i of them finish a game (%o)', (n, settings) => {
     for (let game = 0; game < 8; game++) {
       const st = E.create(ids(n), settings, ctx)
       let guard = 0

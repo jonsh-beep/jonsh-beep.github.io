@@ -6,6 +6,10 @@ export const GOAL = 30 // merit that starts the last round
 export const CAP = 20 // rounds after which the game ends whatever the score
 export const HISTORY_ROUNDS = 3
 export const T = { roll: 20000, pick: 20000, shop: 45000, idle: 12000 }
+// from seven players a round is long and everyone earns from many more rolls, so the goal and the shopping clock shrink
+export const BIG = 7, BIG_GOAL = 24, BIG_SHOP = 30000
+export const goalFor = (n) => (n >= BIG ? BIG_GOAL : GOAL)
+export const shopMs = (n) => (n >= BIG ? BIG_SHOP : T.shop)
 export const START_COINS = 2
 export const HEAD_START = 1 // extra coins for the first seat, who is paid for one roll fewer
 
@@ -96,7 +100,7 @@ const arm = (st, ctx, ms) => { st.deadline = ms ? Date.now() + ms : null; ctx?.t
 export function create(ids, settings, ctx) {
   const zero = (v) => Object.fromEntries(ids.map((p) => [p, v]))
   const st = {
-    goal: GOAL, order: ids.slice(), phase: 'roll', turn: ids[0], turnNo: 1, round: 1, dice: null, rollNo: 0, deadline: null,
+    goal: goalFor(ids.length), order: ids.slice(), phase: 'roll', turn: ids[0], turnNo: 1, round: 1, dice: null, rollNo: 0, deadline: null,
     lastRound: false, winner: null, seq: 0, events: [], drawn: 0,
     // whoever moves first has been paid for fewer rolls, so the first seats get a little extra
     coins: Object.fromEntries(ids.map((p, i) => [p, START_COINS + Math.max(0, HEAD_START - i)])), power: zero(0), merit: zero(0), slain: zero(0),
@@ -185,7 +189,7 @@ function resolve(st, ctx) {
   checkGoal(st)
   st.phase = 'shop'
   st.did = { hire: false, slay: false }
-  arm(st, ctx, canAct(st) ? T.shop : T.idle)
+  arm(st, ctx, canAct(st) ? shopMs(st.order.length) : T.idle)
 }
 
 export const canHire = (st, pid, id) => rowCards(st).some((x) => x.id === id) && st.coins[pid] >= CARDS[id].cost

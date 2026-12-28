@@ -1,4 +1,6 @@
 // 妖灵幽谷: a party-sized woodland city builder. Place a spirit worker, play a card, or move on to the next season.
+// 2-10 players, everyone for themselves. Tables of 5 or more get a bigger deck, meadow and spots, a shorter turn
+// timer and a runner-up award; 2-4 play with the original numbers.
 import { shuffle, isIdx, nextIn, arm, tell, hostSkip } from '../six'
 
 export const defaults = { mode: 'standard' }
@@ -9,6 +11,7 @@ export const MODES = {
 }
 export const DEEP_FROM = 3 // 冬: the rift opens and deep cards can be built
 export const AWARD = 6
+export const AWARD_2 = 3 // runner-up, at tables of 5 or more only
 export const RES = ['timber', 'resin', 'pebble', 'berry']
 export const RES_INFO = { timber: ['木材', 'Timber', '🪵'], resin: ['琥珀', 'Amber', '🍯'], pebble: ['卵石', 'Pebble', '🪨'], berry: ['浆果', 'Berry', '🫐'], crystal: ['结晶', 'Crystal', '💎'] }
 export const SPOTS = { timber: 3, resin: 2, pebble: 1, berry: 2 }
@@ -18,7 +21,16 @@ export const CITY_MAX = MODES.standard.city
 export const modeOf = (st) => MODES[st.mode] || MODES.standard
 export const resOf = (mode) => (mode === 'abyss' ? [...RES, 'crystal'] : RES)
 export const spotsOf = (mode) => (mode === 'abyss' ? { ...SPOTS, ...RIFT } : SPOTS)
-const T = { turn: 60000 }
+export const MAX_PLAYERS = 10
+export const bigTable = (n) => n > 4
+export const copiesFor = (n) => (bigTable(n) ? Math.ceil(n * 1.5) : 6) // of every base card
+export const deepCopiesFor = (n) => (bigTable(n) ? Math.ceil(n * 0.75) : 3) // of every deep card
+export const meadowFor = (n) => (bigTable(n) ? 8 : 6)
+export const riftCardsFor = (n) => (bigTable(n) ? 3 : 2) // deep cards that surface when the rift opens
+// later seats start with more cards: 5 to 8, spread over the whole table when it is big
+export const handFor = (n, seat) => 5 + (bigTable(n) ? Math.floor((seat * 4) / n) : seat)
+export const turnMs = (n) => (n > 6 ? 30000 : bigTable(n) ? 40000 : 60000)
+export const turnCapFor = (mode, n) => Math.round((MODES[mode] || MODES.standard).turnCap * Math.max(1, n / 4))
 
 const B = (k, zh, en, icon, cost, vp, extra) => ({ k, zh, en, icon, type: 'build', cost, vp, ...extra })
 const P = (k, zh, en, icon, pair, berry, vp, extra) => ({ k, zh, en, icon, type: 'critter', pair, cost: { berry }, vp, ...extra })
@@ -42,20 +54,21 @@ export const DEEP = [
 export const CARD = Object.fromEntries([...CARDS, ...DEEP].map((c) => [c.k, c]))
 
 export function create(ids, settings, ctx) {
-  if (ids.length < 2 || ids.length > 4) return { error: '妖灵幽谷需要 2-4 人 / Needs 2-4 players' }
+  const n = ids.length
+  if (n < 2 || n > MAX_PLAYERS) return { error: '妖灵幽谷需要 2-10 人 / Needs 2-10 players' }
   const mode = settings?.mode === 'abyss' ? 'abyss' : 'standard'
-  const deck = shuffle(CARDS.flatMap((c) => Array(6).fill(c.k))).map((k, uid) => ({ uid, k }))
+  const deck = shuffle(CARDS.flatMap((c) => Array(copiesFor(n)).fill(c.k))).map((k, uid) => ({ uid, k }))
   const each = (f) => Object.fromEntries(ids.map((p, i) => [p, f(i)]))
   const st = {
     order: ids.slice(), season: each(() => 0), done: each(() => false), workers: each(() => 2), placed: each(() => []), res: each(() => Object.fromEntries(resOf(mode).map((r) => [r, 0]))), mode, deepOpen: false, awards: null,
-    city: each(() => []), hand: each((i) => deck.splice(0, 5 + i)), meadow: deck.splice(0, 6), deck, discard: [], turn: ids[0], turns: 0, phase: 'turn', seq: 0, events: [],
+    city: each(() => []), hand: each((i) => deck.splice(0, handFor(n, i))), meadow: deck.splice(0, meadowFor(n)), deck, discard: [], turn: ids[0], turns: 0, phase: 'turn', seq: 0, events: [],
   }
   tell(st, '春天到了，开始建设妖灵小城！', 'Spring is here. Build your woodland city!', { voice: true })
-  arm(st, ctx, T.turn)
+  arm(st, ctx, turnMs(n))
   return st
 }
 
-export const spotCap = (n) => (n <= 2 ? 1 : 2)
+export const spotCap = (n) => Math.max(1, Math.ceil(n / 2)) // 2 players: 1; 3-4: 2; 9-10: 5
 export function spotOpen(st, pid, spot) {
   if (!spotsOf(st.mode)[spot] || st.placed[pid].length >= st.workers[pid] || st.placed[pid].includes(spot)) return false
   if (RIFT[spot] && st.season[pid] < DEEP_FROM) return false
@@ -77,18 +90,23 @@ export const AWARDS = [['critter', '最多居民', 'Most critters', (d) => d.typ
 function giveAwards(st) {
   return AWARDS.map(([key, zh, en, is]) => {
     const n = st.order.map((p) => st.city[p].filter((c) => is(CARD[c.k])).length), top = Math.max(...n)
-    return { key, zh, en, who: top ? st.order.filter((p, i) => n[i] === top) : [] }
+    const who = top ? st.order.filter((p, i) => n[i] === top) : []
+    if (!bigTable(st.order.length)) return { key, zh, en, who }
+    const next = Math.max(0, ...n.filter((x) => x < top))
+    return { key, zh, en, who, second: next ? st.order.filter((p, i) => n[i] === next) : [] }
   })
 }
-export const scoreOf = (st, p) => cityScore(st.city[p]) + (st.awards || []).filter((a) => a.who.includes(p)).length * AWARD
+export const awardPoints = (a, p) => (a.who.includes(p) ? AWARD : a.second?.includes(p) ? AWARD_2 : 0)
+export const scoreOf = (st, p) => cityScore(st.city[p]) + (st.awards || []).reduce((s, a) => s + awardPoints(a, p), 0)
 
 // the rift opens once: deep cards go into the deck and two of them surface in the meadow
 function openDeep(st) {
   st.deepOpen = true
   let uid = 1000
-  const deep = shuffle(DEEP.flatMap((c) => Array(3).fill(c.k))).map((k) => ({ uid: uid++, k }))
-  st.discard.push(...st.meadow.splice(0, 2))
-  st.meadow.unshift(...deep.splice(0, 2))
+  const n = st.order.length, up = riftCardsFor(n)
+  const deep = shuffle(DEEP.flatMap((c) => Array(deepCopiesFor(n)).fill(c.k))).map((k) => ({ uid: uid++, k }))
+  st.discard.push(...st.meadow.splice(0, up))
+  st.meadow.unshift(...deep.splice(0, up))
   st.deck = shuffle([...st.deck, ...deep])
   tell(st, '深渊裂开了！结晶和深渊牌现身。', 'The abyss opens! Crystals and deep cards appear.', { voice: true })
 }
@@ -101,7 +119,7 @@ function draw(st) {
 function endTurn(st, ctx) {
   st.turns++
   const open = st.order.filter((p) => !st.done[p])
-  if (!open.length || st.turns > modeOf(st).turnCap) {
+  if (!open.length || st.turns > turnCapFor(st.mode, st.order.length)) {
     st.phase = 'over'; arm(st, ctx, 0)
     if (st.mode === 'abyss') st.awards = giveAwards(st)
     tell(st, st.mode === 'abyss' ? '深渊沉寂，清点小城和三项大奖！' : '秋天结束，清点各自的小城！', st.mode === 'abyss' ? 'The abyss falls quiet. Count cities and awards!' : 'Autumn is over. Count your cities!', { voice: true }); return
@@ -109,7 +127,7 @@ function endTurn(st, ctx) {
   let p = st.turn
   do p = nextIn(st.order, p); while (st.done[p])
   st.turn = p
-  arm(st, ctx, T.turn)
+  arm(st, ctx, turnMs(st.order.length))
 }
 
 export function handle(st, pid, msg, ctx) {

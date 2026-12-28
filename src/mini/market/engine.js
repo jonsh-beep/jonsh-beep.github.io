@@ -6,6 +6,16 @@ export const defaults = { coins: 3, mode: 'standard' }
 const T = { roll: 15000, reroll: 10000, steal: 20000, buy: 30000, skip: 4000 } // skip: nothing is affordable, so the turn moves on
 export const CAP = 70 // rounds after which the richest builder wins
 export const STOCK = 6
+// Tables of 6 to 10 (2 to 5 play exactly as they always have): fuller shelves, a take-a-shop roll reaches at most
+// TAKES rivals, cheaper landmarks and shorter clocks, so twice the players do not mean twice the evening
+export const BIG = 6
+export const BIG_T = { roll: 12000, reroll: 8000, steal: 20000, buy: 20000, skip: 3000 }
+export const BIG_MARKS = 0.8 // landmarks cost this much of the list price
+export const TAKES = 4
+export const isBig = (st) => st.order.length >= BIG
+export const clocks = (st) => (isBig(st) ? BIG_T : T)
+export const takesFor = (st) => Math.min(TAKES, st.order.length - 1)
+export const bigPrice = (price) => Math.round(price * BIG_MARKS)
 // the God of Wealth helps whoever is worth the least, so a slow start is not the end of the game
 export const RELIEF = { from: { standard: 10, long: 10, super: 5 }, every: 5, coins: { standard: 10, long: 20, super: 30 }, rise: { standard: 0, long: 20, super: 20 } }
 export const reliefLap = (lap, mode = 'standard') => RELIEF.from[mode] + Math.max(0, Math.ceil((lap - RELIEF.from[mode]) / RELIEF.every)) * RELIEF.every // this round or the next one that pays
@@ -92,12 +102,19 @@ export const NIGHT_PAY = 2 // long modes: blue and green shops draw this many ti
 export const isNight = (st) => !!st.mode && st.mode !== 'standard'
 export const shopKeys = (st) => (isNight(st) ? Object.keys(ALL_SHOPS) : SHOP_KEYS)
 export const markKeys = (st) => (isNight(st) ? Object.keys(NIGHT_MARKS) : MARK_KEYS)
-export const markInfo = (st, k) => (isNight(st) ? { ...NIGHT_MARKS[k], cost: NIGHT_MARKS[k].cost[st.mode] } : MARKS[k])
-const stockOf = (k) => ALL_SHOPS[k].stock || STOCK
+export const markInfo = (st, k) => {
+  const m = isNight(st) ? { ...NIGHT_MARKS[k], cost: NIGHT_MARKS[k].cost[st.mode] } : MARKS[k]
+  return isBig(st) ? { ...m, cost: bigPrice(m.cost) } : m
+}
+// copies of a shop on the market: in proportion to the table from 6 players on
+export const stockFor = (k, players) => {
+  const base = ALL_SHOPS[k].stock || STOCK
+  return players >= BIG ? Math.ceil((base * players) / 5) : base
+}
 export function costOf(st, k) {
   if (markKeys(st).includes(k)) return markInfo(st, k).cost
   const c = ALL_SHOPS[k].cost
-  return st.night === 'price' ? (st.supply[k] >= stockOf(k) ? Math.max(1, c - 1) : c + 1) : c
+  return st.night === 'price' ? (st.supply[k] >= stockFor(k, st.order.length) ? Math.max(1, c - 1) : c + 1) : c
 }
 // the night for `round`: never the same twice running, and a disaster only late enough and well apart
 export function nightPool(prev, round, lastDisaster) {
@@ -120,12 +137,12 @@ export function create(ids, settings = {}, ctx) {
     shops: Object.fromEntries(ids.map((p) => [p, { candy: 1, bun: 1 }])),
     marks: Object.fromEntries(ids.map((p) => [p, []])),
   }
-  st.supply = Object.fromEntries(shopKeys(st).map((k) => [k, stockOf(k)]))
+  st.supply = Object.fromEntries(shopKeys(st).map((k) => [k, stockFor(k, ids.length)]))
   st.lap = 1
   st.ledger = [{ lap: 1, by: ids[0], sum: null, rows: [] }]
   if (isNight(st)) Object.assign(st, { round: 1, night: 'calm', nextNight: drawNight('calm', 2), shield: {}, fired: [], beacons: Object.fromEntries(ids.map((p) => [p, 0])) })
   log(st, 'start')
-  arm(st, ctx, T.roll)
+  arm(st, ctx, clocks(st).roll)
   return st
 }
 
@@ -217,7 +234,7 @@ function throwDice(st, n, ctx) {
   st.flows = []
   if (isNight(st)) st.fired = []
   log(st, 'roll', st.turn, { dice: st.dice })
-  if (has(st, st.turn, 'tower') && !st.rerolled) { st.phase = 'reroll'; return arm(st, ctx, T.reroll) }
+  if (has(st, st.turn, 'tower') && !st.rerolled) { st.phase = 'reroll'; return arm(st, ctx, clocks(st).reroll) }
   resolve(st, ctx)
 }
 export const total = (st) => (st.dice || []).reduce((a, b) => a + b, 0)
@@ -236,14 +253,14 @@ function resolve(st, ctx) {
   if (raid) log(st, 'raid', st.turn, { from: raid.from || raid.covered, n: raid.n, sum: total(st) })
   const kind = stealKindFor(st, st.turn, total(st))
   // one clock for the whole steal, however many rivals there are to pick from
-  if (kind) { st.stealKind = kind; st.picked = []; st.phase = 'steal'; return arm(st, ctx, T.steal) }
+  if (kind) { st.stealKind = kind; st.picked = []; st.phase = 'steal'; return arm(st, ctx, clocks(st).steal) }
   toShop(st, ctx)
 }
 const buyable = (st, pid) => [...markKeys(st), ...shopKeys(st)].filter((k) => canBuy(st, pid, k))
 function toShop(st, ctx) {
   st.phase = 'buy'
   st.skip = !buyable(st, st.turn).length
-  arm(st, ctx, st.skip ? T.skip : T.buy)
+  arm(st, ctx, st.skip ? clocks(st).skip : clocks(st).buy)
 }
 // what a roll of `sum` lets this player take: 17-18 a landmark, else (15 and up) a shop from every rival
 export function stealKindFor(st, pid, sum) {
@@ -275,15 +292,15 @@ function steal(st, { from, k }, ctx) {
   }
   note(st, { from, to: thief, n: 0, k: 'steal', key: k, ...(mark ? { mark } : {}) })
   log(st, 'steal', thief, { from, key: k, ...(mark ? { mark } : {}) })
-  // one shop from every rival: the clock keeps running until each has been picked from
-  if (!mark) { st.picked = [...(st.picked || []), from]; if (onOffer(st, thief).length) return }
+  // one shop from every rival (from four of them at a big table): the clock runs until those picks are made
+  if (!mark) { st.picked = [...(st.picked || []), from]; if (st.picked.length < takesFor(st) && onOffer(st, thief).length) return }
   toShop(st, ctx)
 }
 
 function restock(st) {
   if (st.lap < RESTOCK.from || (st.lap - RESTOCK.from) % RESTOCK.every) return
   // one for each player, but never a full shelf (the price rise counts a full shelf as untouched)
-  for (const k of shopKeys(st)) st.supply[k] = Math.max(st.supply[k], Math.min(st.order.length, stockOf(k) - 1))
+  for (const k of shopKeys(st)) st.supply[k] = Math.max(st.supply[k], Math.min(st.order.length, stockFor(k, st.order.length) - 1))
   log(st, 'restock')
 }
 
@@ -411,7 +428,7 @@ function endTurn(st, ctx) {
   for (const p of gifted) note(st, { from: null, to: p, n: st.relief.n, k: 'relief' })
   if (isNight(st) && has(st, st.turn, 'bank')) { st.coins[st.turn]++; note(st, { from: null, to: st.turn, n: 1, k: 'interest' }) }
   st.turnNo++; st.phase = 'roll'; st.rerolled = false
-  arm(st, ctx, T.roll)
+  arm(st, ctx, clocks(st).roll)
 }
 
 function buy(st, pid, key, ctx) {
@@ -477,6 +494,7 @@ export function pub(st) {
   return {
     mode: st.mode || 'standard', phase: st.phase, order: st.order, turn: st.turn, turnNo: st.turnNo, deadline: st.deadline, coins: st.coins, shops: st.shops, marks: st.marks, supply: st.supply,
     lap: st.lap || 1, closing: st.phase === 'over' ? [] : st.order.filter((p) => won(st, p)), relief: st.relief || null, stealKind: st.stealKind || null, skip: st.phase === 'buy' && !!st.skip,
+    takes: st.phase === 'steal' && st.stealKind === 'shop' ? takesFor(st) - (st.picked?.length || 0) : 0,
     dice: st.dice, rollNo: st.rollNo, flows: st.flows, winner: st.winner, events: st.events, ledger: st.ledger || [],
     ...(isNight(st) ? { round: st.round, night: st.night, nextNight: st.nextNight, fired: st.fired, beacons: st.beacons, guard: st.guard || null, disaster: st.disaster || null } : {}),
     scores: Object.fromEntries(st.order.map((p) => [p, st.marks[p].length * 10 + (st.winner === p ? 5 : 0)])),
@@ -526,7 +544,7 @@ function lateBonus(st, pid, n) {
   // a shop from every rival: the dearest each of them holds
   const best = {}
   for (const { from, k } of stealable(st, pid)) best[from] = Math.max(best[from] || 0, ALL_SHOPS[k].cost)
-  const shop = Object.values(best).reduce((a, b) => a + b, 0)
+  const shop = Object.values(best).sort((a, b) => b - a).slice(0, takesFor(st)).reduce((a, b) => a + b, 0)
   const mark = Math.max(0, ...markStealable(st, pid).map((x) => markInfo(st, x.k).cost))
   return (36 / 216) * half + (16 / 216) * shop + (4 / 216) * (mark || shop)
 }

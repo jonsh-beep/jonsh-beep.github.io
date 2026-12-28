@@ -11,6 +11,13 @@ export const STALL = 3 // the village stall takes this many of one good for one 
 export const DICE = 5
 export const HISTORY_ROUNDS = 3
 export const T = { roll: 30000, dice: 30000, gold: 25000, build: 75000, answer: 30000 }
+// Tables of 6 to 10 (2 to 5 play exactly as they always have): a lower goal and shorter clocks
+export const BIG = 6
+export const BIG_TARGET = 12
+export const BIG_T = { roll: 20000, dice: 20000, gold: 15000, build: 45000, answer: 20000 }
+export const targetFor = (players) => (players >= BIG ? BIG_TARGET : TARGET)
+export const clocksFor = (players) => (players >= BIG ? BIG_T : T)
+const clocks = (st) => clocksFor(st.order.length)
 
 export const GOODS = ['wood', 'brick', 'rice', 'cloth', 'stone']
 export const FACES = [...GOODS, 'gold']
@@ -99,7 +106,7 @@ export function create(ids, settings = {}, ctx) {
 function startTurn(st, pid, ctx) {
   Object.assign(st, { turn: pid, turnNo: st.turnNo + 1, phase: 'roll', dice: null, golds: [], rerolls: 1 + st.built[pid].lantern, offer: null, offers: 0, tried: [] })
   log(st, 'turn', pid)
-  arm(st, ctx, T.roll)
+  arm(st, ctx, clocks(st).roll)
 }
 
 function roll(st, ctx) {
@@ -108,7 +115,7 @@ function roll(st, ctx) {
   st.haul = null
   st.phase = 'dice'
   log(st, 'roll', st.turn, { dice: st.dice.slice() })
-  arm(st, ctx, T.dice)
+  arm(st, ctx, clocks(st).dice)
 }
 
 function reroll(st, picked, ctx) {
@@ -116,13 +123,13 @@ function reroll(st, picked, ctx) {
   st.rerolls--
   st.rollNo++
   log(st, 'reroll', st.turn, { dice: st.dice.slice(), n: picked.length })
-  if (st.rerolls > 0) arm(st, ctx, T.dice)
+  if (st.rerolls > 0) arm(st, ctx, clocks(st).dice)
   else settle(st, ctx) // no re-rolls left: these dice are final
 }
 
 export const goldCount = (st) => (st.dice || []).filter((d) => d === 'gold').length
 function settle(st, ctx) {
-  if (goldCount(st) > st.golds.length) { st.phase = 'gold'; arm(st, ctx, T.gold) } else collect(st, ctx)
+  if (goldCount(st) > st.golds.length) { st.phase = 'gold'; arm(st, ctx, clocks(st).gold) } else collect(st, ctx)
 }
 
 // the goods that three or more dice show as printed (gold does not count towards it)
@@ -136,7 +143,7 @@ function collect(st, ctx) {
   st.haul = { by: pid, got, share, lost, golds: st.golds.slice() }
   log(st, 'haul', pid, { got, share, lost })
   st.phase = 'build'
-  arm(st, ctx, T.build)
+  arm(st, ctx, clocks(st).build)
 }
 
 function build(st, pid, k) {
@@ -150,7 +157,7 @@ function build(st, pid, k) {
     note(st, { p: pid, d: {}, k: 'road', pts: ROAD_BONUS })
     log(st, 'road', pid)
   }
-  if (!st.final && points(st, pid) >= TARGET) { st.final = true; log(st, 'final', pid) }
+  if (!st.final && points(st, pid) >= targetFor(st.order.length)) { st.final = true; log(st, 'final', pid) }
   // an offer the builder can no longer pay is taken down
   if (st.offer && st.goods[pid][st.offer.give] < st.offer.n) st.offer = null
 }
@@ -266,7 +273,7 @@ export function handle(st, pid, msg, ctx) {
       st.offer = { id: `${st.turnNo}-${st.offers}`, give, n, want, m, no: [], at: Date.now() }
       st.tried.push(`${give}>${want}`)
       log(st, 'offer', pid, { give, n, want, m })
-      arm(st, ctx, Math.max(T.answer, (st.deadline || 0) - Date.now())) // leave the others time to answer
+      arm(st, ctx, Math.max(clocks(st).answer, (st.deadline || 0) - Date.now())) // leave the others time to answer
     } else { // withdraw
       if (!st.offer) return '没有挂着的请求 / no offer to withdraw'
       st.offer = null
@@ -373,7 +380,7 @@ export function botMove(st, pid) {
     if (!o || o.no.includes(pid)) return null
     const bag = st.goods[pid]
     // no help for someone about to win
-    const good = bag[o.want] >= o.m && points(st, st.turn) < TARGET - 3
+    const good = bag[o.want] >= o.m && points(st, st.turn) < targetFor(st.order.length) - 3
       && value(st, pid, plus(bag, { [o.want]: -o.m, [o.give]: o.n })) > value(st, pid, bag) + 0.02
     if (!good) return { a: 'no', id: o.id }
     // give the people at the table a head start on an offer

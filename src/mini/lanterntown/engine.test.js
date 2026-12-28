@@ -244,3 +244,52 @@ describe('screens render in every phase', () => {
     }
   })
 })
+
+describe('big tables (6 to 10)', () => {
+  it('is offered up to 10, and 2 to 5 keep the old goal and clocks', () => {
+    expect([G.min, G.max]).toEqual([2, 10])
+    for (const n of [2, 5]) expect([E.targetFor(n), E.clocksFor(n)]).toEqual([15, E.T])
+  })
+  for (const n of [6, 10]) {
+    it(`${n}: goal of 12, shorter clocks, ${n - 1} bridges`, () => {
+      const set = []
+      const st = E.create(ids(n), {}, { timer: (name, ms) => set.push(ms) })
+      expect(set.at(-1)).toBe(E.BIG_T.roll)
+      expect([E.targetFor(n), E.bridgesLeft(st)]).toEqual([E.BIG_TARGET, n - 1])
+      const who = st.turn
+      toBuild(st)
+      st.built[who].pavilion = 2; st.built[who].path = 3 // 11 points
+      expect(st.final).toBe(false)
+      rich(st, who, { wood: 1, brick: 1 })
+      send(st, who, { a: 'build', k: 'path' })
+      expect([E.points(st, who), st.final]).toEqual([12, true])
+    })
+    it(`${n} bots finish, with equal turns and a sensible winner`, () => {
+      for (let k = 0; k < 8; k++) {
+        const st = play(n)
+        expect(st.phase).toBe('over')
+        expect(st.round).toBeLessThan(E.ROUND_CAP)
+        expect(st.turnNo).toBe(st.round * n)
+        const top = Math.max(...st.order.map((p) => E.points(st, p)))
+        expect([E.points(st, st.winner), top >= E.BIG_TARGET]).toEqual([top, true])
+      }
+    }, 60000)
+    it(`${n}: TV and phones render with a full table`, () => {
+      const t = (zh) => zh
+      const st = E.create(ids(n), {}, ctx())
+      const players = ids(n).map((id, i) => ({ id, name: 'P' + i, avatar: '🐇' }))
+      const name = (id) => players.find((p) => p.id === id)?.name || '?'
+      // everyone's store is nearly full, so a three-alike spills all over the table
+      for (const p of st.order) st.goods[p].wood = E.STORE
+      const first = st.turn
+      rig(['rice', 'rice', 'rice', 'wood', 'brick'], () => send(st, first, { a: 'roll' }))
+      send(st, first, { a: 'keep' })
+      const u = G.pub(st)
+      const tv = renderToStaticMarkup(h(G.TV, { v: { players, mg: u }, t, name }))
+      for (const p of players) expect(tv).toContain(p.name)
+      expect(tv).toContain(`先到 ${E.BIG_TARGET} 分`)
+      expect(tv).toContain(`${n} 人仓库满`)
+      for (const p of st.order) expect(renderToStaticMarkup(h(G.Phone, { pub: { players, mg: u }, me: { pid: p, mg: G.priv(st, p) }, send: () => {}, t }))).toContain(`/${E.BIG_TARGET}`)
+    })
+  }
+})

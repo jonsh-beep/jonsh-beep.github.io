@@ -45,6 +45,28 @@ describe('setup', () => {
   })
 })
 
+describe('big tables', () => {
+  it('seven or more play to a lower goal with a shorter shopping clock', () => {
+    for (let n = 2; n <= 10; n++) {
+      const st = fresh(n)
+      expect(st.goal).toBe(n < E.BIG ? E.GOAL : E.BIG_GOAL)
+      expect(st.coins[st.order[0]] - st.coins[st.order[1]]).toBe(E.HEAD_START)
+      const timers = []
+      rig([1, 1], () => E.handle(st, 'p0', { a: 'roll' }, ctx()))
+      st.coins.p0 = 40
+      for (const p of [...st.need]) E.handle(st, p, { a: 'pick', v: 'pair' }, { timer: (name, ms) => timers.push(ms) })
+      if (timers.length) expect(timers.at(-1)).toBe(n < E.BIG ? E.T.shop : E.BIG_SHOP)
+    }
+  })
+  it('the lower goal starts the last round', () => {
+    const st = fresh(10)
+    roll(st, 1, 1); for (const p of [...st.need]) E.handle(st, p, { a: 'pick', v: 'pair' }, ctx())
+    st.merit.p0 = E.BIG_GOAL - 1; st.power.p0 = 30
+    E.handle(st, 'p0', { a: 'slay', k: st.monsters[0] }, ctx())
+    expect(st.lastRound).toBe(true)
+  })
+})
+
 describe('rolls', () => {
   it('pays the roller from the guard on duty and others from the reserves', () => {
     const st = fresh(3)
@@ -160,7 +182,7 @@ describe('safety', () => {
 
 describe('computer players', () => {
   it('finish whole games at every player count, with equal turns', () => {
-    for (let n = 2; n <= 6; n++) for (let g = 0; g < 6; g++) {
+    for (let n = 2; n <= 10; n++) for (let g = 0; g < 6; g++) {
       const { st } = play(n, (s) => {
         for (const p of s.order) expect(Math.min(s.coins[p], s.power[p], s.merit[p])).toBeGreaterThanOrEqual(0)
       })
@@ -175,8 +197,8 @@ describe('computer players', () => {
 
 describe('screens', () => {
   const t = (zh) => zh, name = (p) => 'N' + p
-  it('render TV, phones and rules in every phase at 2 and 6 players', () => {
-    for (const n of [2, 6]) {
+  it('render TV, phones and rules in every phase at 2, 6, 7 and 10 players', () => {
+    for (const n of [2, 6, 7, 10]) {
       const players = ids(n).map((p) => ({ id: p, name: 'N' + p, avatar: '🐇', connected: true }))
       const st = fresh(n)
       const show = () => {

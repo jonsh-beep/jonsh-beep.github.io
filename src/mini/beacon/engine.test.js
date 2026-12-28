@@ -21,8 +21,8 @@ const give = (st, p, ...keys) => keys.map((k) => { const c = card(k); st.hand[p]
 const play = (st, p, c, target, extra) => E.handle(st, p, { a: 'play', id: c.id, target, ...extra }, ctx())
 
 describe('beacon orders', () => {
-  it('deals roles for 4 to 8, shows only the Lord, and gives the Lord the first turn', () => {
-    for (let n = 4; n <= 8; n++) {
+  it('deals roles for 4 to 10, shows only the Lord, and gives the Lord the first turn', () => {
+    for (let n = 4; n <= 10; n++) {
       const st = started(n), u = E.pub(st)
       expect(Object.values(st.role).sort()).toEqual([...E.TABLE[n]].sort())
       expect(st.role[st.turn]).toBe('lord')
@@ -30,9 +30,15 @@ describe('beacon orders', () => {
       expect(st.max[st.turn]).toBe(E.HEROES[st.hero[st.turn]].hp + 1)
     }
     expect(E.create(ids(3), {}, ctx()).error).toBeTruthy()
+    expect(E.create(ids(11), {}, ctx()).error).toBeTruthy()
+  })
+  it('seats nine as 1 Lord, 3 Guards, 4 Rebels, 1 Spy, and ten with a fifth Rebel', () => {
+    const count = (n) => started(n).order.length && E.TABLE[n].reduce((m, r) => ({ ...m, [r]: (m[r] || 0) + 1 }), {})
+    expect(count(9)).toEqual({ lord: 1, guard: 3, rebel: 4, spy: 1 })
+    expect(count(10)).toEqual({ lord: 1, guard: 3, rebel: 5, spy: 1 })
   })
   it('lets each player choose 1 of 3 heroes, the Lord first', () => {
-    for (let n = 4; n <= 8; n++) for (let g = 0; g < 20; g++) {
+    for (let n = 4; n <= 10; n++) for (let g = 0; g < 20; g++) {
       const st = E.create(ids(n), {}, ctx())
       const lord = st.order.find((p) => st.role[p] === 'lord')
       expect(Object.keys(st.offers)).toEqual([lord]) // alone, before anyone else

@@ -3,7 +3,7 @@ import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
 import * as E from './engine'
 import * as G from './index.jsx'
-import { spotOf } from './Board'
+import { spotOf, parkOf } from './Board'
 
 const ids = (n) => Array.from({ length: n }, (_, i) => 'p' + i)
 const ctx = (isHost = false) => ({ isHost, timer: () => {} })
@@ -148,5 +148,84 @@ describe('flying chess screens', () => {
     st.phase = 'over'; st.winner = st.order[1]; st.deadline = null; render()
     renderToString(h(G.Rules, { big: true }))
     renderToString(h(G.Settings, { settings: {}, set: () => {} }))
+  })
+})
+
+describe('flying chess at big tables', () => {
+  const at = (st, q, colorSquare, color) => (colorSquare + 13 * (color - st.color[q]) + 52) % 52 // q's progress on that square
+  const finish = (st) => {
+    for (let i = 0; i < 40000 && st.phase !== 'over'; i++) {
+      const m = E.botMove(st, st.turn)
+      if (m) expect(E.handle(st, st.turn, m, ctx())).toBe(null)
+      else E.onTimer(st, 't', ctx())
+    }
+    return st
+  }
+  it('takes up to 10 players and keeps 2-4 as they were', () => {
+    expect(E.create(ids(11), {}, ctx()).error).toBeTruthy()
+    for (let n = 2; n <= 4; n++) for (const goal of [2, 4]) {
+      const st = E.create(ids(n), { goal }, ctx())
+      expect(st.rules.goal).toBe(goal)
+      expect(st.order.every((p) => st.tokens[p].length === 4)).toBe(true)
+    }
+  })
+  for (const [n, planes, short] of [[5, 3, 2], [10, 2, 1]]) {
+    it(`shares the four corners between ${n} players with ${planes} planes each`, () => {
+      const st = E.create(ids(n), {}, ctx())
+      expect(st.order.map((p) => st.color[p])).toEqual(st.order.map((_, i) => i % 4))
+      expect(st.order.every((p) => st.tokens[p].length === planes)).toBe(true)
+      expect(st.rules.goal).toBe(short)
+      expect(E.create(ids(n), { goal: 4 }, ctx()).rules.goal).toBe(planes)
+    })
+    it(`finishes whole games with ${n} players`, () => {
+      for (const goal of [2, 4]) for (let g = 0; g < 5; g++) {
+        const st = finish(E.create(ids(n), { goal }, ctx()))
+        expect(st.phase).toBe('over')
+        expect(E.pub(st).scores[st.winner]).toBe(st.rules.goal)
+      }
+    })
+    it(`only offers the planes that exist with ${n} players`, () => {
+      const st = game(n)
+      E.applyRoll(st, 6, ctx())
+      expect(st.movable).toEqual(Array.from({ length: planes }, (_, i) => i))
+      expect(E.handle(st, 'p0', { a: 'move', i: planes }, ctx())).toBeTruthy()
+    })
+  }
+  it('knocks a rival of the same colour, but never your own planes', () => {
+    const st = game(5)
+    expect(st.color.p4).toBe(st.color.p0)
+    st.tokens.p0 = [1, 3, -1]
+    st.tokens.p4 = [at(st, 'p4', 3, 0), -1, -1]
+    step(st, 2, 0)
+    expect(st.tokens.p0).toEqual([3, 3, -1])
+    expect(st.tokens.p4).toEqual([-1, -1, -1])
+  })
+  it('leaves a same-colour rival alone on the take-off spot and in the home lane', () => {
+    const st = game(5)
+    st.tokens.p0 = [48, -1, -1]; st.tokens.p4 = [0, 52, -1]
+    step(st, 4, 0)
+    expect(st.tokens.p4).toEqual([0, 52, -1])
+  })
+})
+
+describe('flying chess big-table screens', () => {
+  const t = (zh) => zh
+  for (const n of [5, 10]) it(`renders TV and phones for ${n}`, () => {
+    const st = G.create(ids(n), { ...G.defaults }, ctx())
+    const players = st.order.map((p) => ({ id: p, name: 'N' + p, avatar: '🧣' }))
+    for (const p of st.order) st.tokens[p][0] = 0
+    E.applyRoll(st, 6, ctx())
+    const mg = G.pub(st)
+    expect(renderToString(h(G.TV, { v: { players, mg }, t, name: (p) => 'N' + p }))).toContain('下一位')
+    for (const pid of st.order) expect(renderToString(h(G.Phone, { pub: { players, mg, hostId: st.order[0] }, me: { pid, mg: G.priv(st, pid) }, send: () => {}, t }))).toContain('金圈')
+  })
+  it('gives every parked plane its own place on the board', () => {
+    const seen = new Set()
+    for (let c = 0; c < 4; c++) for (let row = 0; row < 3; row++) for (let i = 0; i < 3; i++) {
+      const [x, y] = parkOf(c, row, 3, i, 3)
+      expect(x > 0 && x < 600 && y > 0 && y < 600).toBe(true)
+      seen.add(`${Math.round(x)},${Math.round(y)}`)
+    }
+    expect(seen.size).toBe(36)
   })
 })

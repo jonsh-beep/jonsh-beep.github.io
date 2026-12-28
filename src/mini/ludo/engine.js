@@ -1,9 +1,21 @@
-// 妖灵飞行棋 Spirit Flying Chess for 2-4.
+// 妖灵飞行棋 Spirit Flying Chess for 2-10, everyone for themselves.
+// From 5 players the four corners are shared (player 5 has player 1's colour), but every player owns their own planes,
+// and planes of two players knock each other even in the same colour. Big tables get fewer planes.
 // A token's progress: -1 airfield, 0 take-off spot, 1..50 shared loop, 51..55 own home lane, 56 home.
 export const defaults = { takeoff: '56', goal: 2 }
 export const GOAL = 56, FLY_FROM = 18, FLY_TO = 30
 const T = { roll: 20000, move: 25000, wait: 2000 }
+const T_BIG = { roll: 12000, move: 18000, wait: 1500 } // 5 or more
 const SEATS = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] }
+export const MAX_PLAYERS = 10
+export const bigTable = (n) => n > 4
+export const planesFor = (n) => (n <= 4 ? 4 : n <= 6 ? 3 : 2)
+// planes to bring home: the setting is 2 (short game) or 4 (long game, "all of them")
+export function goalFor(n, setting) {
+  if (n <= 4) return setting
+  return setting === 4 ? planesFor(n) : n <= 6 ? 2 : 1
+}
+const times = (st) => (bigTable(st.order.length) ? T_BIG : T)
 
 export const loopAt = (color, p) => (13 * color + p) % 52 // loop square under progress p
 export const colorAt = (i) => (i + 2) % 4 // whose colour loop square i is
@@ -41,30 +53,32 @@ export function plan(st, pid, i, d) {
   return { from, to, path, knocked, takeoff: false, jumped, flew, bounced }
 }
 
-export const movableFor = (st, pid, d) => [0, 1, 2, 3].filter((i) => plan(st, pid, i, d))
+export const movableFor = (st, pid, d) => (st.tokens[pid] || []).map((_, i) => i).filter((i) => plan(st, pid, i, d))
 
 const log = (st, k, pid, extra) => { st.seq++; st.events = [...st.events.slice(-9), { seq: st.seq, k, pid, ...extra }] }
 const arm = (st, ctx, ms) => { st.deadline = ms ? Date.now() + ms : null; ctx?.timer('t', ms || null) }
 
 export function create(ids, settings = {}, ctx) {
-  const rules = { takeoff: settings?.takeoff === '6' ? '6' : '56', goal: settings?.goal === 4 ? 4 : 2 }
-  const seats = SEATS[ids.length] || SEATS[4]
+  const n = ids.length
+  if (n < 2 || n > MAX_PLAYERS) return { error: '妖灵飞行棋需要 2-10 人 / Needs 2-10 players' }
+  const rules = { takeoff: settings?.takeoff === '6' ? '6' : '56', goal: goalFor(n, settings?.goal === 4 ? 4 : 2), planes: planesFor(n) }
+  const seats = SEATS[n] || SEATS[4]
   const st = {
     order: ids.slice(), rules, color: Object.fromEntries(ids.map((p, i) => [p, seats[i % seats.length]])),
-    tokens: Object.fromEntries(ids.map((p) => [p, [-1, -1, -1, -1]])), turn: ids[Math.floor(Math.random() * ids.length)],
+    tokens: Object.fromEntries(ids.map((p) => [p, Array(rules.planes).fill(-1)])), turn: ids[Math.floor(Math.random() * ids.length)],
     phase: 'roll', die: null, rollN: 0, streak: 0, sixMoved: [], movable: [], note: null, last: null, winner: null, seq: 0, events: [],
   }
-  arm(st, ctx, T.roll)
+  arm(st, ctx, times(st).roll)
   return st
 }
 
-function toRoll(st, ctx) { st.phase = 'roll'; st.movable = []; arm(st, ctx, T.roll) }
+function toRoll(st, ctx) { st.phase = 'roll'; st.movable = []; arm(st, ctx, times(st).roll) }
 function passTurn(st, ctx) {
   st.turn = st.order[(st.order.indexOf(st.turn) + 1) % st.order.length]
   st.streak = 0; st.sixMoved = []; st.note = null
   toRoll(st, ctx)
 }
-function hold(st, note, ctx) { st.note = note; st.phase = 'wait'; st.movable = []; arm(st, ctx, T.wait) }
+function hold(st, note, ctx) { st.note = note; st.phase = 'wait'; st.movable = []; arm(st, ctx, times(st).wait) }
 
 export function applyRoll(st, d, ctx) {
   const pid = st.turn
@@ -82,7 +96,7 @@ export function applyRoll(st, d, ctx) {
   if (!movable.length) return hold(st, 'none', ctx)
   st.movable = movable
   st.phase = 'move'
-  arm(st, ctx, T.move)
+  arm(st, ctx, times(st).move)
 }
 const rollDie = () => 1 + Math.floor(Math.random() * 6)
 

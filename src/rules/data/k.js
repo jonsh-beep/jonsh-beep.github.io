@@ -1,44 +1,45 @@
 import { COMMERCIAL_CARDS } from '../../mini/bianjing/cards'
-import { BUYABLE, CROWDS, CUT_MAX, DECK_MIN, DISH, EVENTS, FINE, GUESTS, HAND_MAX, LAND, MAX_ROUNDS, OPEN_SEATS, PERMIT_COST, REPAIR_COST, REPAIR_EVERY, REPAIR_FROM, SHOPS, START_MONEY, TAX_EVERY, WEATHER, cardSets, goalFor, inGroup, rowFor } from '../../mini/bianjing/data'
+import { BET, BET_CUT, rentText, BUYABLE, CROWDS, CUT_MAX, DECK_MIN, DISH, EVENTS, FINE, GUESTS, HAND_MAX, LAND, MAX_ROUNDS, OPEN_SEATS, PERMIT_COST, REPAIR_COST, REPAIR_EVERY, REPAIR_FROM, SHOPS, START_MONEY, TAX_EVERY, WEATHER, cardSets, copiesFor, goalFor, inGroup, OPEN_KINDS } from '../../mini/bianjing/data'
 
-const shopRow = (g) => inGroup(g).map((k) => [`${SHOPS[k].icon} ${SHOPS[k].zh}`, SHOPS[k].en, `造价 ${SHOPS[k].price} 两，客人每逛一次给 ${SHOPS[k].rent} 两。`, `Costs ${SHOPS[k].price}; each visit pays ${SHOPS[k].rent}.`])
+const shopRow = (g) => inGroup(g).map((k) => [SHOPS[k].zh, SHOPS[k].en, `造价 ${SHOPS[k].price} 两，客人每逛一次给 ${rentText(k)} 两${SHOPS[k].dice ? '（掷骰决定）' : ''}。`, `Costs ${SHOPS[k].price}; each visit pays ${rentText(k)}${SHOPS[k].dice ? ' (a die roll)' : ''}.`])
 
 export default {
   bianjing: {
     win: [
-      OPEN_SEATS > 4
-        ? [`轮末店铺和银两都达标就赢，整轮打完才判定。2–4 人：${goalFor(4).shops} 间店、${goalFor(4).money} 两；5–7 人：${goalFor(7).shops} 间、${goalFor(7).money} 两；8–10 人：${goalFor(10).shops} 间、${goalFor(10).money} 两。`, `Have enough shops and silver at the end of a round. 2–4 players: ${goalFor(4).shops} shops and ${goalFor(4).money}; 5–7: ${goalFor(7).shops} and ${goalFor(7).money}; 8–10: ${goalFor(10).shops} and ${goalFor(10).money}.`]
-        : [`轮末有 ${goalFor(4).shops} 间店、手上又有 ${goalFor(4).money} 两，就赢。整轮打完才判定。`, `Have ${goalFor(4).shops} shops and ${goalFor(4).money} silver at the end of a round. It is checked only when the round is over.`],
+      [`轮末有 ${goalFor().shops} 间店、手上又有 ${goalFor().money} 两，就赢。整轮打完才判定。任何人数都一样。`, `Have ${goalFor().shops} shops and ${goalFor().money} silver at the end of a round, at any table size. It is checked only when the round is over.`],
       ['同一轮多人达成：银两多的赢，再比店数。', 'If several get there in the same round, most silver wins, then most shops.'],
       [`打满 ${MAX_ROUNDS} 轮还没人达成：先比店数，再比银两。`, `If nobody does in ${MAX_ROUNDS} rounds: most shops, then most silver.`],
     ],
     items: [
       ['一轮六步', 'The six steps of a round'],
-      ['① 竞价定顺位', 'Bid for order', '所有人暗中出价再同时公开，价高者排前面，每人都付自己的价；同价按上一轮顺位。', 'All bid in secret; highest goes first, everybody pays their own bid; ties keep last round’s order.'],
-      ['② 拿商业牌', 'Take a card', `按顺位从公开的牌里拿 1 张，也可以不拿。手牌最多 ${HAND_MAX} 张，满了要先丢一张。`, `In order, take one face-up card or skip. At most ${HAND_MAX} in hand; drop one first when full.`],
-      ['③ 打商业牌', 'Play cards', '按顺位打牌，张数不限。每张牌打出时，别人可以用「一纸驳回」取消它。', 'In order, play any number. Each can be cancelled by a Veto.'],
-      ['④ 买地·建店·买菜', 'Buy', '按顺位，每样每轮最多一次：买一块地、在空地上建一间市场里的店、买一道菜。办牌照和修店不限次数。5 人起大家同时买。', 'In order, once each per round: clear a lot, build an offered shop on an empty lot, buy a dish. Licences and repairs have no limit. From 5 players everybody shops at once.'],
-      ['⑤ 备菜', 'Prep', `同时进行：花 1 两撤掉一道菜，每轮最多 ${CUT_MAX} 道，菜单至少留 ${DECK_MIN} 道；还可以发一次传单招客。`, `All at once: remove a dish for 1, up to ${CUT_MAX} a round, keeping ${DECK_MIN}; you may also hand out bills once.`],
-      ['⑥ 招待', 'Serve', '按顺位挑一位客人。队首免费，每往后跳一位付 1 两。然后按客人点的道数从菜单翻菜，菜价就是收入；客人喜欢的三家店里你有几家就再收几份。', 'In order, pick a guest. The front one is free, each place further costs 1. Draw as many dishes as they order and take their value, plus a payment for each of their three favourite shops that you own.'],
+      ['竞价定顺位', 'Bid for order', '所有人暗中出价再同时公开，价高者排前面，每人都付自己的价；同价按上一轮顺位。顺位决定撞车时谁先得。', 'All bid in secret; highest goes first, everybody pays their own bid; ties keep last round’s order. Order settles every clash.'],
+      ['同时行动，按顺位判定', 'Act together, judged in order', '②③④⑥ 大家同时选，全部选好（或时间到）才按顺位判定。想要同一样东西时，顺位靠前的先得。', 'Steps 2, 3, 4 and 6 are chosen by everybody at once and judged in turn order when all are in (or time runs out).'],
+      ['拿商业牌', 'Take a card', `从公开的牌里按想要的顺序选最多 4 张，也可以不拿。前面的被抢走就顺延；都被抢走，就从剩下的牌里补一张。手牌最多 ${HAND_MAX} 张，满了要先丢一张（满手时抢不到不补）。`, `Rank up to 4 cards, or skip. Miss them all and you are given one of those left over. At most ${HAND_MAX} in hand; drop one first when full (a full hand is given nothing).`],
+      ['打商业牌', 'Play cards', '大家暗中出牌，张数不限，出完前可以收回。然后按顺位一张张生效，每张别人都可以用「一纸驳回」取消。到生效时已经用不上的牌，收回手上。', 'Play any number in secret. They then take effect in turn order, each open to a Veto. A card that no longer fits goes back to your hand.'],
+      ['买地·建店·买菜', 'Buy', '买地、买菜、办牌照、修店马上生效。建店是“下单”：按顺序选最多 4 间，全部人买好后按顺位建第一间还在的；都被抢走就不扣钱。每样每轮最多一次，牌照和维修不限。', 'Lots, dishes, licences and repairs happen at once. A shop order ranks up to 4; in turn order you get the first still there. Miss all and you keep the silver. One of each a round; licences and repairs have no limit.'],
+      ['备菜', 'Prep', `花 1 两撤掉一道菜，每轮最多 ${CUT_MAX} 道，菜单至少留 ${DECK_MIN} 道；还可以发一次传单招客。`, `Remove a dish for 1, up to ${CUT_MAX} a round, keeping ${DECK_MIN}; you may also hand out bills once.`],
+      ['招待', 'Serve', '按想要的顺序选最多 4 位客人。队首免费，每往后一位插队费多 1 两。都被抢走，就免费招待排最前面还没人接的那位。然后按客人点的道数从菜单翻菜，菜价就是收入；客人喜欢的三家店里你有几家就再收几份。', 'Rank up to 4 guests. The front one is free, each place further costs 1. Miss all and you serve the first one left, free. Draw as many dishes as they order and take their value, plus a payment for each favourite shop you own.'],
       ['开局', 'Set-up'],
       ['起始银两', 'Starting silver', `按开局顺位依次 ${START_MONEY.slice(0, OPEN_SEATS).join('、')} 两。`, `${START_MONEY.slice(0, OPEN_SEATS).join(', ')} by opening order.`],
       ['地价', 'Land', `第 1 到第 ${LAND.length} 块地依次 ${LAND.join('、')} 两。`, `Lots 1 to ${LAND.length} cost ${LAND.join(', ')}.`],
       ['起始菜单', 'Opening menu', '6 道四品菜、3 道三品菜。菜翻完了，上过的菜洗回去再用。', 'Six Grade 4 and three Grade 3 dishes. Served dishes are reshuffled when the menu runs out.'],
-      ...(OPEN_SEATS > 4 ? [['人数多时', `市场上的店 2–4 人 ${rowFor(4)} 间、5 人起 ${rowFor(5)} 间；客人是人数加 2 位；商业牌 5–8 人用 ${cardSets(5)} 副、9–10 人用 ${cardSets(10)} 副；每人考虑时间缩短。`, 'Big tables', `${rowFor(4)} shops on offer for 2–4 players, ${rowFor(5)} from 5; players + 2 guests; ${cardSets(5)} card sets for 5–8 players, ${cardSets(10)} for 9–10; shorter turn timers.`]] : []),
+      ['本轮开市', 'This round’s market', `每轮只开 ${OPEN_KINDS} 种店，16 种轮流上，电视开轮时写明。每种按人数备 1–${copiesFor(OPEN_SEATS)} 间（4 人各 ${copiesFor(4)} 间），建完就没了。客人爱逛的 3 家店写在客人下面，你开了他就去花钱。`, `Only ${OPEN_KINDS} kinds of shop open each round, all sixteen taking turns; the TV shows which. There are 1–${copiesFor(OPEN_SEATS)} of each by table size (${copiesFor(4)} for four players). Each guest lists three favourite shops: they spend at the ones you own.`],
+      ...(OPEN_SEATS > 4 ? [['人数多时', `客人是人数加 2 位；商业牌 5–8 人用 ${cardSets(5)} 副、9–10 人用 ${cardSets(10)} 副，但拆迁官文和汴河水患始终只有 2 张。`, 'Big tables', `Guests are players + 2; ${cardSets(5)} card sets for 5–8 players, ${cardSets(10)} for 9–10, but never more than 2 of Demolition Order or Great Flood.`]] : []),
       ['菜品', 'Dishes'],
-      ...[4, ...BUYABLE].map((d) => [`${DISH[d].icon} ${DISH[d].zh}`, DISH[d].en, `上桌一次赚 ${DISH[d].value} 两；${d === 4 ? '开局自带，不能买。' : `买价 ${DISH[d].price} 两。`}`, `Earns ${DISH[d].value}; ${d === 4 ? 'starting dish, not for sale.' : `costs ${DISH[d].price}.`}`]),
-      ['瓦舍 4 家', 'Stage district'], ...shopRow('washe'),
-      ['游艺 4 家', 'Games district'], ...shopRow('youyi'),
-      ['雅物 4 家', 'Fine goods district'], ...shopRow('yawu'),
+      ...[4, ...BUYABLE].map((d) => [DISH[d].zh, DISH[d].en, `上桌一次赚 ${DISH[d].value} 两；${d === 4 ? '开局自带，不能买。' : `买价 ${DISH[d].price} 两。`}`, `Earns ${DISH[d].value}; ${d === 4 ? 'starting dish, not for sale.' : `costs ${DISH[d].price}.`}`]),
+      ['瓦舍 5 家', 'Stage district'], ...shopRow('washe'),
+      ['游艺 6 家', 'Games district'], ...shopRow('youyi'),
+      ['押宝', 'Betting', `街上有赌坊时，备菜阶段人人可押一次 ${BET} 两：掷双数赢 ${BET} 两，单数输掉。每有别人下注，开赌坊的从庄家抽 ${BET_CUT} 两。`, `While a dice house is open, anybody may bet ${BET} once while prepping: even wins ${BET}, odd loses it. Each other player’s bet pays its owners ${BET_CUT}.`],
+      ['雅物 5 家', 'Fine goods district'], ...shopRow('yawu'),
       ['客人', 'Guests'],
       ...Object.values(GUESTS).map((g) => [`${g.icon} ${g.zh}`, g.en, `点 ${g.eats} 道菜，另有随机的三家偏好店。`, `Orders ${g.eats} dishes and likes three random shops.`]),
       ['天气', 'Weather'],
       ...Object.values(WEATHER).map((w) => [`${w.icon} ${w.zh}`, w.en, `${w.zhText}。`, `${w.enText}.`]),
       ['经营', 'Running the business'],
-      ['📣 发传单', 'Handbills', `备菜时付钱招来一位客人，只招待你、不用插队，每轮一次。${Object.values(CROWDS).map((c) => `${c.zh} ${c.cost} 两（${c.kinds.map((k) => GUESTS[k].zh).join('、')}）`).join('；')}。有店时，客人喜欢的店里有一家是你的。`, `While prepping, pay for one guest who is yours alone, no queue, once a round. ${Object.values(CROWDS).map((c) => `${c.en} ${c.cost} (${c.kinds.map((k) => GUESTS[k].en).join(', ')})`).join('; ')}. If you have shops, one of the guest’s favourites is yours.`],
-      ['🧾 商税', 'Merchant tax', `第 ${TAX_EVERY}、${TAX_EVERY * 2}、${TAX_EVERY * 3}… 轮结束时，每 2 间店交 1 两。`, `At the end of every ${TAX_EVERY}th round, 1 silver per 2 shops.`],
-      ['🔨 维修', 'Repairs', `每 ${REPAIR_EVERY} 轮开始时，有 ${REPAIR_FROM} 间店以上的街会有一间屋漏。修好前逛它不给钱；修理费 ${REPAIR_COST} 两，在购买阶段付。`, `Every ${REPAIR_EVERY} rounds, each street of ${REPAIR_FROM}+ shops has one spring a leak. It earns nothing until repaired for ${REPAIR_COST} while buying.`],
-      ['🪪 营业牌照与官差', 'Licences and officials', `每间店的牌照 ${PERMIT_COST} 两，购买阶段办。官差大约三轮来一次，事先不知道；来时无牌的店每间罚 ${FINE} 两，并当场补牌。`, `A licence costs ${PERMIT_COST} a shop, bought while buying. Officials call about one round in three, unannounced: ${FINE} for each unlicensed shop, which is then licensed.`],
+      ['发传单', 'Handbills', `备菜时付钱招来一位客人，只招待你、不用插队，每轮一次。${Object.values(CROWDS).map((c) => `${c.zh} ${c.cost} 两（${c.kinds.map((k) => GUESTS[k].zh).join('、')}）`).join('；')}。有店时，客人喜欢的店里有一家是你的。`, `While prepping, pay for one guest who is yours alone, no queue, once a round. ${Object.values(CROWDS).map((c) => `${c.en} ${c.cost} (${c.kinds.map((k) => GUESTS[k].en).join(', ')})`).join('; ')}. If you have shops, one of the guest’s favourites is yours.`],
+      ['商税', 'Merchant tax', `第 ${TAX_EVERY}、${TAX_EVERY * 2}、${TAX_EVERY * 3}… 轮结束时，每 2 间店交 1 两。`, `At the end of every ${TAX_EVERY}th round, 1 silver per 2 shops.`],
+      ['维修', 'Repairs', `每 ${REPAIR_EVERY} 轮开始时，有 ${REPAIR_FROM} 间店以上的街会有一间屋漏。修好前逛它不给钱；修理费 ${REPAIR_COST} 两，在购买阶段付。`, `Every ${REPAIR_EVERY} rounds, each street of ${REPAIR_FROM}+ shops has one spring a leak. It earns nothing until repaired for ${REPAIR_COST} while buying.`],
+      ['营业牌照与官差', 'Licences and officials', `每间店的牌照 ${PERMIT_COST} 两，购买阶段办。官差大约三轮来一次，事先不知道；来时无牌的店每间罚 ${FINE} 两，并当场补牌。`, `A licence costs ${PERMIT_COST} a shop, bought while buying. Officials call about one round in three, unannounced: ${FINE} for each unlicensed shop, which is then licensed.`],
       ['每轮事件', 'Round events'],
       ...Object.values(EVENTS).map((e) => [`${e.icon} ${e.zh}`, e.en, `${e.zhText}。${e.bad ? '（坏事件，门神护佑可免）' : ''}`, `${e.enText}.${e.bad ? ' (bad: a ward stops it)' : ''}`]),
       [`商业牌（${COMMERCIAL_CARDS.length} 种）`, `Commercial cards (${COMMERCIAL_CARDS.length} kinds)`],

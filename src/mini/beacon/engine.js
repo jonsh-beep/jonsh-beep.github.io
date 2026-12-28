@@ -16,6 +16,8 @@ export const TABLE = {
   6: ['lord', 'guard', 'rebel', 'rebel', 'rebel', 'spy'],
   7: ['lord', 'guard', 'guard', 'rebel', 'rebel', 'rebel', 'spy'],
   8: ['lord', 'guard', 'guard', 'rebel', 'rebel', 'rebel', 'rebel', 'spy'],
+  9: ['lord', 'guard', 'guard', 'guard', 'rebel', 'rebel', 'rebel', 'rebel', 'spy'],
+  10: ['lord', 'guard', 'guard', 'guard', 'rebel', 'rebel', 'rebel', 'rebel', 'rebel', 'spy'],
 }
 
 // kind: how it is played. basic/trick cards go to the discard pile; gear stays on the table
@@ -82,7 +84,7 @@ let uid = 0
 const makeDeck = () => shuffle(shuffle(Object.entries(CARDS).flatMap(([k, c]) => Array.from({ length: c.n }, () => k))).map((k, i) => ({ id: ++uid, k, s: SUITS[i % 4], r: 1 + (Math.floor(i / 4) % 13) })))
 
 export function create(ids, _s, ctx) {
-  if (!TABLE[ids.length]) return { error: '三国烽烟令需要 4–8 人 / Three Kingdoms needs 4–8 players' }
+  if (!TABLE[ids.length]) return { error: '三国烽烟令需要 4–10 人 / Three Kingdoms needs 4–10 players' }
   const order = shuffle(ids), roles = shuffle(TABLE[ids.length])
   const st = { phase: 'pick', order, role: {}, hero: {}, extra: {}, hp: {}, max: {}, hand: {}, equip: {}, judge: {}, dead: {}, skip: {}, table: [], flipped: null, deck: makeDeck(), discard: [], turn: null, struck: 0, used: false, ask: null, queue: [], aggro: {}, events: [], seq: 0, winner: null, deadline: null, pool: Object.keys(HEROES), offers: {}, waiting: [] }
   order.forEach((p, i) => {

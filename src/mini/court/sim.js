@@ -6,7 +6,7 @@
 import * as E from './engine'
 
 const any = (l) => l[Math.floor(Math.random() * l.length)]
-const combos = (list, k) => (k === 1 ? list.map((x) => [x]) : list.flatMap((x, i) => list.slice(i + 1).map((y) => [x, y])))
+const combos = (list, k) => (k === 0 ? [[]] : list.flatMap((x, i) => combos(list.slice(i + 1), k - 1).map((y) => [x, ...y])))
 
 export function play(n, habit, tweak = {}) {
   const ids = Array.from({ length: n }, (_, i) => 'p' + i), ctx = { timer() {}, bot: () => true }, host = { ...ctx, isHost: true }

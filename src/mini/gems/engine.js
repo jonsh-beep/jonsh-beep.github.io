@@ -3,7 +3,14 @@ import { shuffle } from '../../poker/engine'
 
 export const defaults = {}
 export const GOLD = 5, WIN = 15, LIMIT = 10, RESERVE_MAX = 3, ELDER_PTS = 3
-const T = { turn: 60000, discard: 30000 }
+
+// What the table holds for n players. 2-4 is the original game. 5-10 get bigger stacks, extra copies of the
+// card list, more face-up cards, free starting cards, a lower target and a shorter clock, so a big table does not drag.
+export function sizes(n) {
+  if (n <= 4) return { per: n <= 2 ? 4 : n === 3 ? 5 : 7, gold: 5, face: 4, copies: 1, elders: n + 1, head: 0, win: WIN, turn: 60000, discard: 30000 }
+  const huge = n >= 8
+  return { per: n + 4, gold: n, face: huge ? 6 : 5, copies: huge ? 3 : 2, elders: Math.min(n + 1, ELDERS.length), head: huge ? 3 : 2, win: 12, turn: 45000, discard: 20000 }
+}
 const MAX_ROUNDS = 100 // safety net so a deadlocked table still ends
 
 // Own card list: each shape is [cost of colour c, c+1, c+2, c+3, c+4, points], rotated over the five colours.
@@ -20,6 +27,8 @@ SHAPES.forEach((shapes, t) => shapes.forEach((shape) => {
     CARDS.push({ id: CARDS.length, tier: t + 1, c, pts: shape[5], cost })
   }
 }))
+// big tables play with two or three of every card, so each extra copy needs ids of its own
+export const ALL_CARDS = [0, 1, 2].flatMap((k) => (k ? CARDS.map((card) => ({ ...card, id: card.id + k * CARDS.length })) : CARDS))
 
 // elders look at permanent discounts only
 export const ELDERS = [0, 1, 2, 3, 4].flatMap((c) => [[c, (c + 2) % 5], [c, (c + 1) % 5, (c + 3) % 5]]).map((cols, id) => {
@@ -29,8 +38,8 @@ export const ELDERS = [0, 1, 2, 3, 4].flatMap((c) => [[c, (c + 2) % 5], [c, (c +
 })
 
 const sum = (a) => a.reduce((x, y) => x + y, 0)
-export const bonusOf = (p) => { const b = [0, 0, 0, 0, 0]; for (const id of p.cards) b[CARDS[id].c]++; return b }
-export const scoreOf = (p) => p.cards.reduce((s, id) => s + CARDS[id].pts, 0) + p.elders.length * ELDER_PTS
+export const bonusOf = (p) => { const b = [0, 0, 0, 0, 0]; for (const id of p.cards) b[ALL_CARDS[id].c]++; return b }
+export const scoreOf = (p) => p.cards.reduce((s, id) => s + ALL_CARDS[id].pts, 0) + p.elders.length * ELDER_PTS
 // gems this player would hand over, or null when they cannot afford the card
 export function payment(card, gems, bonus) {
   const pay = [0, 0, 0, 0, 0, 0]
@@ -47,17 +56,21 @@ const arm = (st, ctx, ms) => { st.deadline = ms ? Date.now() + ms : null; ctx?.t
 const tableIds = (st) => st.table.flat().filter((x) => x !== null)
 
 export function create(ids, settings, ctx) {
-  const n = ids.length, per = n <= 2 ? 4 : n === 3 ? 5 : 7
+  const n = ids.length, { per, gold, face, copies, elders, head, turn } = sizes(n)
   const start = Math.floor(Math.random() * n)
-  const decks = [1, 2, 3].map((t) => shuffle(CARDS.filter((c) => c.tier === t).map((c) => c.id)))
+  const cards = ALL_CARDS.slice(0, CARDS.length * copies)
+  const decks = [1, 2, 3].map((t) => shuffle(cards.filter((c) => c.tier === t).map((c) => c.id)))
+  // big tables: everyone starts with a few different free discounts (0-point Spirit cards out of the deck)
+  const starter = (c) => decks[0].splice(decks[0].findIndex((id) => ALL_CARDS[id].c === c && !ALL_CARDS[id].pts), 1)[0]
+  const free = Object.fromEntries(ids.map((i) => [i, head ? shuffle([0, 1, 2, 3, 4]).slice(0, head).map(starter) : []]))
   const st = {
-    order: ids.slice(), start, turn: ids[start], phase: 'turn', bank: [per, per, per, per, per, 5],
-    table: decks.map((d) => d.splice(0, 4)), decks, elders: shuffle(ELDERS.map((e) => e.id)).slice(0, Math.min(n + 1, ELDERS.length)),
-    p: Object.fromEntries(ids.map((i) => [i, { gems: [0, 0, 0, 0, 0, 0], cards: [], reserved: [], elders: [] }])),
+    order: ids.slice(), start, turn: ids[start], phase: 'turn', bank: [per, per, per, per, per, gold],
+    table: decks.map((d) => d.splice(0, face)), decks, elders: shuffle(ELDERS.map((e) => e.id)).slice(0, elders),
+    p: Object.fromEntries(ids.map((i) => [i, { gems: [0, 0, 0, 0, 0, 0], cards: free[i], reserved: [], elders: [] }])),
     turns: 0, passes: 0, final: false, seq: 0, events: [],
   }
   log(st, 'start', st.turn)
-  arm(st, ctx, T.turn)
+  arm(st, ctx, turn)
   return st
 }
 
@@ -76,16 +89,16 @@ function endTurn(st, pid, ctx) {
     st.elders = st.elders.filter((x) => x !== elder); me.elders.push(elder)
     log(st, 'elder', pid, { elder })
   }
-  if (!st.final && scoreOf(me) >= WIN) { st.final = true; log(st, 'final', pid) }
+  if (!st.final && scoreOf(me) >= sizes(st.order.length).win) { st.final = true; log(st, 'final', pid) }
   st.turns++
   const i = (st.order.indexOf(pid) + 1) % st.order.length
   // the round is completed so everyone has had the same number of turns
   if ((st.final && i === st.start) || st.passes >= st.order.length * 3 || st.turns >= st.order.length * MAX_ROUNDS) return over(st, ctx)
   st.turn = st.order[i]; st.phase = 'turn'
-  arm(st, ctx, T.turn)
+  arm(st, ctx, sizes(st.order.length).turn)
 }
 function afterGain(st, pid, ctx) {
-  if (sum(st.p[pid].gems) > LIMIT) { st.phase = 'discard'; arm(st, ctx, T.discard) } else endTurn(st, pid, ctx)
+  if (sum(st.p[pid].gems) > LIMIT) { st.phase = 'discard'; arm(st, ctx, sizes(st.order.length).discard) } else endTurn(st, pid, ctx)
 }
 
 function take(st, pid, gems, ctx) {
@@ -105,7 +118,7 @@ const takeError = (st, gems) => {
 
 // refill the same slot so the other cards do not jump around
 function removeFromTable(st, id) {
-  const t = CARDS[id].tier - 1, i = st.table[t].indexOf(id)
+  const t = ALL_CARDS[id].tier - 1, i = st.table[t].indexOf(id)
   st.table[t][i] = st.decks[t].length ? st.decks[t].shift() : null
 }
 
@@ -116,7 +129,7 @@ function reserve(st, pid, id, blind, ctx) {
   if (gold) { st.bank[GOLD]--; me.gems[GOLD]++ }
   st.passes = 0
   // the card stays off the public log: it is shown only on its owner's phone
-  log(st, 'reserve', pid, { tier: CARDS[id].tier, blind, gold })
+  log(st, 'reserve', pid, { tier: ALL_CARDS[id].tier, blind, gold })
   afterGain(st, pid, ctx)
 }
 
@@ -127,7 +140,7 @@ function buy(st, pid, id, pay, ctx) {
   else removeFromTable(st, id)
   me.cards.push(id)
   st.passes = 0
-  log(st, 'buy', pid, { card: id, pts: CARDS[id].pts })
+  log(st, 'buy', pid, { card: id, pts: ALL_CARDS[id].pts })
   endTurn(st, pid, ctx)
 }
 
@@ -141,7 +154,7 @@ export function canAct(st, pid) {
   const me = st.p[pid], bonus = bonusOf(me)
   if (st.bank.slice(0, 5).some((x) => x > 0)) return true
   if (me.reserved.length < RESERVE_MAX && (tableIds(st).length || st.decks.some((d) => d.length))) return true
-  return [...tableIds(st), ...me.reserved].some((id) => payment(CARDS[id], me.gems, bonus))
+  return [...tableIds(st), ...me.reserved].some((id) => payment(ALL_CARDS[id], me.gems, bonus))
 }
 
 function discard(st, pid, gems, ctx) {
@@ -200,7 +213,7 @@ export function handle(st, pid, msg, ctx) {
     } else return '那张牌不在了 / card not available'
   } else if (msg.a === 'buy') {
     if (!Number.isInteger(msg.id) || !(tableIds(st).includes(msg.id) || me.reserved.includes(msg.id))) return '那张牌不在了 / card not available'
-    const pay = payment(CARDS[msg.id], me.gems, bonusOf(me))
+    const pay = payment(ALL_CARDS[msg.id], me.gems, bonusOf(me))
     if (!pay) return '灵石不够 / not enough gems'
     buy(st, pid, msg.id, pay, ctx)
   } else if (msg.a === 'pass') {
@@ -213,9 +226,9 @@ export function handle(st, pid, msg, ctx) {
 export function pub(st) {
   return {
     phase: st.phase, winner: st.phase === 'over' ? ranking(st)[0] : null, order: st.phase === 'over' ? ranking(st) : st.order, scores: Object.fromEntries(st.order.map((i) => [i, scoreOf(st.p[i])])),
-    turn: st.turn, deadline: st.deadline, bank: st.bank, final: st.final, round: Math.floor(st.turns / st.order.length) + 1,
-    table: st.table.map((row) => row.map((id) => (id === null ? null : CARDS[id]))), decks: st.decks.map((d) => d.length), elders: st.elders,
-    players: Object.fromEntries(st.order.map((i) => { const p = st.p[i]; return [i, { gems: p.gems, bonus: bonusOf(p), cards: p.cards.length, reserved: p.reserved.map((id) => CARDS[id].tier), elders: p.elders }] })),
+    turn: st.turn, deadline: st.deadline, bank: st.bank, win: sizes(st.order.length).win, final: st.final, round: Math.floor(st.turns / st.order.length) + 1,
+    table: st.table.map((row) => row.map((id) => (id === null ? null : ALL_CARDS[id]))), decks: st.decks.map((d) => d.length), elders: st.elders,
+    players: Object.fromEntries(st.order.map((i) => { const p = st.p[i]; return [i, { gems: p.gems, bonus: bonusOf(p), cards: p.cards.length, reserved: p.reserved.map((id) => ALL_CARDS[id].tier), elders: p.elders }] })),
     events: st.events,
   }
 }
@@ -224,7 +237,7 @@ export function priv(st, pid) {
   if (!st.order.includes(pid)) return null
   const me = st.p[pid], mine = st.turn === pid
   return {
-    gems: me.gems, bonus: bonusOf(me), reserved: me.reserved.map((id) => CARDS[id]), mine,
+    gems: me.gems, bonus: bonusOf(me), reserved: me.reserved.map((id) => ALL_CARDS[id]), mine,
     excess: mine && st.phase === 'discard' ? sum(me.gems) - LIMIT : 0, stuck: mine && st.phase === 'turn' && !canAct(st, pid),
   }
 }
@@ -236,7 +249,7 @@ function plan(st, pid) {
   const missing = (card) => Math.max(0, sum(short(card)) - me.gems[GOLD])
   const elderHelp = (c) => st.elders.filter((id) => ELDERS[id].req[c] > bonus[c]).length
   const worth = (card) => card.pts * 3 + 3 + elderHelp(card.c) * 0.6 - sum(card.cost.map((x, c) => Math.max(0, x - bonus[c]))) * 0.35
-  const visible = [...tableIds(st), ...me.reserved].map((id) => CARDS[id])
+  const visible = [...tableIds(st), ...me.reserved].map((id) => ALL_CARDS[id])
   const aim = (card) => worth(card) - missing(card) * 1.3 - short(card).reduce((s, x, c) => s + Math.max(0, x - st.bank[c]), 0)
   const target = visible.slice().sort((a, b) => aim(b) - aim(a))[0] || null
   return { me, bonus, short, missing, worth, visible, target }

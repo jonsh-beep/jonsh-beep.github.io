@@ -605,3 +605,70 @@ describe('the watchman', () => {
     expect(none.coins).toEqual({ p0: 45, p1: 10, p2: 3 })
   })
 })
+
+describe('big tables (6 to 10)', () => {
+  const t = (zh) => zh, name = (p) => p
+  it('is offered up to 10, and 2 to 5 keep the old numbers', () => {
+    expect([G.min, G.max]).toEqual([2, 10])
+    for (const n of [2, 5]) {
+      const st = night(n)
+      expect([st.supply.candy, st.supply.puppet, E.takesFor(st)]).toEqual([E.STOCK, 5, n - 1])
+      expect(E.markInfo(st, 'station').cost).toBe(E.NIGHT_MARKS.station.cost.long)
+      expect(E.clocks(st).buy).toBe(30000)
+    }
+  })
+  for (const [n, shelf] of [[6, 8], [10, 12]]) {
+    it(`${n}: fuller shelves, cheaper landmarks, shorter clocks`, () => {
+      const st = night(n)
+      expect([st.supply.candy, st.supply.puppet, st.supply.taxman]).toEqual([shelf, n, n])
+      expect(E.markInfo(st, 'station').cost).toBe(Math.round(E.NIGHT_MARKS.station.cost.long * E.BIG_MARKS))
+      expect(E.costOf(fresh(n), 'tower')).toBe(Math.round(E.MARKS.tower.cost * E.BIG_MARKS))
+      expect(E.clocks(st).buy).toBeLessThan(30000)
+      // a price night still tells an untouched shelf from one somebody has bought from
+      st.night = 'price'
+      expect(E.costOf(st, 'jade')).toBe(E.ALL_SHOPS.jade.cost - 1)
+      st.supply.jade--
+      expect(E.costOf(st, 'jade')).toBe(E.ALL_SHOPS.jade.cost + 1)
+      st.night = 'calm'
+      st.lap = 10; st.supply.candy = 0; st.turn = st.order.at(-1); toBuy(st); st.turn = st.order.at(-1); st.lap = 9
+      E.handle(st, st.turn, { a: 'pass' }, ctx())
+      expect([st.lap, st.supply.candy]).toEqual([10, n])
+    })
+    it(`${n}: a 15 takes one shop from four rivals, not from all of them`, () => {
+      const st = fresh(n)
+      st.lap = E.LATE.from
+      rig([5], () => E.handle(st, 'p0', { a: 'roll', n: 3 }, ctx()))
+      expect([st.phase, E.pub(st).takes]).toEqual(['steal', 4])
+      const from = []
+      while (st.phase === 'steal') {
+        const pick = E.priv(st, 'p0').stealable.at(-1) // any rival, not just the next in line
+        from.push(pick.from)
+        expect(E.handle(st, 'p0', { a: 'steal', ...pick }, ctx())).toBe(null)
+      }
+      expect([st.phase, new Set(from).size]).toEqual(['buy', 4])
+      expect(E.pub(st).takes).toBe(0)
+      expect(E.ALL_SHOPS && Object.values(st.shops.p0).reduce((a, b) => a + b, 0)).toBe(2 + 4)
+    })
+  }
+  it('computers finish all three modes with 6 and with 10', () => {
+    for (const n of [6, 10]) for (const mode of ['standard', 'long', 'super']) {
+      const r = simulate(mode, n, 1)
+      expect(r.capped, `${mode} ${n}`).toBe(0)
+    }
+  }, 60000)
+  it('ten boards, the pick-a-rival phone and the rules all render', () => {
+    const players = ids(10).map((p) => ({ id: p, name: 'N' + p, avatar: '🐇', connected: true }))
+    for (const mode of ['standard', 'super']) {
+      const st = night(10, mode)
+      for (const p of st.order) st.shops[p] = Object.fromEntries(E.shopKeys(st).map((k) => [k, 1]))
+      st.lap = E.LATE.from
+      rig([5], () => E.handle(st, 'p0', { a: 'roll', n: 3 }, ctx()))
+      if (st.phase === 'reroll') E.handle(st, 'p0', { a: 'keep' }, ctx())
+      const u = E.pub(st)
+      expect(renderToString(h(G.TV, { v: { players, mg: u }, t, name }))).toContain('Np9')
+      const phone = renderToString(h(G.Phone, { pub: { players, mg: u, hostId: 'p0' }, me: { pid: 'p0', mg: E.priv(st, 'p0') }, send: () => {}, t }))
+      expect(phone).toContain('挑一家拿 1 张（还能拿 4 次）')
+    }
+    expect(renderToString(h(G.Rules, {}))).toContain('10 人大桌')
+  })
+})

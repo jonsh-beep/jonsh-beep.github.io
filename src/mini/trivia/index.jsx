@@ -10,7 +10,10 @@ import { FACTS } from '../../data/triviaFacts'
 // as a lie, so the option that matches the answer is the truth
 const asked = (t, q) => t(q, FACT_EN[q]?.[0] ?? q)
 const shown = (t, q, text) => t(text, (FACTS.find((f) => f[0] === q)?.[1] === text ? FACT_EN[q]?.[1] : WORD_EN[text]) ?? text)
-export const id = 'trivia', icon = '🤥', zh = '瞎编大王', en = 'Bluff Trivia', min = 3, max = 8
+const LETTERS = 'ABCDEFGHIJK' // ten lies and the truth
+// with nine or ten players each answer stays on one line: the font shrinks as the text grows
+const oneLine = (s) => Math.max(13, Math.min(22, Math.floor(360 / [...String(s)].reduce((n, c) => n + (c > '\u2e7f' ? 1 : 0.55), 0))))
+export const id = 'trivia', icon = '🤥', zh = '瞎编大王', en = 'Bluff Trivia', min = 3, max = 10
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
@@ -78,27 +81,44 @@ export function TV({ v, t, name }) {
   const byId = Object.fromEntries(v.players.map((p) => [p.id, p]))
   const left = u.deadline ? Math.max(0, Math.ceil((u.deadline - Date.now()) / 1000)) : 0
   const voters = (oid) => (u.votes ? <Faces ids={Object.entries(u.votes).filter(([, o]) => o === oid).map(([p]) => p)} by={byId} /> : null)
+  const many = u.order.length > 8 // nine or ten players: a tighter screen
+  const byWho = (o) => (o.truth ? <b className="text-emerald-200">✅ {t('真答案！', 'THE TRUTH!')}</b> : <span>🤥 {o.authors.map((a) => <span key={a} className="mr-2"><Avatar a={byId[a]?.avatar} size="1.3em" />{name(a)}</span>)}</span>)
+  const look = (o) => (u.phase === 'reveal' ? (o.truth ? 'bg-emerald-400/40 border-emerald-300' : 'bg-white/10 border-white/20 opacity-80') : 'bg-white/15 border-white/30')
   return (
     <>
       <div className="absolute cute text-3xl" style={{ left: 40, top: 70, textShadow: '0 2px 0 #24292e, 0 0 6px #24292e' }}>🤥 {t('第', 'Q')}{u.round + 1}/{u.rounds}{t('题', '')}</div>
       <div className="absolute cute text-3xl text-amber-300" style={{ left: 700, top: 70 }}>{u.phase !== 'reveal' && u.phase !== 'over' ? `⏱ ${left}s` : ''}</div>
-      {u.question && <div className="absolute cute text-4xl text-center leading-tight tvpanel rounded-2xl px-4 py-2" style={{ left: 170, width: 640, top: 105 }}>{asked(t, u.question)}</div>}
+      {u.question && !(many && u.options) && <div className="absolute cute text-4xl text-center leading-tight tvpanel rounded-2xl px-4 py-2" style={{ left: 170, width: 640, top: 105 }}>{asked(t, u.question)}</div>}
       {u.phase === 'write' && (
         <div className="absolute flex flex-wrap gap-4 justify-center" style={{ left: 40, width: 860, top: 380 }}>
-          {u.order.map((id) => <div key={id} className={`rounded-3xl px-4 py-3 text-center border-4 ${u.written.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><div className="text-5xl"><Avatar a={byId[id]?.avatar} size="1.3em" /></div><div className="font-bold">{byId[id]?.name}</div><div>{u.written.includes(id) ? '✍️✅' : '🤔'}</div></div>)}
+          {u.order.map((id) => <div key={id} className={`rounded-3xl py-3 text-center border-4 ${many ? 'w-[156px] px-1' : 'px-4'} ${u.written.includes(id) ? 'border-emerald-300 bg-emerald-300/20' : 'border-white/25 bg-white/10'}`}><div className="text-5xl"><Avatar a={byId[id]?.avatar} size="1.3em" /></div><div className={`font-bold ${many ? 'truncate' : ''}`}>{byId[id]?.name}</div><div>{u.written.includes(id) ? '✍️✅' : '🤔'}</div></div>)}
         </div>
       )}
-      {u.options && (
+      {u.options && !many && (
         <div className="absolute grid grid-cols-2 gap-4" style={{ left: 40, width: 860, top: 300 }}>
           {u.options.map((o, i) => (
-            <div key={o.id} className={`rounded-3xl px-5 py-4 border-4 pop ${u.phase === 'reveal' ? (o.truth ? 'bg-emerald-400/40 border-emerald-300' : 'bg-white/10 border-white/20 opacity-80') : 'bg-white/15 border-white/30'}`}>
-              <div className="cute text-3xl">{'ABCDEFGHI'[i]}. {shown(t, u.question, o.text)}</div>
-              {u.phase === 'reveal' && <div className="mt-1 text-lg">{o.truth ? <b className="text-emerald-200">✅ {t('真答案！', 'THE TRUTH!')}</b> : <span>🤥 {o.authors.map((a) => <span key={a} className="mr-2"><Avatar a={byId[a]?.avatar} size="1.3em" />{name(a)}</span>)}</span>} <span className="float-right text-2xl">{voters(o.id)}</span></div>}
+            <div key={o.id} className={`rounded-3xl px-5 py-4 border-4 pop ${look(o)}`}>
+              <div className="cute text-3xl">{LETTERS[i]}. {shown(t, u.question, o.text)}</div>
+              {u.phase === 'reveal' && <div className="mt-1 text-lg">{byWho(o)} <span className="float-right text-2xl">{voters(o.id)}</span></div>}
             </div>
           ))}
         </div>
       )}
-      {u.phase === 'vote' && <div className="absolute text-center cute text-3xl opacity-80" style={{ left: 40, width: 860, top: 650 }}>🗳️ {u.voted.length}/{u.order.length} {t('已投票', 'voted')}</div>}
+      {u.options && many && (
+        <div className="absolute flex flex-col gap-2" style={{ left: 40, width: 860, top: 105, bottom: 10 }}>
+          {u.question && <div className="cute text-3xl text-center leading-tight tvpanel rounded-2xl px-4 py-2">{asked(t, u.question)}</div>}
+          <div className="grid grid-cols-2 gap-2">
+            {u.options.map((o, i) => (
+              <div key={o.id} className={`rounded-2xl px-3 py-1 border-4 pop min-w-0 ${look(o)}`}>
+                <div className="cute leading-8 truncate" style={{ fontSize: oneLine(shown(t, u.question, o.text)) }}>{LETTERS[i]}. {shown(t, u.question, o.text)}</div>
+                {u.phase === 'reveal' && <div className="flex items-center gap-2 text-base leading-6"><span className="flex-1 min-w-0 truncate">{byWho(o)}</span><span className="shrink-0 whitespace-nowrap">{voters(o.id)}</span></div>}
+              </div>
+            ))}
+          </div>
+          {u.phase === 'vote' && <div className="mt-auto text-center cute text-2xl opacity-80">🗳️ {u.voted.length}/{u.order.length} {t('已投票', 'voted')}</div>}
+        </div>
+      )}
+      {u.phase === 'vote' && !many && <div className="absolute text-center cute text-3xl opacity-80" style={{ left: 40, width: 860, top: 650 }}>🗳️ {u.voted.length}/{u.order.length} {t('已投票', 'voted')}</div>}
       {u.phase === 'over' && <div className="absolute cute text-6xl text-amber-300 text-center pop" style={{ left: 40, width: 860, top: 330 }}>🎉 {t('游戏结束', 'Game over')}</div>}
       <div className="absolute rounded-[2rem] p-4" style={{ left: 930, top: 64, width: 335, bottom: 20, background: 'rgba(255,255,255,.16)', border: '2px solid rgba(255,255,255,.2)' }}>
         <div className="cute text-2xl mb-2">🏆 {t('积分榜', 'Scoreboard')}</div>

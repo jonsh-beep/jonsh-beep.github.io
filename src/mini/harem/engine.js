@@ -33,6 +33,8 @@ export const REIGN = 3                  // days an Empress must last
 // together. Both were tuned by simulation so that about half of all reigns last.
 export const powerFor = (n, advanced) => (n === 4 ? (advanced ? 2 : 3) : n >= 7 ? 3 : 2)
 export const knocksFor = (n) => (n <= 4 ? 1 : 2)
+// one deck cannot deal nine or ten hands, so a table that size plays with two
+export const decksFor = (n) => (n >= 9 ? 2 : 1)
 export const SIGN = 3, LAST_BLOW = 5    // a petition pays or costs its signers; whoever finishes her is rewarded
 export const FAVOR = { merit: 4, silver: 100, dress: 3, pillow: 5, shot: 2 }
 export const GUESS_PAY = 100
@@ -64,7 +66,9 @@ const arm = (st, ms, ctx) => { st.deadline = ms ? Date.now() + ms : null; ctx?.t
 export const taskCount = (n) => (n <= 4 ? 2 : 3)
 export const slotsFor = (n) => Math.ceil(n / taskCount(n))
 export const needFor = (size, tier = 'mid') => Math.max(2, 2 * size - 1 + TIERS[tier].d)
-export const petitionNeed = (n) => Math.floor((n - 1) / 2) + 1 // more than half of everyone but the Empress
+// more than half of everyone but the Empress; at nine and ten exactly half is enough, or nine reigns almost
+// always lasted (tuned by simulation)
+export const petitionNeed = (n) => (n >= 9 ? Math.ceil((n - 1) / 2) : Math.floor((n - 1) / 2) + 1)
 // after the overtime day every rank gets cheaper each day, so somebody is always crowned
 export const needAt = (rank, round, advanced) => {
   const { need, overtime, drop } = paceOf(advanced)
@@ -110,14 +114,14 @@ const holding = (st, p, k) => st.hand[p].find((c) => c.k === k)
 
 export function create(ids, settings = {}, ctx) {
   const n = ids.length
-  if (n < 3 || n > 8) return { error: '需要 3–8 人 / Needs 3–8 players' }
+  if (n < 3 || n > 10) return { error: '需要 3–10 人 / Needs 3–10 players' }
   const advanced = { ...defaults, ...settings }.edition === 'advanced'
   const each = (v) => Object.fromEntries(ids.map((p) => [p, typeof v === 'function' ? v(p) : v]))
   const st = {
     phase: 'pick', round: 0, order: [...ids], advanced,
     rank: each(0), merit: each(0), silver: each(START_SILVER), hand: each(() => []), owed: each(0), earned: each(0),
     bond: each(null), bonds: 0, invite: {}, sworn: each(false), invited: {}, bought: {}, tips: {},
-    deck: shuffle(buildDeck(advanced)), discard: [],
+    deck: shuffle(buildDeck(advanced, decksFor(n))), discard: [],
     empress: null, power: 0, reign: 0, seal: null, confined: null, lastConfined: null,
     tasks: [], seats: {}, draw: {}, acts: {}, guess: {}, notes: each(() => []),
     hot: null, event: null, eventData: null,

@@ -21,6 +21,15 @@ describe('setup', () => {
       expect(count(st)).toBe(100)
     }
   })
+  it.each([[5, 11, 125], [10, 21, 250]])('gives %i players %i trays and a bag big enough to fill them', (n, trays, tiles) => {
+    const st = make(n)
+    expect(st.factories.length).toBe(trays)
+    expect(st.factories.every((f) => f.length === 4)).toBe(true)
+    expect(count(st)).toBe(tiles)
+    const all = [...st.bag, ...st.factories.flat()]
+    for (let c = 0; c < 5; c++) expect(all.filter((x) => x === c).length).toBe(tiles / 5)
+    expect(st.deadline - Date.now()).toBeLessThanOrEqual(30000)
+  })
   it('has each colour once in every wall row and column', () => {
     for (let i = 0; i < 5; i++) {
       expect(new Set([0, 1, 2, 3, 4].map((c) => E.colorAt(i, c))).size).toBe(5)
@@ -143,16 +152,16 @@ describe('timer, host skip and bad input', () => {
 })
 
 describe('computer players', () => {
-  for (const n of [2, 3, 4]) {
+  for (const n of [2, 3, 4, 5, 10]) {
     it(`finish complete games with ${n} players`, () => {
-      for (let game = 0; game < 30; game++) {
+      for (let game = 0; game < (n > 4 ? 8 : 30); game++) {
         const st = E.create(ids(n), {}, ctx())
         for (let i = 0; i < 2000 && st.phase !== 'over'; i++) {
           if (st.phase === 'score') { E.onTimer(st, 't', ctx()); continue }
           const m = E.botMove(st, st.turn)
           expect(m).toBeTruthy()
           expect(E.handle(st, st.turn, m, ctx())).toBe(null)
-          expect(count(st)).toBe(100)
+          expect(count(st)).toBe(E.sizes(n).bag)
         }
         expect(st.phase).toBe('over')
         // ended by a finished wall row, not the round cap
@@ -164,12 +173,13 @@ describe('computer players', () => {
 
 describe('rendering', () => {
   const t = (zh) => zh
-  const players = ids(4).map((id) => ({ id, name: 'N' + id, avatar: '🐇', connected: true }))
+  const players = ids(10).map((id) => ({ id, name: 'N' + id, avatar: '🐇', connected: true }))
   const draw = (st) => {
     const mg = G.pub(st), v = { players, mg }
     const out = [renderToString(h(G.TV, { v, t, name: (p) => 'N' + p }))]
     for (const p of [...st.order, 'ghost']) out.push(renderToString(h(G.Phone, { pub: { players, mg, hostId: 'p0' }, me: { pid: p, mg: G.priv(st, p) }, send: () => {}, t })))
     for (const html of out) expect(html.replace(/<img[^>]*>/g, '')).not.toContain('🐇')
+    return out
   }
   it('draws the TV and phones in drafting, scoring and the end', () => {
     const seen = new Set()
@@ -184,5 +194,18 @@ describe('rendering', () => {
     expect([...seen].sort()).toEqual(['draft', 'over', 'score'])
     renderToString(h(G.Rules, { big: true }))
     renderToString(h(G.Settings, { settings: {}, set: () => {} }))
+  }, 60000)
+  it.each([5, 10])('draws a %i player table with every board on the TV', (n) => {
+    const st = G.create(ids(n), {}, ctx())
+    const seen = new Set()
+    for (let i = 0; i < 2000 && st.phase !== 'over'; i++) {
+      if (i % 41 === 0 || st.phase === 'score') {
+        const tv = draw(st)[0]; seen.add(st.phase)
+        for (const p of st.order) expect(tv).toContain('N' + p)
+      }
+      if (st.phase === 'score') G.onTimer(st, 't', ctx()); else G.handle(st, st.turn, E.botMove(st, st.turn), ctx())
+    }
+    draw(st); seen.add(st.phase)
+    expect([...seen].sort()).toEqual(['draft', 'over', 'score'])
   }, 60000)
 })

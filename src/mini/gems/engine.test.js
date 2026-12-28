@@ -10,11 +10,11 @@ const sum = (a) => a.reduce((x, y) => x + y, 0)
 const make = (n = 2) => { const st = E.create(ids(n), {}, ctx()); st.start = 0; st.turn = 'p0'; return st }
 const act = (st, msg) => E.handle(st, st.turn, msg, ctx())
 // every gem and card is somewhere exactly once
-const conserved = (st, per) => {
-  for (let c = 0; c < 6; c++) expect(st.bank[c] + st.order.reduce((s, p) => s + st.p[p].gems[c], 0)).toBe(c === E.GOLD ? 5 : per)
+const conserved = (st, per, gold = 5, copies = 1) => {
+  for (let c = 0; c < 6; c++) expect(st.bank[c] + st.order.reduce((s, p) => s + st.p[p].gems[c], 0)).toBe(c === E.GOLD ? gold : per)
   const cards = [...st.table.flat().filter((x) => x !== null), ...st.decks.flat(), ...st.order.flatMap((p) => [...st.p[p].cards, ...st.p[p].reserved])]
-  expect(cards.length).toBe(E.CARDS.length)
-  expect(new Set(cards).size).toBe(E.CARDS.length)
+  expect(cards.length).toBe(E.CARDS.length * copies)
+  expect(new Set(cards).size).toBe(E.CARDS.length * copies)
 }
 
 describe('setup', () => {
@@ -26,8 +26,32 @@ describe('setup', () => {
       expect(st.bank).toEqual([per, per, per, per, per, 5])
       expect(st.table.map((r) => r.length)).toEqual([4, 4, 4])
       expect(st.elders.length).toBe(n + 1)
+      expect([E.pub(st).win, st.p.p0.cards.length]).toEqual([15, 0])
       conserved(st, per)
     }
+  })
+  it.each([
+    [5, { per: 9, gold: 5, face: 5, copies: 2, elders: 6, head: 2 }],
+    [10, { per: 14, gold: 10, face: 6, copies: 3, elders: 10, head: 3 }],
+  ])('scales the table for %i players', (n, x) => {
+    const st = make(n)
+    expect(st.bank).toEqual([x.per, x.per, x.per, x.per, x.per, x.gold])
+    expect(st.table.map((r) => r.length)).toEqual([x.face, x.face, x.face])
+    expect([st.elders.length, E.pub(st).win]).toEqual([x.elders, 12])
+    for (const p of st.order) {
+      const bonus = E.priv(st, p).bonus
+      expect([st.p[p].cards.length, bonus.filter((b) => b === 1).length, E.pub(st).scores[p]]).toEqual([x.head, x.head, 0])
+    }
+    conserved(st, x.per, x.gold, x.copies)
+  })
+  it.each([5, 10])('ends a %i player game on 12 points, after equal turns', (n) => {
+    const st = make(n)
+    st.p.p1.cards = E.CARDS.filter((c) => c.pts >= 4).slice(0, 3).map((c) => c.id)
+    for (let i = 0; i < n; i++) {
+      expect(st.phase).toBe('turn')
+      act(st, { a: 'take', gems: [0, 1, 2] })
+    }
+    expect([st.phase, st.turns, E.pub(st).winner]).toEqual(['over', n, 'p1'])
   })
 })
 
@@ -159,9 +183,9 @@ describe('timer, host skip and bad input', () => {
 })
 
 describe('computer players', () => {
-  for (const n of [2, 3, 4]) {
+  for (const n of [2, 3, 4, 5, 10]) {
     it(`finish complete games with ${n} players`, () => {
-      for (let game = 0; game < 30; game++) {
+      for (let game = 0; game < (n > 4 ? 8 : 30); game++) {
         const st = E.create(ids(n), {}, ctx())
         for (let i = 0; i < 2000 && st.phase !== 'over'; i++) {
           const m = E.botMove(st, st.turn)
@@ -170,8 +194,9 @@ describe('computer players', () => {
         }
         expect(st.phase).toBe('over')
         // a real win, not the deadlock safety net
-        expect(Math.max(...Object.values(E.pub(st).scores))).toBeGreaterThanOrEqual(E.WIN)
-        conserved(st, n === 2 ? 4 : n === 3 ? 5 : 7)
+        expect(Math.max(...Object.values(E.pub(st).scores))).toBeGreaterThanOrEqual(E.sizes(n).win)
+        const size = E.sizes(n)
+        conserved(st, size.per, size.gold, size.copies)
       }
     }, 60000)
   }
@@ -179,7 +204,7 @@ describe('computer players', () => {
 
 describe('rendering', () => {
   const t = (zh) => zh
-  const players = ids(4).map((id) => ({ id, name: 'N' + id, avatar: '🐇', connected: true }))
+  const players = ids(10).map((id) => ({ id, name: 'N' + id, avatar: '🐇', connected: true }))
   const draw = (st) => {
     const mg = G.pub(st), v = { players, mg }
     const out = [renderToString(h(G.TV, { v, t, name: (p) => 'N' + p }))]
@@ -198,5 +223,15 @@ describe('rendering', () => {
     draw(st)
     renderToString(h(G.Rules, { big: true }))
     renderToString(h(G.Settings, { settings: {}, set: () => {} }))
+  }, 60000)
+  it.each([5, 10])('draws a %i player table with every player on the TV', (n) => {
+    const st = G.create(ids(n), {}, ctx())
+    const tv = draw(st)[0]
+    for (const p of st.order) expect(tv).toContain('N' + p)
+    st.p[st.turn].gems = [3, 3, 3, 0, 0, 0]
+    G.handle(st, st.turn, { a: 'take', gems: [0, 1, 2] }, ctx())
+    draw(st)
+    for (let i = 0; i < 2000 && st.phase !== 'over'; i++) { G.handle(st, st.turn, E.botMove(st, st.turn), ctx()); if (i % 41 === 0) draw(st) }
+    draw(st)
   }, 60000)
 })

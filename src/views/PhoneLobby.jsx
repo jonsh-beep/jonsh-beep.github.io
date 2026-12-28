@@ -8,7 +8,7 @@ import { allGames, MINI } from '../mini/registry'
 import { GameIcon, UiIcon } from '../components/art/Art'
 import { Avatar } from '../components/art/Avatars'
 import { LangToggle } from '../components'
-import { GameSheet, rangeOf, wishes } from './GamePicker'
+import { GameSheet, fitsCount, needText, rangeOf, wishes } from './GamePicker'
 import LobbyPad from './LobbyPad'
 import { CATEGORIES } from '../mini/categories'
 import { ranking } from '../net/stats'
@@ -37,6 +37,9 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
   const shelf = CATEGORIES.find((c) => c.id === tab)
   const shelves = shelf ? [everything.filter((g) => shelf.games.includes(g.id))] : local.length ? [local, everything.filter((g) => !local.includes(g))] : [everything]
   const ranked = ranking(pub.stats).filter((r) => byId(r.id))
+  // games this many people cannot start go to the bottom of the shelf
+  const n = pub.players.length
+  const away = shelves.flat().filter((g) => !fitsCount(g.id, n))
 
   const look = (g) => { haptic(20); sfx.chime(4); setOpen(g.id) }
   const want = (id) => { send({ type: 'wish', game: pub.votes?.[me.pid] === id ? null : id }); setOpen(null) }
@@ -45,6 +48,14 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
     send({ type: 'hostGame', game: id })
     if (id === 'poker') setDrawer('host') // poker needs seats and buy-ins first
   }
+  const card = (g, color, off) => (
+    <button key={g.id} className={`pl-card ${off ? 'off' : ''} ${pub.game === g.id ? 'sel' : ''} ${pub.votes?.[me.pid] === g.id ? 'mine' : ''}`} onClick={() => look(g)}>
+      <span className="art" style={{ '--zc': color }}><GameIcon id={g.id} icon={g.icon} size={1.7} /></span>
+      <span className="name">{t(g.zh, g.en)}</span>
+      {off && <small>{t(`需 ${needText(g.id)} 人`, `${needText(g.id)} players`)}</small>}
+      {count[g.id] > 0 && <i>{count[g.id]}</i>}
+    </button>
+  )
   const sheet = byId(open)
   // a category tab also walks your character there; All goes back to the fountain plaza, the ranking stays put
   const pick = (c) => {
@@ -89,18 +100,16 @@ export default function PhoneLobby({ pub, me, send, call, children }) {
               {tab === 'top' ? <>
                 {!ranked.length && <p className="pl-empty">{t('还没有记录，开一局就有排行了', 'No games played yet. Finish one and the ranking starts.')}</p>}
                 {ranked.map((r, i) => { const g = byId(r.id); return <button key={r.id} className="pl-rank" onClick={() => look(g)}><b>{['🥇', '🥈', '🥉'][i] || i + 1}</b><GameIcon id={g.id} icon={g.icon} size={1.5} /><span>{t(g.zh, g.en)}</span><small>{t(`${r.p} 人次 · ${r.n} 局`, `${r.p} players · ${r.n} rounds`)}</small></button> })}
-              </> : shelves.map((games, i) => (
-                <Fragment key={i}>
-                  {i > 0 && <h4>{t('其他游戏', 'More games')}</h4>}
-                  {games.map((g) => (
-                    <button key={g.id} className={`pl-card ${pub.game === g.id ? 'sel' : ''} ${pub.votes?.[me.pid] === g.id ? 'mine' : ''}`} onClick={() => look(g)}>
-                      <span className="art" style={{ '--zc': (i === 0 && zone?.color) || '#e9c98f' }}><GameIcon id={g.id} icon={g.icon} size={1.7} /></span>
-                      <span className="name">{t(g.zh, g.en)}</span>
-                      {count[g.id] > 0 && <i>{count[g.id]}</i>}
-                    </button>
-                  ))}
-                </Fragment>
-              ))}
+              </> : <>
+                {shelves.map((games, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && games.some((g) => fitsCount(g.id, n)) && <h4>{t('其他游戏', 'More games')}</h4>}
+                    {games.filter((g) => fitsCount(g.id, n)).map((g) => card(g, (i === 0 && zone?.color) || '#e9c98f'))}
+                  </Fragment>
+                ))}
+                {away.length > 0 && <h4>{t(`人数不合适（现在 ${n} 人）`, `Not for ${n} players`)}</h4>}
+                {away.map((g) => card(g, '#cfc6b4', true))}
+              </>}
             </div>
             {!atEnd && <span className="pl-fade" aria-hidden>⌄</span>}
           </div>

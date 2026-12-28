@@ -1,16 +1,27 @@
 // Small helpers on the game state, shared by the engine, the card effects and the computer players.
 import { shuffle } from '../../poker/engine'
-import { CUT_MAX, DECK_MIN, DISH, EVENTS, GROUPS, LAND, SHOPS, SHOP_KEYS, inGroup } from './data'
+import { CUT_MAX, DECK_MIN, DISH, EVENTS, GROUPS, LAND, OPEN_KINDS, SHOPS, SHOP_KEYS, copiesFor, inGroup } from './data'
 
 // one line of the action log. `{0}` is `who`, `{1}` is `to`; `tip` is the ruling behind it
 export function log(st, zh, en, { who, to, tip } = {}) {
   st.seq++
-  st.log = [...st.log.slice(-39), { seq: st.seq, r: st.round, zh, en, who, to, tip }]
+  st.log = [...st.log.slice(-89), { seq: st.seq, r: st.round, zh, en, who, to, tip }]
 }
 export const rollDie = (st, who) => {
   const n = 1 + Math.floor(Math.random() * 6)
   st.dice = { seq: st.seq + 1, n, who }
   return n
+}
+
+// this round's market: a few different shops, all sixteen taking turns through the deck
+export function openShops(st) {
+  const kinds = []
+  while (kinds.length < OPEN_KINDS) {
+    if (!st.shopDeck.some((k) => !kinds.includes(k))) st.shopDeck = [...st.shopDeck, ...shuffle(SHOP_KEYS)]
+    kinds.push(...st.shopDeck.splice(st.shopDeck.findIndex((k) => !kinds.includes(k)), 1))
+  }
+  st.market = kinds // kept for the TV: what opened this round, sold out or not
+  st.shopRow = kinds.flatMap((k) => Array(copiesFor(st.order.length)).fill(k))
 }
 
 export const others = (st, p) => st.order.filter((q) => q !== p)

@@ -285,7 +285,7 @@ const goods = (k) => {
 
 const gate = {
   win: [
-    ['每人当两次守卫后结束（总轮数＝人数 × 2）。总分最高者胜。', 'The game ends after everyone has been guard twice (rounds = players × 2). Highest total wins.'],
+    [`每人当两次守卫后结束。${G.TWO_GATES - 1} 人以下总轮数＝人数 × 2；${G.TWO_GATES} 人起每轮两位守卫，总轮数＝人数。总分最高者胜。`, `The game ends after everyone has been guard twice. Up to ${G.TWO_GATES - 1} players, rounds = players × 2; from ${G.TWO_GATES} players there are two guards a round and rounds = players. Highest total wins.`],
     ['总分＝手头金币 ＋ 摊位上所有货物的价值（暗货也算）＋ 垄断奖。没装出去的手牌不算。', 'Total = gold + value of every good in your stall (hidden ones too) + majority bonuses. Cards still in hand count nothing.'],
     ['垄断奖按每种合法货分别算：数量最多得第一奖，次多得第二奖。一张没有的人拿不到。', 'Majority bonus is per legal good: most cards gets the first prize, next most the second. You need at least one card.'],
     ['并列第一：第一＋第二奖合起来平分，没有第二名。并列第二：平分第二奖。除不尽的舍掉。', 'Tie for first: first + second prizes are split, with no second place. Tie for second: the second prize is split. Fractions are dropped.'],
@@ -296,10 +296,11 @@ const gate = {
     ...G.KINDS.map(goods),
 
     ['身份与东西', 'Roles and things'],
-    ['守卫', 'Guard', '这一轮不装货。决定每个商人的货袋放行还是开袋。', 'Does not pack this round. Decides to pass or open each merchant\'s bag.'],
+    ['守卫', 'Guard', '这一轮不装货。决定自己城门前每个商人的货袋放行还是开袋。', 'Does not pack this round. Decides to pass or open the bag of each merchant at their gate.'],
+    ['东门 / 西门', 'East / West gate', `${G.TWO_GATES} 人起，每轮两位守卫：座次上相隔半桌的两人。每个商人排在座次上自己前面最近的那位守卫那里。`, `From ${G.TWO_GATES} players there are two guards a round, half the table apart in seat order. Each merchant queues with the nearest guard before them in seat order.`],
     ['商人', 'Merchants', `守卫以外的人。装 1–${G.BAG} 张牌，申报一种合法货物。`, `Everyone else. Bags 1–${G.BAG} cards and names one legal good.`],
     ['金币', 'Gold', `每人开局 ${G.START_GOLD}。用来付贿赂、罚金和赔偿。`, `Everyone starts with ${G.START_GOLD}. Used for bribes, fines and compensation.`],
-    ['手牌', 'Hand', `每轮开始补到 ${G.HAND} 张。整副 ${G.DECK_SIZE} 张。`, `Topped up to ${G.HAND} at the start of each round. The deck has ${G.DECK_SIZE} cards.`],
+    ['手牌', 'Hand', `每轮开始补到 ${G.HAND} 张。一副 ${G.DECK_SIZE} 张；${G.TWO_DECKS} 人起用两副（上面的张数都翻倍）。`, `Topped up to ${G.HAND} at the start of each round. One set is ${G.DECK_SIZE} cards; from ${G.TWO_DECKS} players two sets are shuffled together (double the counts above).`],
     ['货袋 / 封袋', 'Bag / Seal', '封袋后牌和申报都不能改。张数一定是真的。', 'Once sealed, cards and declaration cannot change. The count is always true.'],
     ['摊位', 'My stall', '过关的货。合法货公开数量；违禁货盖着，只公开“暗货”张数。', 'Goods that got through. Legal counts are public; banned cards stay face down, only their number shows.'],
 
@@ -316,10 +317,10 @@ const gate = {
     ['钱不够时只赔到 0 为止，欠的不用补。', 'Gold never goes below 0; the unpaid part is forgiven.'],
     ['装货限时 75 秒。超时系统替你装：手里最多的那种合法货（并列取贵的），最多 5 张，如实申报，贿赂 0。', 'Packing lasts 75 s. On time-out your most numerous legal good (the dearer on a tie) is bagged, up to 5, declared truthfully, bribe 0.'],
     ['超时时手里一张合法货都没有：交一个空袋子，系统不会替你走私。', 'If you time out with no legal goods, an empty bag goes up: the game never smuggles for you.'],
-    ['守卫每决定一袋限时 45 秒。超时就放行还没处理的人里最先加入的那位，贿赂照收。', 'The guard has 45 s per decision. On time-out the first-joined waiting merchant is passed, and the bribe is taken.'],
-    ['守卫可以按任意顺序处理各个袋子。', 'The guard may rule on the bags in any order.'],
+    ['守卫每决定一袋限时 45 秒。超时就放行自己门前还没处理的人里最先加入的那位，贿赂照收。两个城门各自计时。', 'A guard has 45 s per decision. On time-out the first-joined merchant waiting at that gate is passed, and the bribe is taken. Each gate has its own clock.'],
+    ['守卫可以按任意顺序处理自己门前的袋子。两个城门同时查，两边都查完这一轮才结束。', 'A guard may rule on the bags at their own gate in any order. Both gates work at once; the round ends when both are done.'],
     ['装货时看不到别人的袋子；开始查验后大家都能看到张数、申报和贿赂。', 'Bags are secret while packing; during inspection everyone sees count, declaration and bribe.'],
-    ['按加入顺序轮流当守卫。守卫的手牌保留到下一轮。', 'The guard duty goes in join order. The guard keeps their hand.'],
+    ['按加入顺序轮流当守卫。守卫的手牌保留到下一轮。', 'The guard duty goes in join order. Guards keep their hands.'],
     ['换牌时先抽新牌再弃旧牌，扔掉的牌不会马上回来。牌堆空了用弃牌重洗。', 'A swap draws before discarding, so thrown cards cannot come straight back. Discards are reshuffled when the deck empties.'],
     ['游戏中的分数只算金币和公开的合法货；暗货最后才加，名次可能大翻盘。', 'The live score shows only gold and legal goods. Banned goods are added at the end and can flip the ranking.'],
     ['每轮结束停 10 秒后自动进下一轮。', 'After a round there is a 10 s pause, then the next one starts.'],

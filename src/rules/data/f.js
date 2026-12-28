@@ -30,8 +30,8 @@ const monsters = W.TIERS.flatMap((tier, i) => [
 
 const watch = {
   win: [
-    [`有人达到 ${W.GOAL} 功德，就进入最后一轮。打到座位最后一人的回合结束，再结算。每人回合数一样。`, `Once anyone has ${W.GOAL} merit, it is the last round. The game ends after the last seat's turn, so everyone gets equal turns.`],
-    [`最多打 ${W.CAP} 轮。${W.CAP} 轮打完，没人到 ${W.GOAL} 也结算。`, `At most ${W.CAP} rounds. After round ${W.CAP} the game ends even if nobody has ${W.GOAL}.`],
+    [`有人达到 ${W.GOAL} 功德（${W.BIG} 人起是 ${W.BIG_GOAL}），就进入最后一轮。打到座位最后一人的回合结束，再结算。每人回合数一样。`, `Once anyone has ${W.GOAL} merit (${W.BIG_GOAL} with ${W.BIG} or more players), it is the last round. The game ends after the last seat's turn, so everyone gets equal turns.`],
+    [`最多打 ${W.CAP} 轮。${W.CAP} 轮打完，没人到目标也结算。`, `At most ${W.CAP} rounds. After round ${W.CAP} the game ends even if nobody has reached the goal.`],
     ['结算时功德最多的人赢，不一定是最先到目标的人。', 'Most merit wins. It need not be the player who reached the goal first.'],
     ['功德相同：打过的妖更多者赢。', 'Tie on merit: more monsters beaten wins.'],
     ['还相同：铜钱加灵力更多者赢。再相同：座位更靠后者赢。', 'Still tied: more coins plus power wins. Then the later seat wins.'],
@@ -68,7 +68,7 @@ const watch = {
     ['如果一边的铜钱、灵力、功德都不少于另一边，系统自动替你选。两边一样时选两个单岗。', 'If one choice is at least as good in all three, it is picked for you. If equal, the two posts are picked.'],
     [`掷骰限时 ${W.T.roll / 1000} 秒，超时自动掷。`, `Rolling: ${W.T.roll / 1000}s, then the dice roll by themselves.`],
     [`选岗限时 ${W.T.pick / 1000} 秒。超时自动选较值的一边（1 功德按 2.5 算）。`, `Picking: ${W.T.pick / 1000}s. Then the richer side is taken (1 merit counts as 2.5).`],
-    [`买东西限时 ${W.T.shop / 1000} 秒，买了一样也不会重新计时。买不起任何东西时只等 ${W.T.idle / 1000} 秒。`, `Shopping: ${W.T.shop / 1000}s, not reset by a purchase. If you can afford nothing, only ${W.T.idle / 1000}s.`],
+    [`买东西限时 ${W.T.shop / 1000} 秒（${W.BIG} 人起 ${W.BIG_SHOP / 1000} 秒），买了一样也不会重新计时。买不起任何东西时只等 ${W.T.idle / 1000} 秒。`, `Shopping: ${W.T.shop / 1000}s (${W.BIG_SHOP / 1000}s with ${W.BIG} or more players), not reset by a purchase. If you can afford nothing, only ${W.T.idle / 1000}s.`],
     ['买东西超时：自动打你打得过的功德最高的妖（功德一样选铜钱多的），不雇人，然后结束回合。', 'Shopping timeout: the affordable monster with most merit (then coins) is beaten, nobody is hired, turn ends.'],
     ['雇人或打妖后，如果已经没别的可做，回合自动结束。', 'After a hire or a fight, the turn ends by itself if nothing else is possible.'],
     ['一回合没雇人，场上等得最久的那张守夜人离开，换一张。只打了妖也算没雇人。', 'No hire this turn: the longest-waiting guard leaves and is replaced, even if you beat a monster.'],
@@ -191,12 +191,15 @@ const dimsum = {
 // ---- spirit flying chess ----
 const ludo = {
   win: [
-    ['最先让设定数量的飞机（2 架或 4 架）到达终点的人立刻获胜。', 'The first to bring the set number of planes (2 or 4) home wins at once.'],
+    ['最先让要求数量的飞机到达终点的人立刻获胜。', 'The first to bring the required number of planes home wins at once.'],
+    [`要几架看房间设置和人数。2–4 人：设“2”就是 2 架，设“4”就是 4 架。5–6 人：${L.goalFor(5, 2)} 架或 ${L.goalFor(5, 4)} 架。7–10 人：${L.goalFor(7, 2)} 架或 ${L.goalFor(7, 4)} 架。`, `How many depends on the setting and the table. 2–4 players: 2 or 4, as set. 5–6 players: ${L.goalFor(5, 2)} or ${L.goalFor(5, 4)}. 7–10 players: ${L.goalFor(7, 2)} or ${L.goalFor(7, 4)}.`],
     ['只有 1 个赢家，不会平局。其他人按到家架数记分。', 'One winner, no ties. Each player’s score is planes home.'],
   ],
   items: [
     ['棋盘', 'The board'],
-    ['4 架飞机', '4 planes', '每人 4 架，编号 1–4。开局都在机场。', 'Each player has 4, numbered 1–4. All start at the airfield.'],
+    ['飞机', 'Planes', `2–4 人每人 ${L.planesFor(4)} 架，5–6 人每人 ${L.planesFor(5)} 架，7–10 人每人 ${L.planesFor(7)} 架。开局都在机场。`, `${L.planesFor(4)} each with 2–4 players, ${L.planesFor(5)} with 5–6, ${L.planesFor(7)} with 7–10. All start at the airfield.`],
+    ['共用的角（5 人起）', 'Shared corners (from 5 players)', '5 号和 1 号同色，6 号和 2 号同色，依此类推：同一个起飞点、航线规则和终点跑道，但飞机各是各的。', 'Player 5 has player 1’s colour, 6 has player 2’s, and so on: the same take-off spot, hops and home lane, but each player’s planes are their own.'],
+    ['怎么认飞机（5 人起）', 'Telling planes apart (from 5 players)', '每架飞机上有主人的头像。电视上的深色号牌是玩家号；手机上你自己的飞机套金圈、号牌写机号，别人的是深色玩家号。', 'Each plane carries its owner’s avatar. On the TV the dark badge is the player number; on your phone your planes have a gold ring and show the plane number, others show their player number.'],
     ['机场', 'Airfield', '起飞前和被撞回时停这里。很安全。', 'Where planes wait, and where knocked planes return. Safe.'],
     ['起飞点', 'Take-off spot', '起飞先到这里，下一次才进航线。在这里不会被撞。', 'A plane first moves here, then onto the loop on a later move. It cannot be knocked here.'],
     ['公共航线（52 格）', 'Shared loop (52 squares)', '四色格子轮流排。会在这里撞机。没有安全格。', 'Squares cycle through the 4 colours. Knocks happen here. No safe squares.'],
@@ -217,11 +220,12 @@ const ludo = {
     [...SKIP, '房主用。立刻替当前玩家掷骰或走棋。', 'Host only. Rolls or moves for the current player right now.'],
     ['设置', 'Settings'],
     ['起飞点数', 'Take off on', '默认掷 5 或 6 起飞；可改为只限 6。', 'Default: 5 or 6. Can be set to 6 only.'],
-    ['几架到家获胜', 'Planes home to win', '默认 2 架；可改为 4 架。', 'Default 2; can be 4.'],
+    ['几架到家获胜', 'Planes home to win', '默认 2 架；可改为 4 架。5 人起，“2”是短局，“4”是自己的飞机全部到家（具体架数见「怎么赢」）。', 'Default 2; can be 4. From 5 players “2” is the short game and “4” means all of your planes (exact numbers under How to win).'],
   ],
   hidden: [
     ['第一个行动的人随机。之后按加入顺序轮流。', 'The first player is random; then play follows join order.'],
-    ['2 人时用红和蓝（对角）。3 人用红、黄、蓝。4 人四色。', '2 players use red and blue (opposite). 3 use red, yellow, blue. 4 use all.'],
+    ['2–10 人，各玩各的，不分队。2 人时用红和蓝（对角）。3 人用红、黄、蓝。4 人四色。5 人起按加入顺序红、黄、蓝、绿循环。', '2–10 players, everyone for themselves. 2 players use red and blue (opposite). 3 use red, yellow, blue. 4 use all. From 5, colours repeat in join order: red, yellow, blue, green.'],
+    ['同色的两个人是对手：停到同色对手的飞机上照样把它撞回。起飞点和终点跑道里仍然安全。', 'Two players of one colour are still rivals: landing on the other’s plane knocks it back. The take-off spot and home lane stay safe.'],
     ['掷到 6 走完后再掷一次。起飞用掉的 6 也算。', 'After moving with a 6 you roll again, including a 6 used to take off.'],
     ['掷到 6 但没有飞机能走，也可以再掷。', 'A 6 with no legal move still lets you roll again.'],
     ['连续第 3 个 6：这一掷作废，前两个 6 走过的飞机回机场（已到家的除外），换下一人。撞掉的别人飞机不会回来。', 'A third 6 in a row is void: planes moved by the first two go back to the airfield (not those already home) and your turn ends. Knocks you made stay.'],
@@ -229,8 +233,8 @@ const ludo = {
     ['同一格的别人飞机全部撞回，叠在一起也不保护。自己的飞机可以叠。', 'Every rival plane on the square is sent back; stacking does not protect. Your own planes may stack.'],
     ['直接停在虚线起点：先飞过去，再跳一格同色。先跳到虚线起点：飞过去就停。', 'Land straight on the flight start: fly, then hop once more. Hop onto the flight start: fly and stop.'],
     ['只有一架能走也要自己点，不会自动走。', 'Even with one legal plane you must tap it.'],
-    ['掷骰限时 20 秒，走棋限时 25 秒。超时系统代掷、代走。', 'Roll in 20s, move in 25s, or the game does it for you.'],
-    ['没棋可走或三个 6 时，停 2 秒再换人。', 'With no move or three 6s, there is a 2s pause.'],
+    ['掷骰限时 20 秒，走棋限时 25 秒（5 人起 12 秒和 18 秒）。超时系统代掷、代走。', 'Roll in 20s, move in 25s (12s and 18s from 5 players), or the game does it for you.'],
+    ['没棋可走或三个 6 时，停 2 秒（5 人起 1.5 秒）再换人。', 'With no move or three 6s, there is a 2s pause (1.5s from 5 players).'],
     ['掉线的人照样到时间自动走。', 'A disconnected player is moved by the timer.'],
   ],
 }

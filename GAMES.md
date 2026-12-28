@@ -9,7 +9,7 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | # | Game (zh / en) | Players | What it is | TV look today | Art status | What would help most (for GPT image/video) |
 |---|---|---|---|---|---|---|
 | 1 | 小银 village lobby | 2–8 | Walk-around overworld lobby, portals pick a game | Painted village map, live walking characters | ★★★ | Optional: animated water/leaf loop video |
-| 2 | 德州扑克 Hold'em | 2–9 | Poker table | Green felt table, cards | ★★ | Tavern/table-top background, card back, chip sprites, dealer character |
+| 2 | 德州扑克 Hold'em | 2–10 | Poker table | Green felt table, cards | ★★ | Tavern/table-top background, card back, chip sprites, dealer character |
 | 3 | 谁是卧底 Undercover | 3–12 | Describe a word, find the odd one | Painted art | — | Done |
 | 4 | 领地战 Territory | 2–8 | Bid for map zones | Flat colored map | ★★ | Painted fantasy-region map (15 zones) |
 | 5 | 骗子酒馆 Liar's Bar | 2–8 | Bluff cards + revolver roulette | Painted art | — | Done |
@@ -19,11 +19,11 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 9 | 画画接龙 Drawing Telephone | 4–12 | Draw/guess chain | Canvas drawings | ★ | Paper/scroll frame, brush-stroke decor |
 | 10 | 谁是假画家 Fake Artist | 4–10 | One fake artist among painters | Painted art | — | Done |
 | 11 | 心有灵犀 Wavelength | 3–10 | Guess the dial position | SVG dial | ★ | Illustrated dial/gauge with spirit mascot |
-| 12 | 瞎编大王 Bluff Trivia | 3–8 | Fake answers, find the truth | Cards | ★ | Library/study background, "scroll" answer frames |
+| 12 | 瞎编大王 Bluff Trivia | 3–10 | Fake answers, find the truth | Cards | ★ | Library/study background, "scroll" answer frames |
 | 13 | 代号 Codenames | 4–10 | Two teams, 25 word grid | Word grid | ★ | Wooden/paper tile texture, red/blue team banners |
 | 14 | 谁最可能 Most Likely To | 3–12 | Vote on a question | Avatar grid | ★ | Festival-stage background, trophy |
 | 15 | 抢答反应 Quick Tap | 2–12 | Reaction buzzer | Painted art | — | Done |
-| 16 | 只言片语 Just One | 3–8 | One-word clues | Cards | ★ | Tea-house background, clue card frames |
+| 16 | 只言片语 Just One | 3–10 | One-word clues | Cards | ★ | Tea-house background, clue card frames |
 | 17 | 拍卖会 Auction | 3–10 | Bid on items | Cards + numbers | ★ | Auction-hall background, item icons (jade, scroll, lantern…) |
 | 18 | 成语接龙 Idiom Chain | 2–10 | Chain 4-character idioms | Text | ★ | Calligraphy-scroll background, ink-splash transitions |
 | 19 | 狼人杀 Werewolf | 5–12 | Night/day deduction | Avatar grid | ★ | Day and night village backgrounds, wolf/seer/guard role cards |
@@ -49,22 +49,22 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 39 | 灵境画语 Dream Stories | 4–8 | Poetic clue, look-alike cards, voting | Painted story cards | ★★★ | 12 more story cards (dixit-cards-2.png) |
 | 40 | 组队开溜 Team Escape | 4 or 6 | Team memory card game | Painted card back, powers, banners | ★★★ | — |
 | 41 | 七灵古都 Seven Spirit Cities | 3–7 | Three ages of card drafting | Painted resources, city panels | ★★ | Wonder stage art per city |
-| 42 | 妖灵幽谷 Spirit Glade | 2–4 | Worker placement woodland city | Painted art | — | Done |
+| 42 | 妖灵幽谷 Spirit Glade | 2–10 | Worker placement woodland city | Painted art | — | Done |
 | 43 | 灵市跑商 Spirit Bazaar | 2–5 | Move, drop assistants, trade for rubies | Painted art | — | Done |
 | 44 | 妖灵开拓岛 Spirit Isle | 3–6 | Roll, collect, trade and build on a hex island | Painted art | — | Done |
 | 45 | 山河拼图 Mountains & Rivers | 2–5 | Lay map tiles and claim them | Painted art | — | Done |
-| 46 | 妖灵夜市 Spirit Night Market | 2–5 | Roll dice, shops pay, build four landmarks | Painted art | ★ | Stadium and TV Station cards |
+| 46 | 妖灵夜市 Spirit Night Market | 2–10 | Roll dice, shops pay, build four landmarks | Painted art | ★ | Stadium and TV Station cards |
 | 47 | 七灵奇观：大匠 Spirit Architects | 2–7 | Draw cards to build a five-stage wonder | Painted backdrop, drawn icons | ★★ | Icons and wonders |
 | 48 | 灵境争霸 Spirit Realms | 2–5 | Conquer a map with a race and a power | Painted backdrop and races | — | Done |
 | 49 | 妖灵茶点 Spirit Dim Sum | 2–5 | Pick a dish and pass the rest along | Painted art | — | Done |
 | 50 | 妖灵密信 Spirit Letter | 2–6 | Play one of two cards to knock rivals out | Painted art | — | Done |
-| 51 | 灵石商行 Spirit Gem Guild | 2–4 | Collect gems, buy treasures, win elders | Painted art | — | Done |
+| 51 | 灵石商行 Spirit Gem Guild | 2–10 | Collect gems, buy treasures, win elders | Painted art | — | Done |
 | 52 | 灵矿寻宝 Spirit Mine | 3–10 | Dig tunnels to the gems; hidden saboteurs | Painted art | — | Done |
 | 53 | 御剑航线 Sword Routes | 2–5 | Collect cards and open flying-sword routes | Painted art | — | Done |
-| 54 | 城门查税 City Gate Inspection | 3–5 | Bluff your cargo past the guard | Painted art | — | Done |
-| 55 | 青瓷花砖 Porcelain Tiles | 2–4 | Draft tiles and fill your wall | Painted art | — | Done |
+| 54 | 城门查税 City Gate Inspection | 3–10 | Bluff your cargo past the guard | Painted art | — | Done |
+| 55 | 青瓷花砖 Porcelain Tiles | 2–10 | Draft tiles and fill your wall | Painted art | — | Done |
 | 56 | 灵石拉密 Gem Rummy | 2–4 | Play runs and groups from your rack | Painted art | — | Done |
-| 57 | 妖灵飞行棋 Spirit Flying Chess | 2–4 | Roll to fly paper cranes home | Painted art | — | Done |
+| 57 | 妖灵飞行棋 Spirit Flying Chess | 2–10 | Roll to fly paper cranes home | Painted art | — | Done |
 | 58 | 汴京百味街 Bianjing Food Street | 2–10 | Build a Song street, serve guests, survive weather, tax and officials | Painted art | — | Done |
 
 **Highest-impact art first (suggested order):** Werewolf (day/night), Coup/Avalon (character cards), Take 5 (cards), Codenames (tiles), Territory (region map), Camel Race (track), Wavelength (dial), Poker (table), Auction (items).

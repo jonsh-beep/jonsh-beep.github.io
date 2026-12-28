@@ -1,13 +1,16 @@
 // 汴京百味街 Bianjing Food Street: every number of the game in one place.
 export const HAND_MAX = 4, MAX_ROUNDS = 30, MAX_PLAYERS = 10
 export const OPEN_SEATS = MAX_PLAYERS // how many the lobby lets in
-export const START_MONEY = [5, 6, 7, 8, 8, 8, 9, 9, 9, 10] // the first seat starts poorest
-// a big table has a shorter goal, so the game still ends in about an hour
-export const goalFor = (n) => (n <= 4 ? { shops: 8, money: 50 } : n <= 7 ? { shops: 7, money: 40 } : { shops: 6, money: 30 })
-export const rowFor = (n) => (n <= 4 ? 5 : 8) // shops on offer
+export const START_MONEY = Array(10).fill(10) // everybody alike: turn order is bid for every round (simulated)
+// ten shops at every table size: about 14 rounds for two, 19 for ten (simulated)
+export const goalFor = () => ({ shops: 10, money: 30 })
+// Only a few kinds of shop open each round, several of each at a big table: everybody is told on the TV what they are.
+export const OPEN_KINDS = 4
+export const copiesFor = (n) => Math.ceil((n + 2) / OPEN_KINDS)
 export const cardSets = (n) => (n <= 4 ? 1 : n <= 8 ? 2 : 3) // copies of the commercial deck
 export const LAND = [2, 2, 3, 3, 4, 4, 5, 5, 6, 6] // price of the 1st, 2nd ... lot a player clears
 export const CUT_MAX = 2, DECK_MIN = 6
+export const PICKS = 4 // how many choices may be ranked when everybody chooses at once
 export const TAX_EVERY = 4 // merchant tax: 1 silver for every 2 shops, at the end of rounds 4, 8, 12 ...
 export const REPAIR_EVERY = 3, REPAIR_FROM = 3, REPAIR_COST = 2 // every third round each street of 3+ has a leak
 export const PERMIT_COST = 1, FINE = 3 // a licence is cheap; being caught without one is not
@@ -20,20 +23,28 @@ export const GROUPS = {
 }
 // price is what building costs; rent is what one visit from a customer pays
 export const SHOPS = {
-  shuoshu: { zh: '说书棚', en: 'Storyteller', group: 'washe', price: 4, rent: 2, icon: '📜' },
-  guasi: { zh: '卦肆', en: 'Fortune Stall', group: 'washe', price: 6, rent: 3, icon: '🔮' },
-  jiusi: { zh: '酒肆', en: 'Wine Shop', group: 'washe', price: 6, rent: 3, icon: '🍶' },
-  goulan: { zh: '勾栏', en: 'Playhouse', group: 'washe', price: 9, rent: 4, icon: '🎭' },
-  cuju: { zh: '蹴鞠场', en: 'Kickball Yard', group: 'youyi', price: 4, rent: 2, icon: '⚽' },
-  guanpu: { zh: '关扑摊', en: 'Coin-Toss Stall', group: 'youyi', price: 6, rent: 3, icon: '🪙' },
-  chaguan: { zh: '茶馆', en: 'Teahouse', group: 'youyi', price: 6, rent: 3, icon: '🍵' },
-  chouduan: { zh: '绸缎庄', en: 'Silk House', group: 'youyi', price: 9, rent: 4, icon: '🧵' },
-  yinzi: { zh: '饮子铺', en: 'Cordial Stall', group: 'yawu', price: 4, rent: 2, icon: '🥤' },
-  shufang: { zh: '书坊', en: 'Print Shop', group: 'yawu', price: 6, rent: 3, icon: '📚' },
-  ciqi: { zh: '瓷器铺', en: 'Porcelain Shop', group: 'yawu', price: 6, rent: 3, icon: '🏺' },
-  shoushi: { zh: '首饰铺', en: 'Jeweller', group: 'yawu', price: 9, rent: 4, icon: '💍' },
+  shuoshu: { zh: '说书棚', en: 'Storyteller', group: 'washe', price: 3, rent: 3, icon: '📜' },
+  guasi: { zh: '卦肆', en: 'Fortune Stall', group: 'washe', price: 5, rent: 4, icon: '🔮' },
+  jiusi: { zh: '酒肆', en: 'Wine Shop', group: 'washe', price: 5, rent: 4, icon: '🍶' },
+  goulan: { zh: '勾栏', en: 'Playhouse', group: 'washe', price: 8, rent: 5, icon: '🎭' },
+  kuilei: { zh: '傀儡棚', en: 'Puppet Booth', group: 'washe', price: 3, rent: 3, icon: '🎎' },
+  cuju: { zh: '蹴鞠场', en: 'Kickball Yard', group: 'youyi', price: 3, rent: 3, icon: '⚽' },
+  guanpu: { zh: '关扑摊', en: 'Coin-Toss Stall', group: 'youyi', price: 5, rent: 4, icon: '🪙' },
+  chaguan: { zh: '茶馆', en: 'Teahouse', group: 'youyi', price: 5, rent: 4, icon: '🍵' },
+  chouduan: { zh: '绸缎庄', en: 'Silk House', group: 'youyi', price: 8, rent: 5, icon: '🧵' },
+  touhu: { zh: '投壶场', en: 'Pitch-Pot Yard', group: 'youyi', price: 3, rent: 3, icon: '🏹' },
+  dufang: { zh: '赌坊', en: 'Dice House', group: 'youyi', price: 8, rent: 4, dice: true, icon: '🎲' },
+  yinzi: { zh: '饮子铺', en: 'Cordial Stall', group: 'yawu', price: 3, rent: 3, icon: '🥤' },
+  shufang: { zh: '书坊', en: 'Print Shop', group: 'yawu', price: 5, rent: 4, icon: '📚' },
+  ciqi: { zh: '瓷器铺', en: 'Porcelain Shop', group: 'yawu', price: 5, rent: 4, icon: '🏺' },
+  shoushi: { zh: '首饰铺', en: 'Jeweller', group: 'yawu', price: 8, rent: 5, icon: '💍' },
+  xiangyao: { zh: '香药铺', en: 'Incense Shop', group: 'yawu', price: 3, rent: 3, icon: '🪔' },
 }
 export const SHOP_KEYS = Object.keys(SHOPS)
+// 押宝: while prepping, anybody may bet once at a dice house; its owners take a cut from the bank
+export const BET = 2, BET_CUT = 1
+// what a visit pays, for the screen: the dice house rolls for it
+export const rentText = (k) => (SHOPS[k].dice ? '1–6' : `${SHOPS[k].rent}`)
 export const inGroup = (g) => SHOP_KEYS.filter((k) => SHOPS[k].group === g)
 
 // A dish is just its grade: 4 = 四品 (plain) ... 1 = 一品 (palace). value = silver it earns when served.

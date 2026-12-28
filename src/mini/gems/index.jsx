@@ -4,24 +4,25 @@ import { secs, byIdOf, Spectator, Who, R, TVPanel, RulesBox } from '../ui'
 import { say } from '../../utils/voiceModerator'
 import * as E from './engine'
 import { ART as asset, Sprite } from '../../components/art/Art'
-import { CARDS, ELDERS, GOLD, LIMIT, WIN, ELDER_PTS, payment } from './engine'
+import { ALL_CARDS, ELDERS, GOLD, LIMIT, WIN, ELDER_PTS, payment } from './engine'
 
-export const id = 'gems', icon = '💎', zh = '灵石商行', en = 'Spirit Gem Guild', min = 2, max = 4
+export const id = 'gems', icon = '💎', zh = '灵石商行', en = 'Spirit Gem Guild', min = 2, max = 10
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
 export function Settings() {
-  return <div className="text-sm opacity-80">无需设置：先到 {WIN} 分，打完当轮结束 / No settings: first to {WIN} points, then finish the round</div>
+  return <div className="text-sm opacity-80">无需设置：先到 {WIN} 分（5 人以上 12 分），打完当轮结束 / No settings: first to {WIN} points (12 with 5+ players), then finish the round</div>
 }
 
 export function Rules({ big }) {
   return (
     <RulesBox big={big}>
-      <R k="目标 Goal">收集法宝，有人达到 15 分后打完这一轮，分最高者胜（同分比法宝少）。 / Collect artifacts; once someone has 15 points the round is finished. Highest wins (ties: fewer cards).</R>
+      <R k="目标 Goal">收集法宝，有人达到 15 分（5 人以上 12 分）后打完这一轮，分最高者胜（同分比法宝少）。 / Collect artifacts; once someone has 15 points (12 with 5+ players) the round is finished. Highest wins (ties: fewer cards).</R>
       <R k="行动 Turn">三选一：拿 3 颗不同色灵石（或同色 2 颗，该堆需≥4）；预留 1 张法宝（还有金髓时得 1 个）；购买 1 张法宝。 / One of: take 3 different gems (or 2 alike if 4+ remain); reserve a card (with a gold if any is left); buy a card.</R>
       <R k="折扣 Discount">每张法宝永久减免 1 颗同色费用；金髓可代替任何颜色。 / Each card you own cuts that colour's cost by 1; gold is wild.</R>
       <R k="上限 Limit">手中灵石最多 10 颗，预留最多 3 张。 / Hold at most 10 gems and 3 reserved cards.</R>
       <R k="长老 Elders">折扣达到长老要求即自动来访，+3 分。 / Meet an elder's discounts and they join you for +3.</R>
+      <R k="人多 Big table">5–10 人：灵石堆和金髓更多，台面每级翻开 5 张（8 人起 6 张），开局每人白送 2 张（8 人起 3 张）不同颜色的 0 分法宝，每回合 45 秒。 / 5–10 players: bigger gem stacks and more gold, 5 face-up cards per tier (6 from 8 players), everyone starts with 2 free 0-point cards of different colours (3 from 8 players), 45 seconds a turn.</R>
     </RulesBox>
   )
 }
@@ -102,6 +103,18 @@ function Elder({ id, t, s = 56 }) {
   )
 }
 
+// up to ten of them in one row on a big table
+function ElderMini({ id, t }) {
+  return (
+    <div className="no-outline relative flex flex-col items-center justify-center gap-0.5 rounded-xl" style={{ width: 84, height: 90, background: '#fff6dc', border: '2px solid #24292e', color: '#24292e', textShadow: 'none', boxSizing: 'border-box' }}>
+      <ElderFace id={id} s={40} />
+      <span className="absolute font-black" style={{ right: 4, top: 2, fontSize: 13, color: '#a8620f' }}>+{ELDER_PTS}</span>
+      <div className="font-black truncate w-full text-center px-0.5 leading-tight" style={{ fontSize: 12 }}>{t(...ELDER_NAMES[id])}</div>
+      <div className="flex gap-0.5">{ELDERS[id].req.map((n, c) => (n ? <Disc key={c} c={c} n={n} s={20} /> : null))}</div>
+    </div>
+  )
+}
+
 // ---- phone ----
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg
@@ -129,7 +142,7 @@ export function Phone({ pub, me, send, t }) {
   const reservedIds = m.reserved.map((c) => c.id)
   // the card being looked at stays open while others play, until it leaves the table
   const live = sel && (sel.tier ? u.decks[sel.tier - 1] > 0 : reservedIds.includes(sel.id) || u.table.flat().some((c) => c?.id === sel.id))
-  const selCard = live && !sel.tier ? CARDS[sel.id] : null
+  const selCard = live && !sel.tier ? ALL_CARDS[sel.id] : null
   const afford = (card) => !!payment(card, m.gems, m.bonus)
   const card = (c, w) => <button key={c.id} onClick={() => setSel((s) => (s?.id === c.id ? null : { id: c.id }))}><SpiritCard card={c} w={w} sel={sel?.id === c.id} can={afford(c)} /></button>
   const giveBack = (c) => setBack((b) => (b.length < m.excess && b.filter((x) => x === c).length < m.gems[c] ? [...b, c] : b.filter((x) => x !== c)))
@@ -138,7 +151,7 @@ export function Phone({ pub, me, send, t }) {
       <div className="flex justify-between items-center font-black text-sm">
         <span>{u.final ? <span className="text-rose-300">🔔 {t('最后一轮', 'Final round')}</span> : t(`第 ${u.round} 轮`, `Round ${u.round}`)}</span>
         <span className="text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</span>
-        <span>🏆 {u.scores[me.pid]}/{WIN}</span>
+        <span>🏆 {u.scores[me.pid]}/{u.win}</span>
       </div>
       {u.phase === 'over' ? <div className="cute text-2xl text-center text-amber-300 pop">{t('胜者', 'Winner')}: <Who p={by[u.order[0]]} /></div>
         : m.mine ? <div className="cute text-xl text-center text-amber-300 pop">{u.phase === 'discard' ? t(`超过 ${LIMIT} 颗，归还 ${m.excess} 颗`, `Over ${LIMIT}: return ${m.excess}`) : t('轮到你了！', 'Your turn!')}</div>
@@ -181,12 +194,16 @@ export function Phone({ pub, me, send, t }) {
         {act && m.stuck && <button onClick={() => send({ a: 'pass' })} className="btn bg-white/20 !py-2">{t('无事可做，跳过', 'No move — pass')}</button>}
       </div>
 
-      {[3, 2, 1].map((tier) => (
-        <div key={tier} className="flex gap-1 justify-center">
-          <button disabled={!u.decks[tier - 1]} onClick={() => setSel((s) => (s?.tier === tier ? null : { tier }))} style={{ borderRadius: 8, outline: sel?.tier === tier ? '3px solid #f59e0b' : 'none' }}><DeckBack tier={tier} n={u.decks[tier - 1]} w={36} t={t} /></button>
-          {u.table[tier - 1].map((c, i) => (c ? card(c, 72) : <span key={'e' + i} style={{ width: 72, height: 96 }} />))}
-        </div>
-      ))}
+      {[3, 2, 1].map((tier) => {
+        const row = u.table[tier - 1].map((c, i) => (c ? card(c, 72) : <span key={'e' + i} style={{ width: 72, height: 96 }} />))
+        return (
+          <div key={tier} className="flex gap-1 justify-center">
+            <button disabled={!u.decks[tier - 1]} onClick={() => setSel((s) => (s?.tier === tier ? null : { tier }))} style={{ borderRadius: 8, outline: sel?.tier === tier ? '3px solid #f59e0b' : 'none' }}><DeckBack tier={tier} n={u.decks[tier - 1]} w={36} t={t} /></button>
+            {/* five or six face up do not fit across a phone: three to a line */}
+            {row.length > 4 ? <div className="grid grid-cols-3 gap-1 content-start">{row}</div> : row}
+          </div>
+        )
+      })}
 
       {m.reserved.length > 0 && <div className="rounded-2xl bg-white/10 p-2">
         <div className="text-xs font-black mb-1">🔒 {t(`我的预留 ${m.reserved.length}/3（别人看不到）`, `Reserved ${m.reserved.length}/3 (only you)`)}</div>
@@ -219,9 +236,9 @@ function useCalls(u, name) {
       if (e.k === 'reserve') say(`${who}预留了一件法宝`, `${who} reserves an artifact`)
       else if (e.k === 'buy' && e.pts >= 3) say(`${who}买下了${e.pts}分的法宝`, `${who} buys a ${e.pts} point artifact`, { priority: 1 })
       else if (e.k === 'elder') say(`${ELDER_NAMES[e.elder][0]}拜访了${who}`, `The ${ELDER_NAMES[e.elder][1]} visits ${who}`, { priority: 2 })
-      else if (e.k === 'final') say(`${who}达到十五分，最后一轮！`, `${who} reached ${WIN}. Final round!`, { priority: 3 })
+      else if (e.k === 'final') say(`${who}达到${u.win === WIN ? '十五' : '十二'}分，最后一轮！`, `${who} reached ${u.win}. Final round!`, { priority: 3 })
     }
-  }, [u.events, name])
+  }, [u.events, u.win, name])
 }
 
 function lastLine(e, name, t) {
@@ -229,7 +246,7 @@ function lastLine(e, name, t) {
   const who = e.pid ? name(e.pid) : ''
   if (e.k === 'take') return <>{who} {t('拿了', 'took')} <span className="inline-flex gap-1 align-middle">{e.gems.map((c, i) => <Gem key={i} c={c} s={24} />)}</span></>
   if (e.k === 'reserve') return t(`${who} 预留了一件法宝`, `${who} reserved a card`)
-  if (e.k === 'buy') return <>{who} {t('买下', 'bought')} {cardName(CARDS[e.card], t)}</>
+  if (e.k === 'buy') return <>{who} {t('买下', 'bought')} {cardName(ALL_CARDS[e.card], t)}</>
   if (e.k === 'discard') return t(`${who} 归还了 ${e.n} 颗`, `${who} returned ${e.n}`)
   if (e.k === 'pass') return t(`${who} 跳过`, `${who} passed`)
   if (e.k === 'elder') return t(`${ELDER_NAMES[e.elder][0]}拜访了 ${who}`, `${ELDER_NAMES[e.elder][1]} visits ${who}`)
@@ -241,6 +258,7 @@ export function TV({ v, t, name }) {
   useCalls(u, name)
   // "final" and "elder" can follow the move itself, so show the latest move line
   const last = [...u.events].reverse().find((e) => ['take', 'reserve', 'buy', 'discard', 'pass', 'elder'].includes(e.k))
+  if (u.order.length > 4) return <BigTable u={u} by={by} last={last} t={t} name={name} />
   return (
     <>
       <div className="absolute flex gap-2 justify-center items-center" style={{ left: 16, top: 66, width: 900, height: 92 }}>
@@ -273,7 +291,7 @@ export function TV({ v, t, name }) {
       </div>
 
       <TVPanel>
-        <div className="cute text-2xl mb-1">💎 {t('灵石商行', 'Spirit Gem Guild')} <span className="text-base">{t(`${WIN} 分`, `to ${WIN}`)}</span></div>
+        <div className="cute text-2xl mb-1">💎 {t('灵石商行', 'Spirit Gem Guild')} <span className="text-base">{t(`${u.win} 分`, `to ${u.win}`)}</span></div>
         {u.order.map((p) => {
           const q = u.players[p]
           return (
@@ -288,6 +306,65 @@ export function TV({ v, t, name }) {
                   <span key={c} className="flex flex-col items-center gap-0.5">
                     <Gem c={c} s={28} n={q.gems[c]} dim={!q.gems[c]} />
                     {c === GOLD ? <span style={{ height: 20 }} /> : <Disc c={c} n={q.bonus[c]} />}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )
+        })}
+      </TVPanel>
+    </>
+  )
+}
+
+// 5-10 players: more cards in the middle, the gem bank along the bottom, two-line rows for the players
+function BigTable({ u, by, last, t, name }) {
+  return (
+    <>
+      <div className="absolute flex justify-center items-center" style={{ left: 16, top: 66, width: 900, height: 92, gap: 6 }}>
+        {u.elders.map((e) => <ElderMini key={e} id={e} t={t} />)}
+      </div>
+      {[3, 2, 1].map((tier, r) => (
+        <div key={tier} className="absolute flex gap-2 items-center justify-center" style={{ left: 16, top: 164 + r * 152, width: 900 }}>
+          <DeckBack tier={tier} n={u.decks[tier - 1]} w={82} t={t} />
+          {u.table[tier - 1].map((c, i) => (c ? <span key={c.id} className="pop block"><SpiritCard card={c} w={108} /></span> : <span key={'e' + i} style={{ width: 108, height: 145 }} />))}
+        </div>
+      ))}
+
+      <div className="absolute grid grid-cols-6" style={{ left: 16, top: 622, width: 500, gap: 6 }}>
+        {GEM.map((g, c) => (
+          <div key={c} className="no-outline rounded-2xl flex flex-col items-center py-0.5" style={{ background: '#fff6dc', border: '3px solid #24292e', color: '#24292e', textShadow: 'none' }}>
+            <Gem c={c} s={56} n={u.bank[c]} dim={!u.bank[c]} />
+            <div className="font-black text-sm leading-tight whitespace-nowrap">{t(g.zh, g.en)}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="absolute flex flex-col items-center justify-center text-center" style={{ left: 526, top: 620, width: 390, height: 92 }}>
+        {u.phase === 'over' ? <div className="tvpanel px-4 py-2 pop max-w-full"><div className="cute text-2xl truncate">🏆 {name(u.order[0])} · {u.scores[u.order[0]]} {t('分', 'pts')}</div></div>
+          : <>
+            {u.final && <div className="cute text-xl text-amber-300 pulse-badge leading-tight">🔔 {t('最后一轮', 'Final round')}</div>}
+            <div className="cute text-2xl truncate max-w-full">{t('轮到', 'Turn:')} {name(u.turn)} ⏱ {secs(u.deadline)}</div>
+            <div className="text-base font-black truncate max-w-full">{u.phase === 'discard' ? t('正在归还灵石…', 'Returning gems…') : lastLine(last, name, t)}</div>
+          </>}
+      </div>
+
+      <TVPanel>
+        <div className="cute text-2xl mb-1 whitespace-nowrap">💎 {t('灵石商行', 'Spirit Gem Guild')} <span className="text-base">{t(`${u.win} 分`, `to ${u.win}`)}</span></div>
+        {u.order.map((p) => {
+          const q = u.players[p]
+          return (
+            <div key={p} className="rounded-xl px-1.5 overflow-hidden" style={{ height: 52, marginBottom: 3, border: '2px solid #24292e', background: u.turn === p ? '#ffe9a8' : '#fffaf0', boxSizing: 'border-box' }}>
+              <div className="flex items-center gap-1.5" style={{ height: 23 }}>
+                <Avatar a={by[p]?.avatar} size={22} /><b className="flex-1 truncate text-base">{by[p]?.name}</b>
+                <span className="text-xs whitespace-nowrap">🃏{q.cards} 🔒{q.reserved.length}{q.elders.length > 0 && ` 🧓${q.elders.length}`}</span>
+                <span className="cute text-2xl leading-none">{u.scores[p]}</span>
+              </div>
+              <div className="flex justify-between items-center" style={{ height: 25 }}>
+                {GEM.map((g, c) => (
+                  <span key={c} className="flex items-center gap-0.5">
+                    <Gem c={c} s={24} n={q.gems[c]} dim={!q.gems[c]} />
+                    {c !== GOLD && <Disc c={c} n={q.bonus[c]} s={18} />}
                   </span>
                 ))}
               </div>

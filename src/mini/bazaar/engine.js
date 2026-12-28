@@ -14,6 +14,12 @@ export const PITY = 1 // your own roll brought you nothing
 export const LOTUS_COINS = 2
 export const KITE_COINS = 1
 export const T = { setup: 30000, roll: 25000, reroll: 15000, buy: 45000 }
+// Tables of 6 to 10 (2 to 5 play exactly as they always have): bigger decks and shorter clocks
+export const BIG = 6
+export const BIG_T = { setup: 20000, roll: 18000, reroll: 12000, buy: 30000 }
+export const isBig = (st) => st.order.length >= BIG
+export const clocks = (st) => (isBig(st) ? BIG_T : T)
+export const copiesFor = (players) => (players >= BIG ? Math.ceil((COPIES * players) / 5) : COPIES)
 
 // type: all = blue, pays on anyone's roll; own = green, your roll only; take = red, the roller pays you;
 // grab = purple, your roll only, every rival pays you (one per player)
@@ -155,11 +161,11 @@ export function create(ids, settings = {}, ctx) {
     ledger: [{ round: 0, by: order[0], sum: null, rows: [] }],
   }
   for (const set of ['low', 'high']) {
-    st.deck[set] = shuffle(STALL_KEYS.filter((k) => STALLS[k].set === set).flatMap((k) => Array(COPIES).fill(k)))
+    st.deck[set] = shuffle(STALL_KEYS.filter((k) => STALLS[k].set === set).flatMap((k) => Array(copiesFor(order.length)).fill(k)))
     refill(st, set)
   }
   log(st, 'start')
-  arm(st, ctx, T.setup)
+  arm(st, ctx, clocks(st).setup)
   return st
 }
 
@@ -177,7 +183,7 @@ function throwDice(st, n, ctx) {
   st.rolledBy = st.turn
   st.flows = []
   log(st, 'roll', st.turn, { dice: st.dice })
-  if (has(st, st.turn, 'bellhall') && !st.rerolled) { st.phase = 'reroll'; return arm(st, ctx, T.reroll) }
+  if (has(st, st.turn, 'bellhall') && !st.rerolled) { st.phase = 'reroll'; return arm(st, ctx, clocks(st).reroll) }
   resolve(st, ctx)
 }
 function resolve(st, ctx) {
@@ -186,7 +192,7 @@ function resolve(st, ctx) {
   st.flows.forEach((f) => note(st, f))
   log(st, 'pay', st.turn, { sum: total(st) })
   st.phase = 'buy'
-  arm(st, ctx, T.buy)
+  arm(st, ctx, clocks(st).buy)
 }
 
 const stallValue = (st, p) => Object.entries(st.stalls[p]).reduce((a, [k, n]) => a + STALLS[k].cost * n, 0)
@@ -216,7 +222,7 @@ function startTurn(st, pid, ctx) {
     st.coins[pid] += KITE_COINS
     note(st, { from: null, to: pid, n: KITE_COINS, k: 'kite' })
   }
-  arm(st, ctx, T.roll)
+  arm(st, ctx, clocks(st).roll)
 }
 
 // after a buy or a pass during the opening
@@ -232,7 +238,7 @@ function nextOpening(st, ctx) {
   st.turn = pid
   st.turnNo++
   nextEntry(st)
-  arm(st, ctx, T.setup)
+  arm(st, ctx, clocks(st).setup)
 }
 
 function endTurn(st, ctx) {

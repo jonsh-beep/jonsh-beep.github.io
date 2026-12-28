@@ -36,6 +36,7 @@ export class Host {
     const saved = (() => { try { return JSON.parse(localStorage.getItem(SAVE)) } catch { return null } })()
     this.room = saved?.room || newCode()
     this.table = saved?.table || P.createTable({ sb: 1, bb: 2 })
+    while (this.table.seats.length < P.MAX_SEATS) this.table.seats.push(null) // a table saved with fewer chairs
     this.stage = saved?.stage || 'lobby' // lobby | rules | game
     this.hostId = saved?.hostId || null
     this.hostLang = saved?.hostLang || null // the host phone's language; the TV follows it

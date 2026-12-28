@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { charSrc } from '../../components/art/Avatars'
 import { ART as asset } from '../../components/art/Art'
-import { colorAt, loopAt, FLY_FROM, FLY_TO } from './engine'
+import { bigTable, colorAt, loopAt, FLY_FROM, FLY_TO } from './engine'
 
 export const COL = ['#e8665a', '#f2b632', '#4a90d9', '#48ab7a']
 const SOFT = ['#f8c3bb', '#fbe3a6', '#bcd9f5', '#bfe6cf']
@@ -27,6 +27,12 @@ export function spotOf(color, p, i) {
   if (p <= 50) return px(LOOP[loopAt(color, p)])
   if (p < 56) return px(rot([p - 50, 7], color))
   return px(rot(DONE[i], color))
+}
+
+// from 5 players an airfield is shared: one row of parking per player, one place per plane
+export function parkOf(color, row, rows, i, planes) {
+  const [x, y] = px(rot([2.5, 2.5], color))
+  return [x + (i - (planes - 1) / 2) * 52, y + (row - (rows - 1) / 2) * 54]
 }
 
 // walk the moved token square by square
@@ -100,43 +106,51 @@ function Squares() {
 }
 
 // u = public state. names: show player names in the airfields. me/onToken: tappable own tokens.
+// At a big table (5+) airfields carry no names; every token wears its player's number instead.
 export default function Board({ u, by, names = false, me = null, onToken, style }) {
   const k = useHop(u.last)
   const animating = k !== null
   const shown = []
-  u.order.forEach((p) => u.tokens[p].forEach((at, i) => {
+  const big = bigTable(u.order.length)
+  const mates = (p) => u.order.filter((q) => u.color[q] === u.color[p]) // players sharing p's corner
+  // my own tokens are drawn last at a big table, so a crowded square never hides what I want to tap
+  const drawn = big && me ? [...u.order.filter((p) => p !== me), ...u.order.filter((p) => p === me)] : u.order
+  drawn.forEach((p) => u.tokens[p].forEach((at, i) => {
     let pos = at
     if (animating) {
       if (p === u.last.pid && i === u.last.i) pos = k === 0 ? u.last.from : u.last.path[k - 1]
       else { const hit = u.last.knocked.find((x) => x.pid === p && x.i === i); if (hit) pos = hit.at }
     }
-    const [x, y] = spotOf(u.color[p], pos, i)
+    const [x, y] = big && pos < 0 ? parkOf(u.color[p], mates(p).indexOf(p), mates(p).length, i, u.tokens[p].length) : spotOf(u.color[p], pos, i)
     shown.push({ p, i, pos, x, y, key: `${Math.round(x)},${Math.round(y)}` })
   }))
   const stacks = {}
   shown.forEach((s) => { (stacks[s.key] ||= []).push(s) })
   shown.forEach((s) => {
     const list = stacks[s.key], n = list.length
-    s.scale = s.pos === 56 ? 0.7 : n > 1 ? 0.8 : 1
-    if (n > 1) { const a = (list.indexOf(s) / n) * Math.PI * 2 - Math.PI * 0.75; s.x += Math.cos(a) * 11; s.y += Math.sin(a) * 11 }
+    const crowd = big && n > 3, r = crowd ? 16 : 11
+    s.scale = s.pos === 56 ? (crowd ? 0.55 : 0.7) : n > 1 ? (crowd ? 0.65 : 0.8) : 1
+    if (n > 1) { const a = (list.indexOf(s) / n) * Math.PI * 2 - Math.PI * 0.75; s.x += Math.cos(a) * r; s.y += Math.sin(a) * r }
   })
   const canTap = (s) => !animating && s.p === u.turn && u.phase === 'move' && u.movable.includes(s.i)
   return (
     <svg viewBox="0 0 600 600" style={{ display: 'block', width: '100%', height: '100%', touchAction: 'manipulation', ...style }}>
       <Squares />
-      {names && u.order.map((p) => { const [x, y] = px(rot([2.5, 2.5], u.color[p])); return <text key={p} x={x} y={y + 7} textAnchor="middle" fontSize="21" fontWeight="900" fill={INK}>{by[p]?.name}</text> })}
+      {names && !big && u.order.map((p) => { const [x, y] = px(rot([2.5, 2.5], u.color[p])); return <text key={p} x={x} y={y + 7} textAnchor="middle" fontSize="21" fontWeight="900" fill={INK}>{by[p]?.name}</text> })}
       {shown.map((s) => {
         const tap = onToken && s.p === me && canTap(s)
+        const own = s.p === me, seat = big && !own // a dark badge = that player's number
         return (
           <g key={s.p + s.i} onClick={tap ? () => onToken(s.i) : undefined} style={{ transform: `translate(${s.x}px, ${s.y}px) scale(${s.scale})`, transition: 'transform .16s ease-out', cursor: tap ? 'pointer' : 'default' }}>
             {canTap(s) && <circle r="25" fill="none" stroke={INK} strokeWidth="4" strokeDasharray="8 6"><animate attributeName="r" values="23;28;23" dur="1s" repeatCount="indefinite" /></circle>}
             {tap && <circle r="31" fill="transparent" />}
+            {big && own && <circle r="23" fill="none" stroke="#ffc53d" strokeWidth="5" />}
             {/* the player's character riding a paper crane of their colour */}
             <circle r="19" fill="#fff9ea" stroke={COL[u.color[s.p]]} strokeWidth="4.5" />
             <image href={charSrc(by[s.p]?.avatar)} x="-13" y="-22" width="26" height="28" preserveAspectRatio="xMidYMid meet" />
             <image href={asset(`sprites/${CRANE[u.color[s.p]]}.webp`)} x="-19" y="-5" width="38" height="25" preserveAspectRatio="xMidYMid meet" />
-            <circle cx="13" cy="13" r="9" fill="#fff" stroke={INK} strokeWidth="2" />
-            <text x="13" y="17.5" textAnchor="middle" fontSize="13" fontWeight="900" fill={INK}>{s.i + 1}</text>
+            <circle cx="13" cy="13" r={big ? 11 : 9} fill={seat ? INK : '#fff'} stroke={seat ? '#fff' : INK} strokeWidth="2" />
+            <text x="13" y={big ? 18 : 17.5} textAnchor="middle" fontSize={big ? 14 : 13} fontWeight="900" fill={seat ? '#fff' : INK}>{seat ? u.order.indexOf(s.p) + 1 : s.i + 1}</text>
           </g>
         )
       })}

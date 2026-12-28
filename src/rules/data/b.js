@@ -13,7 +13,8 @@ const x2 = M.NIGHT_PAY
 const marketShop = (k, zh, en) => {
   const s = S[k]
   const stock = s.stock || M.STOCK
-  return [s.zh, s.en, `点数 ${range(s.on)} · 价 ${s.cost} · 第 ${M.LATE.from} 轮前共 ${stock} 张。${zh}`, `Numbers ${range(s.on)} · cost ${s.cost} · ${stock} copies before round ${M.LATE.from}. ${en}`]
+  const top = M.stockFor(k, 10)
+  return [s.zh, s.en, `点数 ${range(s.on)} · 价 ${s.cost} · 第 ${M.LATE.from} 轮前共 ${stock} 张（10 人时 ${top} 张）。${zh}`, `Numbers ${range(s.on)} · cost ${s.cost} · ${stock} copies before round ${M.LATE.from} (${top} with 10 players). ${en}`]
 }
 const night = M.NIGHT_MARKS
 const nightCost = (k) => [`长夜版 ${night[k].cost.long} · 深夜场 ${night[k].cost.super}`, `Long Night ${night[k].cost.long} · Late Night ${night[k].cost.super}`]
@@ -35,13 +36,14 @@ const market = {
     ['玩法：长夜版（约 45 分钟）', 'Mode: Long Night (about 45 min)', `地标更贵。多 4 种店、码头、钱庄和天灯台。每轮有夜象。蓝铺和绿铺收入 ×${x2}。`, `Dearer landmarks. 4 more shops, plus Harbour, Bank and Sky Lantern. A night event each round. Blue and green shops pay ×${x2}.`],
     ['玩法：深夜场（60 分钟以上）', 'Mode: Late Night (60+ min)', `和长夜版一样，但价格不同，天灯分 ${M.BEACONS} 次点，夜巡限额更高。`, `Like Long Night, with different prices, a lantern paid in ${M.BEACONS} parts and a higher watch limit.`],
     ['起始铜钱 3（普通）或 8（快速）', 'Starting coins: 3 (Normal) or 8 (Quick)', '每人开局拿这么多铜钱，外加免费的 1 张麦田和 1 张包子铺。', 'Each player starts with this many coins, plus 1 free Wheat Field and 1 free Bakery.'],
+    [`${M.BIG}–10 人大桌`, `Big tables (${M.BIG}–10 players)`, `店铺按人数加量（原数量 × 人数 ÷ 5，进位）。地标打八折（本页写的是原价，手机和大屏显示折后价）。抢铺最多挑 ${M.TAKES} 家。时间更短。2–5 人不变。`, `Shop copies grow with the table (usual number × players ÷ 5, rounded up). Landmarks cost ${M.BIG_MARKS * 100}% (this page lists the usual prices; your phone and the TV show the real ones). A 15–16 takes from at most ${M.TAKES} rivals. Clocks are shorter. Nothing changes for 2–5.`],
 
     ['按钮', 'Buttons'],
     ['掷 1 颗', 'Roll 1 die', '掷 1 颗骰子。人人可用。', 'Roll one die. Always available.'],
     ['掷 2 颗', 'Roll 2 dice', '建了石桥才有。店铺看总数；只有长夜版和深夜场在自己回合时，你的店另外也看两颗的单颗点数。', 'Only with the Bridge. Shops answer to the total; only in long modes, on your own turn, do your shops also answer to each die.'],
     ['掷 3 颗', 'Roll 3 dice', `第 ${M.LATE.from} 轮起人人可用，不需要石桥。店铺只看 3 颗的总数，不看单颗点数。想要 1–6 就掷 1 颗。`, `From round ${M.LATE.from} everyone has it; no Bridge needed. Shops answer to the total of all three only, never to a single die. For 1–6, roll one die.`],
     ['就要这个点数 / 重掷', 'Keep this roll / Re-roll', '建了钟楼才有。重掷时可以重新选掷几颗。每回合 1 次。', 'Only with the Bell Tower. When re-rolling you pick the number of dice again. Once a turn.'],
-    ['抢铺卡 / 抢地标卡', 'Take-a-shop / landmark cards', '掷出 15 以上时出现。抢铺要向每位对手各点 1 张店；抢地标点 1 座。', 'Appear on 15+. For shops, tap one card from each rival; for a landmark, tap one.'],
+    ['抢铺卡 / 抢地标卡', 'Take-a-shop / landmark cards', '掷出 15 以上时出现。抢铺要向每位对手各点 1 张店（6 人以上先选对手，最多 4 家）；抢地标点 1 座。', 'Appear on 15+. For shops, tap one card from each rival (at 6+ players pick the rival first, 4 rivals at most); for a landmark, tap one.'],
     ['买下', 'Buy', '先点一张店铺或地标卡，再按买下。每回合最多买 1 样。', 'Tap a shop or landmark card, then Buy. One purchase a turn at most.'],
     ['不买', 'Skip', '留着铜钱，回合结束。', 'Keep your coins and end the turn.'],
     ['📖 规则', '📖 Rules', '在手机顶部打开这份说明。', 'Opens these rules, at the top of the phone.'],
@@ -91,7 +93,7 @@ const market = {
     ['抢铺时间', 'Raid hours'],
     ['抢铺时间', 'Raid hours', `第 ${M.LATE.from} 轮起开启。可以掷 3 颗骰子，出现 13–14 劫富、15–16 向每家抢铺、17–18 抢地标，店铺和紫铺不再限购。`, `Starts in round ${M.LATE.from}: 3 dice, 13–14 raid, 15–16 take a shop, 17–18 take a landmark, and every shop can be bought without limit.`],
     ['13–14 劫富', '13–14: raid', '掷出 13 或 14：拿走最有钱对手一半铜钱（舍去小数）。', 'Roll 13 or 14: take half (rounded down) of the richest rival\'s coins.'],
-    ['15–16 抢铺', '15–16: take from everyone', '掷出 15 或 16：向每一位对手各拿 1 张店，拿哪张由你挑。大戏场和传讯台可以拿到第二座。', 'Roll 15 or 16: take 1 shop copy from every rival, your choice which. A second Stadium or TV Station is allowed.'],
+    ['15–16 抢铺', '15–16: take from everyone', `掷出 15 或 16：向每一位对手各拿 1 张店，拿哪张由你挑。${M.BIG} 人以上最多挑 ${M.TAKES} 家。大戏场和传讯台可以拿到第二座。`, `Roll 15 or 16: take 1 shop copy from every rival, your choice which. With ${M.BIG}+ players, from at most ${M.TAKES} rivals of your choice. A second Stadium or TV Station is allowed.`],
     ['17–18 抢地标', '17–18: take a landmark', '掷出 17 或 18：从任一对手拿走 1 座你还没有的地标。天灯台不能抢。没有地标可抢时，改为向每位对手各拿 1 张店。', 'Roll 17 or 18: take a landmark you do not have from any rival. The Sky Lantern is never taken. With no landmark to take, you take a shop from every rival instead.'],
 
     ['夜象（长夜版和深夜场，每轮一个）', 'Night events (long modes, one a round)'],
@@ -110,6 +112,7 @@ const market = {
   ],
   hidden: [
     ['时间：掷骰 15 秒，重掷 10 秒，抢铺 20 秒（全部拿完一共 20 秒），购买 30 秒。什么都买不起时 4 秒后自动换人。', 'Time: roll 15s, re-roll 10s, taking 20s in all, buy 30s. When you can afford nothing the turn passes by itself after 4s.'],
+    [`${M.BIG}–10 人的时间：掷骰 ${M.BIG_T.roll / 1000} 秒，重掷 ${M.BIG_T.reroll / 1000} 秒，抢铺 ${M.BIG_T.steal / 1000} 秒，购买 ${M.BIG_T.buy / 1000} 秒，买不起时 ${M.BIG_T.skip / 1000} 秒换人。`, `With ${M.BIG}–10 players: roll ${M.BIG_T.roll / 1000}s, re-roll ${M.BIG_T.reroll / 1000}s, taking ${M.BIG_T.steal / 1000}s, buy ${M.BIG_T.buy / 1000}s, and ${M.BIG_T.skip / 1000}s when you can afford nothing.`],
     ['超时会怎样：只掷 1 颗（有石桥也一样）；重掷时保留原点数；抢铺或抢地标时没选的自动拿最贵的（同价拿最有钱那家的）；购买时算不买。', 'On timeout: 1 die is rolled (even with a Bridge); a roll is kept; any pick still open takes the dearest (ties: from the richest owner); you buy nothing.'],
     ['掉线的人没有特别处理，时间到了就按超时规则走。', 'A disconnected player is not skipped or replaced; the timeout rules play their turn.'],
     ['先手是房间里第一个加入的人，之后按加入顺序。', 'The first player to join the room goes first, then in joining order.'],
@@ -143,6 +146,7 @@ const good = (g, emoji) => [`${emoji} ${G[g].zh}`, `${emoji} ${G[g].en}`, '货�
 const lanterntown = {
   win: [
     [`有人到 ${L.TARGET} 分后，把这一轮走完（大家回合数相同），然后分最高的人赢。不一定是先到的人。`, `Once someone reaches ${L.TARGET} points, the round is finished (equal turns for all), then the highest score wins, not necessarily the first to get there.`],
+    [`${L.BIG}–10 人时目标是 ${L.BIG_TARGET} 分，其余规则相同。`, `With ${L.BIG}–10 players the goal is ${L.BIG_TARGET} points; the rest is the same.`],
     [`最多 ${L.ROUND_CAP} 轮。到时直接比分。`, `${L.ROUND_CAP} rounds at most; then scores are compared.`],
     [`得分：石板路 1，民居 2，楼阁 4（含原来的民居），花灯 1，石桥 3，长路奖 ${L.ROAD_BONUS}。货物不算分。`, `Points: Stone Path 1, House 2, Pavilion 4 (the house included), Lantern 1, Stone Bridge 3, long road ${L.ROAD_BONUS}. Goods score nothing.`],
     ['平分时依次比：楼阁 + 石桥的总数多 → 仓库里货多 → 回合顺序靠后的人赢。', 'Ties: more Pavilions plus Stone Bridges, then more goods, then the later player in turn order.'],
@@ -185,6 +189,7 @@ const lanterntown = {
   hidden: [
     ['先手是抽签决定的，之后按固定顺序。', 'The first player is drawn at random; the order then stays fixed.'],
     [`时间：掷骰 ${sec(L.T.roll)} 秒，选骰 ${sec(L.T.dice)} 秒（每次重掷后重新计时），选金 ${sec(L.T.gold)} 秒，建造和换货 ${sec(L.T.build)} 秒。`, `Time: roll ${sec(L.T.roll)}s, dice ${sec(L.T.dice)}s (restarts after each re-roll), gold ${sec(L.T.gold)}s, build and trade ${sec(L.T.build)}s.`],
+    [`${L.BIG}–10 人的时间更短：掷骰 ${sec(L.BIG_T.roll)} 秒，选骰 ${sec(L.BIG_T.dice)} 秒，选金 ${sec(L.BIG_T.gold)} 秒，建造和换货 ${sec(L.BIG_T.build)} 秒，喊价后至少留 ${sec(L.BIG_T.answer)} 秒。`, `With ${L.BIG}–10 players the clocks are shorter: roll ${sec(L.BIG_T.roll)}s, dice ${sec(L.BIG_T.dice)}s, gold ${sec(L.BIG_T.gold)}s, build and trade ${sec(L.BIG_T.build)}s, and at least ${sec(L.BIG_T.answer)}s after an offer.`],
     ['超时：自动掷骰；收下现在的骰子；系统替你选金；建造时按石桥、楼阁、民居、花灯、石板路的顺序把建得起的都建了，然后结束回合。系统不会替你换货。', 'On timeout: the dice are rolled or kept, gold is picked for you, and everything affordable is built (Bridge, Pavilion, House, Lantern, Path in that order) before the turn ends. No trades are made for you.'],
     [`每次喊价后，时间至少还剩 ${sec(L.T.answer)} 秒，让大家回应。`, `Posting an offer leaves at least ${sec(L.T.answer)}s on the clock so others can answer.`],
     ['重掷次数一用完，骰子自动收下，不用再确认。', 'When the last re-roll is used, the dice are collected without asking.'],
@@ -206,7 +211,7 @@ const kind = {
 }
 const stallRow = (k) => {
   const s = B.STALLS[k]
-  return [s.zh, s.en, `点数 ${range(s.on)} · 价 ${s.cost} · 每座收 ${s.pay} · ${B.COPIES} 张。${kind[s.type][0]}。`, `Numbers ${range(s.on)} · cost ${s.cost} · pays ${s.pay} each · ${B.COPIES} cards. ${kind[s.type][1]}.`]
+  return [s.zh, s.en, `点数 ${range(s.on)} · 价 ${s.cost} · 每座收 ${s.pay} · ${B.COPIES} 张（10 人时 ${B.copiesFor(10)} 张）。${kind[s.type][0]}。`, `Numbers ${range(s.on)} · cost ${s.cost} · pays ${s.pay} each · ${B.COPIES} cards (${B.copiesFor(10)} with 10 players). ${kind[s.type][1]}.`]
 }
 const landmarkRow = (k) => {
   const l = B.LANDMARKS[k], price = B.TIERS[l.tier].join(' / ')

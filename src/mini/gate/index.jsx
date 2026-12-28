@@ -5,14 +5,14 @@ import { say } from '../../utils/voiceModerator'
 import * as E from './engine'
 import { MoneyLines, MyMoney } from '../MoneyUI'
 import { ART as asset, Sprite } from '../../components/art/Art'
-import { GOODS, KINDS, LEGAL, kindOf, BAG } from './engine'
+import { GOODS, KINDS, LEGAL, kindOf, BAG, TWO_GATES, TWO_DECKS } from './engine'
 
-export const id = 'gate', icon = '🛂', zh = '城门查税', en = 'City Gate Inspection', min = 3, max = 5
+export const id = 'gate', icon = '🛂', zh = '城门查税', en = 'City Gate Inspection', min = 3, max = 10
 export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
 export function Settings() {
-  return <div className="text-sm opacity-80">每人轮流当两次守卫 / Everyone guards the gate twice</div>
+  return <div className="text-sm opacity-80">每人轮流当两次守卫，{TWO_GATES} 人起东西两门同时开 / Everyone guards twice; from {TWO_GATES} players two gates run at once</div>
 }
 
 export function Rules({ big }) {
@@ -24,6 +24,7 @@ export function Rules({ big }) {
       <R k="放行 Pass">守卫收下贿赂，整袋货物进你的摊位。 / The guard takes the bribe and all your cargo reaches your stall.</R>
       <R k="开袋 Open">不收贿赂。撒谎：不符的货没收，你按罚金赔守卫。诚实：守卫按整袋罚金赔你。 / No bribe changes hands. Liar: wrong cards are seized and you pay their fines. Honest: the guard pays you the whole bag's fines.</R>
       <R k="垄断 Majority">每种合法货物最多、次多的人有奖金，并列平分。 / Most and second most of each legal good earn a bonus; ties share.</R>
+      <R k="两门 Two gates">{`${TWO_GATES} 人起每轮两位守卫，分守东门和西门，各查各的队，同时进行；轮数＝人数。${TWO_DECKS} 人起用两副牌。垄断奖仍是全场一起比。 / With ${TWO_GATES} or more, two guards man the East and West gates each round and rule on their own queues at the same time; there are as many rounds as players. From ${TWO_DECKS} players two decks are used. Majority bonuses are still across everyone.`}</R>
     </div>
   )
 }
@@ -82,6 +83,10 @@ export function Phone({ pub, me, send, t }) {
   const packing = u.phase === 'pack' && !m.isGuard && !m.bag
   const hand = m.hand.slice().sort((a, b) => KINDS.indexOf(kindOf(a)) - KINDS.indexOf(kindOf(b)))
   const stall = u.stalls[me.pid]
+  const two = u.guards.length > 1
+  const gateName = (g) => (g === u.guards[0] ? t('东门', 'East gate') : t('西门', 'West gate'))
+  const queue = m.isGuard ? u.order.filter((p) => u.gates[p] === me.pid) : []
+  const myGuard = m.isGuard ? me.pid : u.gates[me.pid]
 
   return (
     <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
@@ -90,9 +95,10 @@ export function Phone({ pub, me, send, t }) {
         <span className="text-amber-300">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</span>
         <span className="text-sm">{t(`第 ${u.round}/${u.rounds} 轮`, `Round ${u.round}/${u.rounds}`)}</span>
       </div>
-      {u.phase !== 'over' && <div className="cute text-xl text-center text-amber-300">{m.isGuard ? t('🛡️ 你是守卫！', '🛡️ You are the guard!') : <>{t('本轮守卫：', 'Guard: ')}<Who p={by[u.guard]} /></>}</div>}
+      {u.phase !== 'over' && <div className="cute text-xl text-center text-amber-300">{m.isGuard ? (two ? t(`🛡️ 你守${gateName(me.pid)}！`, `🛡️ You guard the ${gateName(me.pid)}!`) : t('🛡️ 你是守卫！', '🛡️ You are the guard!')) : <>{two ? t(`你走${gateName(myGuard)}，守卫：`, `Your ${gateName(myGuard)} guard: `) : t('本轮守卫：', 'Guard: ')}<Who p={by[myGuard]} /></>}</div>}
 
-      {u.phase === 'pack' && m.isGuard && <div className="text-center opacity-80">{t('商人们正在装货…', 'Merchants are packing…')} {u.locked.length}/{u.order.length - 1}</div>}
+      {u.phase === 'pack' && m.isGuard && <div className="text-center opacity-80">{t('商人们正在装货…', 'Merchants are packing…')} {queue.filter((p) => u.locked.includes(p)).length}/{queue.length}</div>}
+      {two && u.phase === 'inspect' && m.isGuard && queue.every((p) => u.decided.includes(p)) && <div className="text-center opacity-80">{t('你的城门查完了，等另一个门…', 'Your gate is done. Waiting for the other one…')}</div>}
 
       {m.bag && (u.phase === 'pack' || u.phase === 'inspect') && !myResult && <div className="rounded-2xl bg-white/10 p-2 flex flex-col gap-2">
         <div className="text-center font-black">{t('你的货袋（已封口）', 'Your sealed bag')} · {t('申报', 'declared')} {m.bag.cards.length} × {gname(m.bag.good, t)}</div>
@@ -101,7 +107,7 @@ export function Phone({ pub, me, send, t }) {
       </div>}
       {myResult && u.phase !== 'over' && <div className="rounded-2xl bg-amber-400/20 p-2 text-center pop">{verdict(myResult, by, t)}</div>}
 
-      {u.phase === 'inspect' && m.isGuard && u.order.filter((p) => p !== u.guard && !u.decided.includes(p)).map((p) => {
+      {u.phase === 'inspect' && m.isGuard && queue.filter((p) => !u.decided.includes(p)).map((p) => {
         const b = u.bags[p]
         return (
           <div key={p} className="rounded-2xl bg-white/10 p-2 flex flex-col gap-2">
@@ -161,7 +167,7 @@ function useCalls(u, name) {
       if (e.seq <= last.current) continue
       last.current = e.seq
       const who = e.pid ? name(e.pid) : ''
-      if (e.k === 'round') say(`${who}守城门`, `${who} guards the gate`, { priority: 1 })
+      if (e.k === 'round') say(e.other ? `${who}守东门，${name(e.other)}守西门` : `${who}守城门`, e.other ? `${who} guards the east gate, ${name(e.other)} the west` : `${who} guards the gate`, { priority: 1 })
       else if (e.k === 'seal') say(`${who}封袋`, `${who} sealed a bag`)
       else if (e.k === 'inspect') say('开始查验', 'Inspection time', { priority: 1 })
       else if (e.k === 'wave') say(`${who}，放行`, `${who} may pass`)
@@ -179,9 +185,102 @@ const Sack = ({ sealed }) => (
   </span>
 )
 
+// ---- TV, two gates (6-10 players): one row per gate, the opened cargo shows inside the merchant's own card ----
+function Merchant({ p, u, by, t, w }) {
+  const b = u.bags[p], r = u.results.find((x) => x.who === p), sealed = u.locked.includes(p)
+  const stamp = r && <span className="cute text-2xl pop whitespace-nowrap no-outline" style={{ color: r.open ? '#c4303c' : '#2b8a5a', border: `3px solid ${r.open ? '#c4303c' : '#2b8a5a'}`, borderRadius: 10, padding: '0 8px', background: '#fffaf0', transform: 'rotate(-10deg)' }}>{r.open ? t('开袋', 'OPENED') : t('放行', 'PASSED')}</span>
+  return (
+    <div className="tvpanel flex flex-col items-center gap-1 px-1 py-2 text-center overflow-hidden shrink-0" style={{ width: w, height: 292 }}>
+      <div className="flex items-center gap-1 max-w-full"><Avatar a={by[p]?.avatar} size={36} /><b className="text-lg truncate">{by[p]?.name}</b></div>
+      <div className="flex flex-col items-center justify-center gap-1 shrink-0" style={{ height: 92 }}>
+        {r?.open ? <>
+          <div className="flex justify-center" style={{ gap: 1 }}>{r.cards.map((c) => <span key={c} className="flex flex-col items-center leading-none" style={{ width: 30 }}><Art k={kindOf(c)} size={30} /><span className="text-sm" style={{ height: 16 }}>{kindOf(c) !== r.good && '❌'}</span></span>)}</div>
+          {stamp}
+        </> : <div className="relative">
+          <Sack sealed={sealed} />
+          {r && <span className="absolute" style={{ left: '50%', top: 20, transform: 'translateX(-50%)' }}>{stamp}</span>}
+        </div>}
+      </div>
+      {b ? <>
+        <div className="cute text-xl whitespace-nowrap">{b.n} × <Art k={b.good} size={26} />{gname(b.good, t)}</div>
+        {r ? <div className="text-base leading-tight">{verdict(r, by, t)}</div>
+          : <div className="font-black text-2xl" style={{ color: '#a8620f' }}>{b.bribe > 0 ? `💰 ${b.bribe}` : <span className="text-base opacity-60">{t('无贿赂', 'no bribe')}</span>}</div>}
+      </> : <div className="cute text-xl mt-2">{sealed ? t('已封袋 ✓', 'Sealed ✓') : t('装货中…', 'Packing…')}</div>}
+    </div>
+  )
+}
+
+function TwoGatesTV({ u, by, t, name }) {
+  const over = u.phase === 'over'
+  const ranked = [...u.order].sort((a, b) => u.scores[b] - u.scores[a])
+  const merchants = u.order.filter((p) => !u.guards.includes(p))
+  const cols = '24px minmax(0,1fr) 26px 26px 26px 26px 26px 40px'
+  return (
+    <>
+      {!over && u.guards.map((g, i) => {
+        const queue = u.order.filter((p) => u.gates[p] === g), left = queue.filter((p) => !u.decided.includes(p)).length
+        const w = Math.min(220, Math.floor((754 - 8 * (queue.length - 1)) / queue.length))
+        return (
+          <div key={g} className="absolute flex gap-2" style={{ left: 16, top: 66 + i * 300, width: 900 }}>
+            <div className="tvpanel flex flex-col items-center justify-center gap-0.5 px-1 text-center shrink-0" style={{ width: 138, height: 292 }}>
+              <div className="cute text-2xl whitespace-nowrap">{i === 0 ? t('东门', 'East gate') : t('西门', 'West gate')}</div>
+              <Sprite name="gt-guard" size={118} />
+              <Avatar a={by[g]?.avatar} size={52} />
+              <div className="cute text-lg truncate max-w-full">🛡️ {name(g)}</div>
+              <div className="font-black text-base whitespace-nowrap">{u.phase === 'inspect' ? (left ? `${t(`剩 ${left} 袋`, `${left} left`)} ⏱${secs(u.due[g])}` : t('查完了 ✓', 'Done ✓')) : t(`${queue.length} 位商人`, `${queue.length} merchants`)}</div>
+            </div>
+            {queue.map((p) => <Merchant key={p} p={p} u={u} by={by} t={t} w={w} />)}
+          </div>
+        )
+      })}
+
+      {over && u.final && <div className="tvpanel absolute pop px-5 py-3 flex flex-col gap-1" style={{ left: 24, top: 66, width: 884, zIndex: 10 }}>
+        <div className="cute text-3xl text-center">🏆 {name(ranked[0])} {t('是最富的商人！', 'is the richest merchant!')}</div>
+        {ranked.map((p, i) => {
+          const r = u.final.rows[p]
+          return (
+            <div key={p} className="flex items-center gap-2" style={{ height: 46 }}>
+              <b className="w-6 text-center text-lg">{i + 1}</b><Avatar a={by[p]?.avatar} size={36} /><b className="truncate text-xl" style={{ width: 130 }}>{by[p]?.name}</b>
+              <span className="text-base whitespace-nowrap" style={{ width: 290 }}>🪙{r.gold} + {t('货物', 'goods')} {r.goods} + {t('垄断', 'bonus')} {r.bonus}</span>
+              <span className="flex-1 flex items-center gap-2 overflow-hidden">{KINDS.filter((k) => !GOODS[k].legal).map((k) => { const n = u.contraband?.[p].filter((x) => x === k).length; return n ? <span key={k} className="inline-flex items-center whitespace-nowrap text-base"><Art k={k} size={24} />×{n}</span> : null })}</span>
+              <b className="cute text-3xl">{r.total}</b>
+            </div>
+          )
+        })}
+      </div>}
+
+      <div className="absolute flex items-center justify-center cute text-2xl whitespace-nowrap" style={{ left: 16, top: 668, width: 900, height: 44 }}>
+        {u.phase === 'pack' ? `${t(`商人装货中 ${u.locked.length}/${merchants.length}`, `Merchants packing ${u.locked.length}/${merchants.length}`)} ⏱ ${secs(u.deadline)}`
+          : u.phase === 'inspect' ? t('两位守卫：放行，还是开袋？', 'Guards: pass or open?')
+            : u.phase === 'result' ? `${t('本轮结束，准备换班', 'Round done, changing the guards')} ⏱ ${secs(u.deadline)}` : t('收摊啦！', 'Market closed!')}
+      </div>
+
+      <TVPanel>
+        <div className="cute text-2xl">🛂 {t('城门查税', 'City Gate')}</div>
+        <div className="text-base mb-1">{t(`第 ${u.round}/${u.rounds} 轮 · 牌堆 ${u.deck}`, `Round ${u.round}/${u.rounds} · deck ${u.deck}`)}</div>
+        <div className="grid items-center text-sm font-black text-center" style={{ gridTemplateColumns: cols, columnGap: 3 }}>
+          <span /><span className="text-left opacity-60">{t('商人', 'Trader')}</span>
+          {LEGAL.map((k) => <span key={k} className="flex justify-center"><Art k={k} size={24} /></span>)}
+          <span className="whitespace-nowrap" style={{ color: '#c4303c' }}>{t('暗', 'hid')}</span><span>🪙</span>
+        </div>
+        {ranked.map((p) => (
+          <div key={p} className="grid items-center text-base text-center rounded-lg" style={{ gridTemplateColumns: cols, columnGap: 3, height: 28, background: !over && u.guards.includes(p) ? '#ffe39a' : 'transparent' }}>
+            <Avatar a={by[p]?.avatar} size={24} /><b className="truncate text-left">{by[p]?.name}</b>
+            {LEGAL.map((k) => <b key={k}>{u.stalls[p].legal[k]}</b>)}
+            <b style={{ color: '#c4303c' }}>{u.stalls[p].hidden}</b><b>{u.gold[p]}</b>
+          </div>
+        ))}
+        <div className="text-sm mt-1 flex flex-wrap gap-x-2">{LEGAL.map((k) => <span key={k}><Art k={k} size={20} />{t('奖', 'bonus ')}{GOODS[k].bonus.join('/')}</span>)}</div>
+        <MoneyLines book={[...(u.book || [])].reverse()} by={by} t={t} lines={5} />
+      </TVPanel>
+    </>
+  )
+}
+
 export function TV({ v, t, name }) {
   const u = v.mg, by = byIdOf(v.players), over = u.phase === 'over'
   useCalls(u, name)
+  if (u.guards.length > 1) return <TwoGatesTV u={u} by={by} t={t} name={name} />
   const list = u.order.filter((p) => p !== u.guard)
   const gap = 10, w = (900 - gap * (list.length - 1)) / list.length
   // keep the latest opened bag on screen; later waves already show as stamps

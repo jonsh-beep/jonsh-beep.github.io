@@ -44,7 +44,7 @@ export const CARDS = {
 
 export const deckKinds = (advanced) => Object.keys(CARDS).filter((k) => advanced || SIMPLE_KINDS.includes(CARDS[k].kind))
 // every copy gets its own number, so a hand can hold two of the same
-export function buildDeck(advanced) {
+export function buildDeck(advanced, decks = 1) {
   let u = 0
-  return deckKinds(advanced).flatMap((k) => Array.from({ length: CARDS[k].n }, () => ({ u: ++u, k })))
+  return deckKinds(advanced).flatMap((k) => Array.from({ length: CARDS[k].n * decks }, () => ({ u: ++u, k })))
 }

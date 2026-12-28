@@ -195,6 +195,8 @@ button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .pl-shelf .pl-card:active { transform: translateY(3px) scale(.96); box-shadow: 0 1px 0 rgba(122,84,56,.45); }
 .pl-shelf .pl-card.sel { border-color: #e8833a; box-shadow: 0 0 0 3px #f6c07e, 0 4px 0 rgba(122,84,56,.45); }
 .pl-shelf .pl-card.mine { border-color: #4d8b74; box-shadow: 0 0 0 3px #9fcbb7; }
+.pl-shelf .pl-card.off { opacity: .55; }
+.pl-card small { text-align: center; font-size: 11px; font-weight: 800; line-height: 1.1; }
 .pl-card .art { display: grid; place-items: center; height: 76px; border-radius: 9px; font-size: 40px; background: radial-gradient(circle at 50% 40%, #fff8e6, var(--zc)); overflow: hidden; }
 .pl-card .name { min-height: 30px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; line-height: 1.15; font-weight: 900; }
 .pl-card i { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 999px; background: #d9534f; color: #fff; font-style: normal; font-size: 12px; font-weight: 900; display: grid; place-items: center; }

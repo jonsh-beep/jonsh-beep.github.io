@@ -16,6 +16,8 @@ import MapStage from '../mini/MapStage.jsx'
 import { GameIcon } from '../components/art/Art'
 import { narrate as courtLine } from '../mini/court/index.jsx'
 import { narrate as haremLine } from '../mini/harem/index.jsx'
+import { MAX_SEATS } from '../poker/engine'
+import { CX, CY, seatXY, cardsXY, betXY } from '../poker/layout'
 
 // The big screen, drawn from the shared state alone: the TV, a second TV and a phone watching all use it.
 // The hook below is its narration, sound effects and music.
@@ -180,13 +182,6 @@ function Stage({ children, bg }) {
   )
 }
 
-const CX = 450, CY = 370, RX = 380, RY = 235
-const seatXY = (s) => {
-  const a = (90 + s * 40) * (Math.PI / 180)
-  return { x: CX + RX * Math.cos(a), y: CY + RY * Math.sin(a) }
-}
-const towardCenter = (pt, f) => ({ x: pt.x + (CX - pt.x) * f, y: pt.y + (CY - pt.y) * f })
-
 const DENOMS = [[500, '#8b5cf6'], [100, '#3b3b4f'], [25, '#35c58f'], [5, '#ff6b9d'], [1, '#ffffff']]
 function chipColumns(amount) {
   const cols = []
@@ -202,11 +197,12 @@ function Chips({ amount, label = true }) {
   if (!amount) return null
   return (
     <div className="flex flex-col items-center pop">
-      <div className="flex items-end gap-1 h-12">
+      {/* drawn at three quarters so ten bets fit round the table; the number stays full size */}
+      <div className="flex items-end gap-1 h-9">
         {chipColumns(amount).map((col, i) => (
-          <div key={i} className="relative w-9" style={{ height: 8 + col.n * 6 }}>
+          <div key={i} className="relative w-7" style={{ height: 6 + col.n * 4.5 }}>
             {Array.from({ length: col.n }, (_, j) => (
-              <div key={j} className="absolute left-0 w-9 h-3 rounded-[50%] border-2 border-dashed border-white/80" style={{ bottom: j * 6, background: col.c, boxShadow: '0 2px 0 rgba(0,0,0,.35)' }} />
+              <div key={j} className="absolute left-0 w-7 h-2.5 rounded-[50%] border-2 border-dashed border-white/80" style={{ bottom: j * 4.5, background: col.c, boxShadow: '0 2px 0 rgba(0,0,0,.35)' }} />
             ))}
           </div>
         ))}
@@ -221,6 +217,8 @@ function Table({ v, t, lang, name, eggs }) {
   const cutLeft = v.phase === 'cut' && v.cutDeadline ? Math.max(0, Math.ceil((v.cutDeadline - Date.now()) / 1000)) : 0
   const seated = v.players.filter((p) => p.seat !== null)
   const pos = Object.fromEntries(seated.map((p) => [p.id, seatXY(p.seat)]))
+  const pots = res ? res.pots.filter((p) => !p.refund) : []
+  const tight = pots.length > 2 // many side pots: two small columns, above the bottom seats
   const inHandPhase = v.phase !== 'waiting' && v.phase !== 'showdown'
   const host = seated.find((p) => p.seat === v.dealer) // the dealer (庄家) of the current hand
   return (
@@ -241,15 +239,15 @@ function Table({ v, t, lang, name, eggs }) {
         {Array.from({ length: 5 }, (_, i) => v.board[i] ? <Card key={v.board[i]} c={v.board[i]} /> : <div key={i} className="w-16 h-24 rounded-xl border-2 border-dashed border-white/25" />)}
       </div>
       <div className="absolute text-center" style={{ left: CX - 260, top: CY + 62, width: 520 }}>
-        {v.phase === 'cut' && <div className="cute text-2xl text-amber-200 pop">✂️ {t('切牌中！手机上任何人都可以切', 'Cut the deck on any phone!')} ({cutLeft}s)</div>}
+        {v.phase === 'cut' && <div className="cute text-xl whitespace-nowrap text-amber-200 pop">✂️ {t('切牌中！手机上任何人都可以切', 'Cut the deck on any phone!')} ({cutLeft}s)</div>}
         {v.phase === 'waiting' && <div className="cute text-xl opacity-90">{t('等待房主发牌', 'Waiting for host to deal')}</div>}
         {res && (
-          <div className="pop inline-block bg-black/45 rounded-3xl px-6 py-1 mt-1">
-            {res.pots.filter((p) => !p.refund).map((p, i) => (
-              <div key={i} className="cute text-2xl text-amber-300">
-                {i > 0 ? t('边池', 'Side') + ' ' : ''}🏆 {p.winners.map(name).join(' & ')} +{p.winners.length > 1 ? p.share : p.amount}
+          <div className={`pop bg-black/45 py-1 mt-1 ${tight ? 'grid grid-cols-2 gap-x-3 rounded-2xl px-3' : 'inline-block rounded-3xl px-6'}`}>
+            {pots.map((p, i) => (
+              <div key={i} className={`cute text-amber-300 ${tight ? 'text-sm truncate' : 'text-2xl'}`}>
+                {i > 0 ? t('边池', 'Side') + ' ' : ''}🏆 {p.winners.length > 4 ? t(`${p.winners.length} 人`, `${p.winners.length} players`) : p.winners.map(name).join(' & ')} +{p.winners.length > 1 ? p.share : p.amount}
                 {p.winners.length > 1 && <span className="text-emerald-300 ml-2">{t('平分', 'split')}</span>}
-                {p.hand !== null && <span className="text-base text-white ml-2">{handName(lang, p.hand)}{p.edge ? ` · ${edgeText(lang, p.edge)}` : ''}</span>}
+                {p.hand !== null && <span className={`text-white ml-2 ${tight ? 'text-xs' : 'text-base'}`}>{handName(lang, p.hand)}{p.edge && !tight ? ` · ${edgeText(lang, p.edge)}` : ''}</span>}
               </div>
             ))}
           </div>
@@ -257,13 +255,13 @@ function Table({ v, t, lang, name, eggs }) {
       </div>
 
       {/* empty seats */}
-      {Array.from({ length: 9 }, (_, i) => !v.seats[i] && (
+      {Array.from({ length: MAX_SEATS }, (_, i) => !v.seats[i] && (
         <div key={i} className="absolute -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full border-2 border-dashed border-white/25 text-white/40 flex items-center justify-center cute" style={{ left: seatXY(i).x, top: seatXY(i).y }}>{i + 1}</div>
       ))}
 
       {/* bets on the table */}
       {seated.map((p) => p.bet > 0 && (
-        <div key={p.id + 'b' + p.bet} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: towardCenter(pos[p.id], 0.5).x, top: towardCenter(pos[p.id], 0.5).y }}>
+        <div key={p.id + 'b' + p.bet} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: betXY(p.seat).x, top: betXY(p.seat).y }}>
           <Chips amount={p.bet} />
         </div>
       ))}
@@ -271,7 +269,7 @@ function Table({ v, t, lang, name, eggs }) {
       {/* seats */}
       {seated.map((p) => {
         const turn = v.toAct === p.id
-        const c = { x: pos[p.id].x + (pos[p.id].x > CX ? -88 : 88), y: pos[p.id].y - 4 }
+        const c = cardsXY(p.seat)
         const dim = p.folded || !p.connected ? 'opacity-50' : ''
         return (
           <div key={p.id}>
