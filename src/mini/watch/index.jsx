@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
-import { secs, byIdOf, Spectator, Who, R, RulesBox, TVPanel } from '../ui'
+import { secs, byIdOf, Spectator, Who, R, RulesBox, TVPanel, PhoneTabs, ActionDock } from '../ui'
 import { say } from '../../utils/voiceModerator'
 import { useT } from '../../i18n'
 import * as E from './engine'
@@ -121,7 +121,7 @@ function MyHistory({ u, me, by, t }) {
   return (
     <div className="rounded-2xl p-2 text-sm shrink-0" style={PAPER}>
       <div className="font-black">📒 {t('我的收支（最近 3 轮）', 'My gains and spends, last 3 rounds')}</div>
-      <div className="overflow-auto" style={{ maxHeight: 180 }}>
+      <div>
         {rows.map(({ e, f }, i) => (
           <div key={i} className="py-0.5 leading-snug" style={{ borderTop: '1px solid rgba(36,41,46,.15)' }}>
             <span className="opacity-60">{t(`第${e.round}轮 · ${by[e.by]?.name}掷${e.dice ? ` ${e.dice[0]}+${e.dice[1]}` : ''}`, `R${e.round} · ${by[e.by]?.name} rolled${e.dice ? ` ${e.dice[0]}+${e.dice[1]}` : ''}`)}</span>
@@ -137,12 +137,14 @@ function MyHistory({ u, me, by, t }) {
 function GuardOption({ cid, u, me, t, can, turn, send }) {
   const c = CARDS[cid], post = u.posts[me][c.post - 1], short = c.cost - u.coins[me]
   return (
-    <div className="rounded-2xl p-2 leading-snug" style={{ ...PAPER, opacity: turn && !can ? 0.65 : 1 }}>
-      <div className="flex items-center gap-2"><Art k={c.kind} size={36} /><div className="flex-1"><div className="font-black text-base">{kindName(cid, t)}</div><div className="text-sm font-black">{t(`守 ${c.post} 号岗`, `Guards post ${c.post}`)}</div></div><div className="font-black text-lg whitespace-nowrap"><Art k="coin" size={20} />{c.cost}</div></div>
-      <div className="text-sm rounded-lg px-1 mt-1" style={{ background: DUTY }}>{t(`值守：你自己掷到用这个岗时，得 ${words(c.w, t)}`, `On duty: when your own roll uses this post, ${words(c.w, t)}`)}</div>
-      <div className="text-sm rounded-lg px-1 mt-1" style={{ background: RESERVE }}>{t(`后备：以后被换下时，别人掷到给你 ${words(c.r, t)}`, `Reserve: once replaced, others' rolls give you ${words(c.r, t)}`)}</div>
-      <div className="text-xs mt-1 opacity-75">{t(`雇下后，现在的${kindName(post.g, t)}退到后备（别人掷到给你 ${words(CARDS[post.g].r, t)}）`, `Hiring moves your ${kindName(post.g, t)} to reserve (${words(CARDS[post.g].r, t)} on others' rolls)`)}</div>
-      {turn && <button disabled={!can} onClick={() => send({ a: 'hire', k: cid })} className="btn bg-emerald-500 w-full !py-2 mt-1 !text-base">{can ? t(`花 ${c.cost} 铜钱雇下`, `Hire for ${c.cost} coins`) : u.did.hire ? t('本回合已雇过人', 'Already hired this turn') : t(`还差 ${short} 铜钱`, `${short} more coins needed`)}</button>}
+    <div className="rounded-2xl p-1.5 leading-tight shrink-0" style={{ ...PAPER, opacity: turn && !can ? 0.65 : 1 }}>
+      <div className="flex items-center gap-2"><Art k={c.kind} size={28} /><div className="flex-1 font-black text-sm">{kindName(cid, t)} <span className="whitespace-nowrap opacity-70">· {t(`${c.post} 号岗`, `post ${c.post}`)}</span></div><div className="font-black whitespace-nowrap"><Art k="coin" size={18} />{c.cost}</div></div>
+      <div className="flex gap-1 mt-1 text-xs">
+        <div className="flex-1 rounded-lg px-1" style={{ background: DUTY }}>{t(`值守（你掷到）：${words(c.w, t)}`, `On duty (your roll): ${words(c.w, t)}`)}</div>
+        <div className="flex-1 rounded-lg px-1" style={{ background: RESERVE }}>{t(`后备（别人掷到）：${words(c.r, t)}`, `Reserve (others' roll): ${words(c.r, t)}`)}</div>
+      </div>
+      <div className="text-[11px] mt-0.5 opacity-75">{t(`雇下后，现在的${kindName(post.g, t)}退到后备（${words(CARDS[post.g].r, t)}）`, `Your ${kindName(post.g, t)} moves to reserve (${words(CARDS[post.g].r, t)})`)}</div>
+      {turn && <button disabled={!can} onClick={() => send({ a: 'hire', k: cid })} className="btn bg-emerald-500 w-full !py-1 mt-1 !text-sm">{can ? t(`花 ${c.cost} 铜钱雇下`, `Hire for ${c.cost} coins`) : u.did.hire ? t('本回合已雇过人', 'Already hired this turn') : t(`还差 ${short} 铜钱`, `${short} more coins needed`)}</button>}
     </div>
   )
 }
@@ -150,16 +152,17 @@ function GuardOption({ cid, u, me, t, can, turn, send }) {
 function MonsterOption({ k, u, me, t, can, turn, send }) {
   const m = MONSTERS[k], short = m.cost - u.power[me]
   return (
-    <div className="rounded-2xl p-2 leading-snug" style={{ ...PAPER, opacity: turn && !can ? 0.65 : 1 }}>
-      <div className="flex items-center gap-2"><Art k={m.kind} size={36} /><div className="flex-1"><div className="font-black text-base">{monName(k, t)} <span className="text-xs opacity-60">{t(TIERS[m.tier].zh, TIERS[m.tier].en)}</span></div>
-        <div className="text-sm">{t(`花 灵力 ${m.cost}，得 功德 ${m.m}${m.c ? `、铜钱 ${m.c}` : ''}`, `Spend ${m.cost} power: ${m.m} merit${m.c ? ` and ${m.c} coins` : ''}`)}</div></div></div>
-      {turn && <button disabled={!can} onClick={() => send({ a: 'slay', k })} className="btn bg-amber-400 w-full !py-2 mt-1 !text-base">{can ? t(`花 ${m.cost} 灵力降服它`, `Spend ${m.cost} power to beat it`) : u.did.slay ? t('本回合已降过妖', 'Already beat one this turn') : t(`还差 ${short} 灵力`, `${short} more power needed`)}</button>}
+    <div className="rounded-2xl p-1.5 leading-tight shrink-0" style={{ ...PAPER, opacity: turn && !can ? 0.65 : 1 }}>
+      <div className="flex items-center gap-2"><Art k={m.kind} size={30} /><div className="flex-1"><div className="font-black text-sm">{monName(k, t)} <span className="text-xs opacity-60">{t(TIERS[m.tier].zh, TIERS[m.tier].en)}</span></div>
+        <div className="text-xs">{t(`花 灵力 ${m.cost}，得 功德 ${m.m}${m.c ? `、铜钱 ${m.c}` : ''}`, `Spend ${m.cost} power: ${m.m} merit${m.c ? ` and ${m.c} coins` : ''}`)}</div></div></div>
+      {turn && <button disabled={!can} onClick={() => send({ a: 'slay', k })} className="btn bg-amber-400 w-full !py-1 mt-1 !text-sm">{can ? t(`花 ${m.cost} 灵力降服它`, `Spend ${m.cost} power to beat it`) : u.did.slay ? t('本回合已降过妖', 'Already beat one this turn') : t(`还差 ${short} 灵力`, `${short} more power needed`)}</button>}
     </div>
   )
 }
 
 export function Phone({ pub, me, send, t }) {
   const u = pub.mg, m = me.mg
+  const [tab, setTab] = useState('hire')
   if (!m) return <Spectator t={t} />
   const by = byIdOf(pub.players), pid = me.pid, mine = m.mine
   const shopping = mine && u.phase === 'shop'
@@ -169,73 +172,76 @@ export function Phone({ pub, me, send, t }) {
   const pickButton = (v) => {
     const x = opts[v], on = m.picked === v
     return (
-      <button key={v} disabled={!m.choose} onClick={() => send({ a: 'pick', v })} className="rounded-2xl p-3 text-left leading-snug" style={{ ...PAPER, background: on ? '#ffe39a' : m.choose ? '#faf6ec' : '#e6e0d0', borderWidth: on ? 5 : 3 }}>
-        <div className="font-black text-lg">{t('用', 'Use ')}{postsText(x.posts, t)}{on && ' ✅'}</div>
-        <div className="font-black text-base">{x.alms ? t('这里没有收入，领保底 铜钱+1', 'Nothing there: you get 1 consolation coin') : `${t('你得到', 'You get')} ${words(x, t)}`}</div>
+      <button key={v} onClick={() => send({ a: 'pick', v })} className="rounded-2xl p-2 text-left leading-tight" style={{ ...PAPER, background: on ? '#ffe39a' : '#fff', borderWidth: on ? 5 : 3 }}>
+        <div className="font-black">{t('用', 'Use ')}{postsText(x.posts, t)}{on && ' ✅'} → {x.alms ? t('保底 铜钱+1', '1 consolation coin') : words(x, t)}</div>
         <div className="text-xs opacity-70">{x.posts.map((n) => `${n}: ${mine ? kindName(u.posts[pid][n - 1].g, t) : u.posts[pid][n - 1].r.map((cid) => kindName(cid, t)).join('、') || t('无后备', 'no reserve')}`).join('　')}</div>
       </button>
     )
   }
+  const dice = u.dice && <div key={u.rollNo} className="flex justify-center items-center gap-3 die-toss">{u.dice.map((d, i) => <Die key={i} n={d} size={36} />)}<b className="text-2xl">= {u.dice[0] + u.dice[1]}</b></div>
+  // what this player can do right now pops up at the bottom
+  const actions = opts && m.choose ? <ActionDock key={`pick${u.rollNo}`}>
+    <div className="font-black text-center leading-tight">{t(`选一边收钱（你拿${mine ? '值守' : '后备'}奖励）`, `Choose one (you collect ${mine ? 'on-duty' : 'reserve'} rewards)`)}</div>
+    {dice}
+    {pickButton('pair')}{pickButton('sum')}
+  </ActionDock>
+    : mine && u.phase === 'roll' ? <ActionDock key="roll">
+      <div className="cute text-lg text-center leading-tight">{t('轮到你了！', 'Your turn!')}</div>
+      <button onClick={() => send({ a: 'roll' })} className="btn bg-rose-500 !py-4">🎲🎲 {t('掷骰子（所有人都有收入）', 'Roll (everyone earns)')}</button>
+    </ActionDock>
+      : shopping ? <ActionDock key="shop">
+        <button onClick={() => send({ a: 'done' })} className="btn bg-white !py-2 !text-base">{t('结束我的回合（不再买）', 'End my turn')}</button>
+      </ActionDock>
+        : null
   return (
-    <div className="flex-1 flex flex-col p-3 gap-2 overflow-auto">
-      <div className="sticky -top-3 z-10 -mx-3 -mt-3 px-3 pt-2 pb-2 flex flex-col gap-2 shrink-0" style={{ background: '#1d4d52', boxShadow: '0 4px 8px rgba(0,0,0,.3)', color: '#fff' }}>
-        <div className="flex justify-between items-center gap-1 font-black">
-          {[['coin', u.coins[pid], t('铜钱', 'Coins')], ['power', u.power[pid], t('灵力', 'Power')], ['merit', `${u.merit[pid]}/${u.goal}`, t('功德', 'Merit')]].map(([k, v, label]) => (
-            <span key={k} className="flex-1 rounded-2xl py-1 text-center leading-none" style={{ background: '#ffe39a', color: INK, border: `2px solid ${INK}`, textShadow: 'none' }}>
-              <span className="block text-xs">{label}</span><span className="text-xl whitespace-nowrap"><Art k={k} size={18} />{v}</span>
-            </span>
-          ))}
-          <span className="text-amber-300 text-sm whitespace-nowrap w-12 text-right">{u.deadline && u.phase !== 'over' ? `⏱${secs(u.deadline)}` : ''}</span>
-        </div>
-        {shopping && <button onClick={() => send({ a: 'done' })} className="btn bg-white !py-2 !text-base">{t('结束我的回合（不再买）', 'End my turn')}</button>}
-        {mine && u.phase === 'roll' && <button onClick={() => send({ a: 'roll' })} className="btn bg-rose-500 !py-3">🎲🎲 {t('掷骰子（所有人都有收入）', 'Roll (everyone earns)')}</button>}
-      </div>
-
-      {u.phase === 'over'
-        ? <div className="rounded-2xl p-3 text-center cute text-2xl pop" style={PAPER}>🏆 <Who p={by[u.winner]} /> {t(`以 ${u.merit[u.winner]} 功德获胜！`, `wins with ${u.merit[u.winner]} merit!`)}</div>
-        : mine ? <div className="cute text-xl text-center pop rounded-full mx-auto px-4 py-0.5" style={{ background: '#ffe39a', color: '#24292e', textShadow: 'none' }}>{t('轮到你了！', 'Your turn!')}</div> : <div className="text-center opacity-80">{t('现在是', 'Turn:')} <Who p={by[u.turn]} /> · {t(`第 ${u.round} 轮`, `round ${u.round}`)}</div>}
-      {u.lastRound && u.phase !== 'over' && <div className="rounded-2xl p-2 text-center font-black" style={{ ...PAPER, background: '#ffc2b8' }}>{t('最后一轮！本轮打完就结算。', 'Last round! The game ends after it.')}</div>}
-
-      {u.dice && <div key={u.rollNo} className="flex justify-center items-center gap-3 die-toss">{u.dice.map((d, i) => <Die key={i} n={d} size={44} />)}<b className="text-2xl">= {u.dice[0] + u.dice[1]}</b></div>}
-      {opts && <div className="flex flex-col gap-2 shrink-0">
-        <div className="text-center font-black">{m.choose ? t(`选一边收钱（你拿${mine ? '值守' : '后备'}奖励）`, `Choose one (you collect ${mine ? 'on-duty' : 'reserve'} rewards)`) : E.obvious(u, pid) ? t('亮着的一边样样不比另一边差，已自动替你选。', 'The lit side is at least as good in everything, so it was picked for you.') : t('已定好，等其他人…', 'Locked in. Waiting for the others…')}</div>
-        {pickButton('pair')}{pickButton('sum')}
-      </div>}
-      {myPay && u.phase !== 'roll' && <div className="rounded-2xl p-2 text-center leading-snug shrink-0" style={{ ...PAPER, background: '#e3f4e8' }}>
-        <div className="font-black">{t('这一掷你得到', 'This roll you got')} {words(myPay, t)}</div>
-        <div className="text-sm">{reason({ k: myPay.alms ? 'alms' : u.turn === pid ? 'watch' : 'reserve', posts: myPay.posts }, t)}</div>
-      </div>}
-
-      {shopping && <>
-        <div className="font-black">{t('降妖（本回合最多 1 只）', 'Beat a monster (1 per turn)')}</div>
-        {u.monsters.map((k) => <MonsterOption key={k} k={k} u={u} me={pid} t={t} turn can={m.slayable.includes(k)} send={send} />)}
-        <div className="font-black">{t('雇守夜人（本回合最多 1 名）', 'Hire a guard (1 per turn)')}</div>
-        {[...u.row.low, ...u.row.high].map((cid, i) => <GuardOption key={cid + i} cid={cid} u={u} me={pid} t={t} turn can={m.hireable.includes(cid)} send={send} />)}
-      </>}
-
-      <MyHistory u={u} me={pid} by={by} t={t} />
-
-      <div className="font-black text-sm">{t('我的 12 个岗位', 'My 12 posts')}</div>
-      <div className="grid grid-cols-2 gap-1">
-        {u.posts[pid].map((post, i) => (
-          <div key={i} className="rounded-xl p-1.5 text-xs leading-snug" style={{ ...PAPER, borderWidth: used.includes(i + 1) ? 4 : 2, borderColor: used.includes(i + 1) ? '#e07b00' : INK }}>
-            <div className="flex items-center gap-1 font-black text-sm"><span className="rounded-md px-1" style={{ background: INK, color: '#fff' }}>{i + 1}</span><Art k={CARDS[post.g].kind} size={20} /><span>{kindName(post.g, t)}</span></div>
-            <div>{t('值守', 'Duty')}: {words(CARDS[post.g].w, t)}</div>
-            <div className="opacity-75">{post.r.length ? `${t(`后备 ${post.r.length} 人`, `Reserve ${post.r.length}`)}: ${words(reserveSum(post), t)}` : t('后备：还没有', 'Reserve: none')}</div>
-          </div>
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="shrink-0 px-2 py-1.5 flex justify-between items-center gap-1 font-black text-white" style={{ background: '#1d4d52', boxShadow: '0 4px 8px rgba(0,0,0,.3)' }}>
+        {[['coin', u.coins[pid], t('铜钱', 'Coins')], ['power', u.power[pid], t('灵力', 'Power')], ['merit', `${u.merit[pid]}/${u.goal}`, t('功德', 'Merit')]].map(([k, v, label]) => (
+          <span key={k} className="flex-1 rounded-2xl py-0.5 text-center leading-none" style={{ background: '#ffe39a', color: INK, border: `2px solid ${INK}`, textShadow: 'none' }}>
+            <span className="text-xs">{label} </span><span className="text-lg whitespace-nowrap"><Art k={k} size={16} />{v}</span>
+          </span>
         ))}
+        <span className="text-amber-300 text-sm whitespace-nowrap w-11 text-right">{u.deadline && u.phase !== 'over' ? `⏱${secs(u.deadline)}` : ''}</span>
       </div>
+      <div className="flex-1 min-h-0 overflow-auto p-2 flex flex-col gap-2">
+        {u.phase === 'over'
+          ? <div className="rounded-2xl p-3 text-center cute text-2xl pop shrink-0" style={PAPER}>🏆 <Who p={by[u.winner]} /> {t(`以 ${u.merit[u.winner]} 功德获胜！`, `wins with ${u.merit[u.winner]} merit!`)}</div>
+          : !mine && <div className="text-center text-sm font-black opacity-90">{t('现在是', 'Turn:')} <Who p={by[u.turn]} /> · {t(`第 ${u.round} 轮`, `round ${u.round}`)}</div>}
+        {u.lastRound && u.phase !== 'over' && <div className="rounded-2xl p-1.5 text-center font-black text-sm shrink-0" style={{ ...PAPER, background: '#ffc2b8' }}>{t('最后一轮！本轮打完就结算。', 'Last round! The game ends after it.')}</div>}
 
-      {!shopping && u.phase !== 'over' && <>
-        <div className="font-black text-sm">{t('可雇的守夜人（轮到你才能雇）', 'Guards for hire (on your turn)')}</div>
-        {[...u.row.low, ...u.row.high].map((cid, i) => <GuardOption key={cid + i} cid={cid} u={u} me={pid} t={t} />)}
-        <div className="font-black text-sm">{t('场上的妖怪', 'Monsters on the table')}</div>
-        {u.monsters.map((k) => <MonsterOption key={k} k={k} u={u} me={pid} t={t} />)}
-      </>}
+        {!(opts && m.choose) && dice}
+        {opts && !m.choose && <div className="text-center text-sm font-black">{E.obvious(u, pid) ? t('亮着的一边样样不比另一边差，已自动替你选。', 'The lit side is at least as good in everything, so it was picked for you.') : t('已定好，等其他人…', 'Locked in. Waiting for the others…')}</div>}
+        {myPay && u.phase !== 'roll' && <div className="rounded-2xl p-1.5 text-center leading-tight text-sm shrink-0" style={{ ...PAPER, background: '#e3f4e8' }}>
+          <span className="font-black">{t('这一掷你得到', 'This roll you got')} {words(myPay, t)}</span> · {reason({ k: myPay.alms ? 'alms' : u.turn === pid ? 'watch' : 'reserve', posts: myPay.posts }, t)}
+        </div>}
 
-      <div className="rounded-2xl p-2 text-sm shrink-0" style={PAPER}>
-        {u.order.map((p) => <div key={p} className="flex justify-between gap-2"><span className="truncate"><Who p={by[p]} /></span><b className="whitespace-nowrap">{t('功德', 'Merit')} {u.merit[p]} · {t('铜钱', 'Coins')} {u.coins[p]} · {t('灵力', 'Power')} {u.power[p]}</b></div>)}
+        <PhoneTabs value={tab} onChange={setTab} tabs={[['hire', t('🏮 雇人', '🏮 Hire')], ['slay', t('👻 降妖', '👻 Hunt')], ['posts', t('🛡️ 岗位', '🛡️ Posts')], ['log', t('📒 记录', '📒 Log')]]} />
+
+        {tab === 'hire' && <>
+          <div className="font-black text-sm">{shopping ? t('雇守夜人（本回合最多 1 名）', 'Hire a guard (1 per turn)') : t('可雇的守夜人（轮到你才能雇）', 'Guards for hire (on your turn)')}</div>
+          {[...u.row.low, ...u.row.high].map((cid, i) => <GuardOption key={cid + i} cid={cid} u={u} me={pid} t={t} turn={shopping} can={shopping && m.hireable.includes(cid)} send={send} />)}
+        </>}
+        {tab === 'slay' && <>
+          <div className="font-black text-sm">{shopping ? t('降妖（本回合最多 1 只）', 'Beat a monster (1 per turn)') : t('场上的妖怪', 'Monsters on the table')}</div>
+          {u.monsters.map((k) => <MonsterOption key={k} k={k} u={u} me={pid} t={t} turn={shopping} can={shopping && m.slayable.includes(k)} send={send} />)}
+        </>}
+        {tab === 'posts' && <div className="grid grid-cols-2 gap-1 shrink-0">
+          {u.posts[pid].map((post, i) => (
+            <div key={i} className="rounded-xl p-1.5 text-xs leading-snug" style={{ ...PAPER, borderWidth: used.includes(i + 1) ? 4 : 2, borderColor: used.includes(i + 1) ? '#e07b00' : INK }}>
+              <div className="flex items-center gap-1 font-black text-sm"><span className="rounded-md px-1" style={{ background: INK, color: '#fff' }}>{i + 1}</span><Art k={CARDS[post.g].kind} size={20} /><span>{kindName(post.g, t)}</span></div>
+              <div>{t('值守', 'Duty')}: {words(CARDS[post.g].w, t)}</div>
+              <div className="opacity-75">{post.r.length ? `${t(`后备 ${post.r.length} 人`, `Reserve ${post.r.length}`)}: ${words(reserveSum(post), t)}` : t('后备：还没有', 'Reserve: none')}</div>
+            </div>
+          ))}
+        </div>}
+        {tab === 'log' && <>
+          <div className="rounded-2xl p-2 text-sm shrink-0" style={PAPER}>
+            {u.order.map((p) => <div key={p} className="flex justify-between gap-2"><span className="truncate"><Who p={by[p]} /></span><b className="whitespace-nowrap">{t('功德', 'Merit')} {u.merit[p]} · {t('铜钱', 'Coins')} {u.coins[p]} · {t('灵力', 'Power')} {u.power[p]}</b></div>)}
+          </div>
+          <MyHistory u={u} me={pid} by={by} t={t} />
+        </>}
       </div>
+      {actions}
     </div>
   )
 }

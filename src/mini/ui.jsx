@@ -57,3 +57,17 @@ export const CardImg = ({ n, w = 64, h, dead, style }) => <img src={cardUrl(n)} 
 // a player as character art + name (never the raw emoji key)
 export const Who = ({ p, size = '1.3em' }) => (p ? <span className="whitespace-nowrap"><Avatar a={p.avatar} size={size} /> {p.name}</span> : '?')
 export const Faces = ({ ids, by, size = '1.3em' }) => ids.map((id) => <Avatar key={id} a={by[id]?.avatar} size={size} />)
+
+// Phone screens that fit: one section at a time, with the turn's buttons pinned where the thumb is.
+export const PhoneTabs = ({ tabs, value, onChange }) => (
+  <div role="tablist" className="sticky top-0 z-10 flex gap-1 rounded-2xl p-1 shrink-0" style={{ background: '#16393d', textShadow: 'none' }}>
+    {tabs.map(([k, label]) => (
+      <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)} className="flex-1 min-w-0 rounded-xl py-1.5 text-sm font-black leading-tight" style={{ background: value === k ? '#ffe39a' : 'transparent', color: value === k ? '#24292e' : '#fff', border: `2px solid ${value === k ? '#24292e' : 'transparent'}` }}>{label}</button>
+    ))}
+  </div>
+)
+// The box that pops up at the bottom when this player has something to do. It never covers the page:
+// the page above it scrolls on its own.
+export const ActionDock = ({ children }) => (
+  <div className="action-dock shrink-0 flex flex-col gap-2 px-3 pt-2 pb-3 rounded-t-3xl overflow-auto" style={{ maxHeight: '62%', background: '#faf6ec', color: '#24292e', borderTop: '3px solid #e07b00', boxShadow: '0 -4px 12px rgba(0,0,0,.35)', textShadow: 'none' }}>{children}</div>
+)

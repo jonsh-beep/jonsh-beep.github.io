@@ -185,24 +185,55 @@ export function Lobby({ pub, me, send, panel = false }) {
   )
 }
 
+// the mode choices of the game being read about, so the host can still change their mind here
+function modeControls(pub, send, t) {
+  const G = MINI[pub.game]
+  if (G?.Settings) return <G.Settings settings={pub.mgSettings} set={(s) => send({ type: 'hostMgSettings', settings: s })} />
+  const pick = (on) => `flex-1 rounded-xl py-2 font-black ${on ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`
+  if (pub.game === 'undercover' && pub.ucSettings) {
+    const s = pub.ucSettings, set = (v) => send({ type: 'hostUcSettings', spies: s.spies, white: s.white, ...v })
+    return <>
+      <div className="font-bold">{t('卧底人数', 'Undercovers')}</div>
+      <div className="flex gap-2">{[1, 2, 3].map((n) => <button key={n} onClick={() => set({ spies: n })} className={pick(s.spies === n)}>{n}</button>)}</div>
+      <button onClick={() => set({ white: !s.white })} className={pick(s.white)}>⬜ {t('白板', 'Mr. White')}: {s.white ? t('开', 'On') : t('关', 'Off')}</button>
+    </>
+  }
+  if (pub.game === 'territory' && pub.trSettings) return <>
+    <div className="font-bold">{t('轮数', 'Rounds')}</div>
+    <div className="flex gap-2">{[6, 7, 8].map((n) => <button key={n} onClick={() => send({ type: 'hostTrSettings', rounds: n })} className={pick(pub.trSettings.rounds === n)}>{n}</button>)}</div>
+  </>
+  return null
+}
+
 export function Rules({ pub, me, send }) {
   const { t } = useT()
   const ready = pub.ready.includes(me.pid)
+  const [ctl, setCtl] = useState(false)
+  const controls = me.isHost ? modeControls(pub, send, t) : null
   return (
-    <div className="flex-1 flex flex-col p-4 gap-3 overflow-auto">
-      {/* Start is easy to tap by mistake: the host can step straight back */}
-      {me.isHost && <button onClick={() => send({ type: 'hostLobby' })} className="btn bg-white/20 self-start shrink-0 !py-2 !text-base">← {t('返回大厅', 'Back to lobby')}</button>}
-      <div className="flex justify-between items-center gap-2"><span className="ribbon"><span className="cute text-2xl"><UiIcon name="book" size={1.3} /> {t('游戏规则', 'How to Play')}</span></span><MeChip p={pub.players.find((p) => p.id === me.pid)} /></div>
-      <div className="neon-card rules-card p-4 !rounded-3xl"><GameRules game={pub.game} /></div>
-      {me.isHost && pub.botSupport === 'full' && (() => { const min = MINI[pub.game]?.min ?? 2; const max = MINI[pub.game]?.max ?? 8; return (
-        <div className="flex gap-2 flex-wrap text-sm">
-          <button disabled={pub.players.length >= max} onClick={() => send({ type: 'hostAddBot' })} className="btn bg-sky-500 flex-1">＋ {t('添加电脑', 'Add Bot')}</button>
-          <button disabled={!pub.botCount} onClick={() => send({ type: 'hostRemoveBots' })} className="btn bg-rose-400 flex-1">－ {t('移除电脑', 'Remove Bots')}</button>
-          {pub.players.length < min && <button onClick={() => send({ type: 'hostFillBots' })} className="btn bg-amber-400 w-full">⚡ {t('一键补齐人数', 'Auto-fill to minimum')}</button>}
-        </div>) })()}
-      {me.isHost
-        ? <Btn3D tone="emerald" onClick={() => { send({ type: 'hostStart' }); fx.burst('confetti', { y: 0.8 }) }} className="mt-auto text-xl">{t('开始游戏', 'Start Game')} ({pub.ready.length}/{pub.players.filter((p) => pub.game !== 'poker' || p.seat !== null).length} {t('已准备', 'ready')})</Btn3D>
-        : <Btn3D tone="emerald" disabled={ready} onClick={() => send({ type: 'ready' })} className="mt-auto text-xl">{ready ? t('已准备 ✓', 'Ready ✓') : t('准备好了 👍', "I'm Ready 👍")}</Btn3D>}
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex-1 min-h-0 flex flex-col p-4 pb-2 gap-3 overflow-auto">
+        {/* Start is easy to tap by mistake: the host can step straight back */}
+        {me.isHost && <button onClick={() => send({ type: 'hostLobby' })} className="btn bg-white/20 self-start shrink-0 !py-2 !text-base">← {t('返回大厅', 'Back to lobby')}</button>}
+        <div className="flex justify-between items-center gap-2"><span className="ribbon"><span className="cute text-2xl"><UiIcon name="book" size={1.3} /> {t('游戏规则', 'How to Play')}</span></span><MeChip p={pub.players.find((p) => p.id === me.pid)} /></div>
+        <div className="neon-card rules-card p-4 !rounded-3xl"><GameRules game={pub.game} /></div>
+        {me.isHost && pub.botSupport === 'full' && (() => { const min = MINI[pub.game]?.min ?? 2; const max = MINI[pub.game]?.max ?? 8; return (
+          <div className="flex gap-2 flex-wrap text-sm">
+            <button disabled={pub.players.length >= max} onClick={() => send({ type: 'hostAddBot' })} className="btn bg-sky-500 flex-1">＋ {t('添加电脑', 'Add Bot')}</button>
+            <button disabled={!pub.botCount} onClick={() => send({ type: 'hostRemoveBots' })} className="btn bg-rose-400 flex-1">－ {t('移除电脑', 'Remove Bots')}</button>
+            {pub.players.length < min && <button onClick={() => send({ type: 'hostFillBots' })} className="btn bg-amber-400 w-full">⚡ {t('一键补齐人数', 'Auto-fill to minimum')}</button>}
+          </div>) })()}
+      </div>
+      {/* host control and Start stay in reach however long the rules are */}
+      <div className="shrink-0 flex flex-col gap-2 px-4 pt-2 pb-3">
+        {ctl && controls && <div className="rounded-3xl p-3 flex flex-col gap-2 overflow-auto text-white" style={{ background: '#1d4d52', maxHeight: '45vh' }}>{controls}</div>}
+        <div className="flex gap-2 items-stretch">
+          {controls && <button onClick={() => setCtl(!ctl)} aria-expanded={ctl} className="btn bg-indigo-600 shrink-0 !px-3 !text-base"><UiIcon name="crown" /> {t('房主控制', 'Host')} {ctl ? '▾' : '▴'}</button>}
+          {me.isHost
+            ? <Btn3D tone="emerald" onClick={() => { send({ type: 'hostStart' }); fx.burst('confetti', { y: 0.8 }) }} className="flex-1 text-xl">{t('开始游戏', 'Start Game')} ({pub.ready.length}/{pub.players.filter((p) => pub.game !== 'poker' || p.seat !== null).length} {t('已准备', 'ready')})</Btn3D>
+            : <Btn3D tone="emerald" disabled={ready} onClick={() => send({ type: 'ready' })} className="flex-1 text-xl">{ready ? t('已准备 ✓', 'Ready ✓') : t('准备好了 👍', "I'm Ready 👍")}</Btn3D>}
+        </div>
+      </div>
     </div>
   )
 }
