@@ -8,6 +8,9 @@ const T = { roll: 20000, move: 25000, wait: 2000 }
 const T_BIG = { roll: 12000, move: 18000, wait: 1500 } // 5 or more
 const SEATS = { 2: [0, 2], 3: [0, 1, 2], 4: [0, 1, 2, 3] }
 export const MAX_PLAYERS = 10
+// At 3, 5 and 6 the four corners fill unevenly, and the seats hunted most won far less often. Those players start with a
+// plane already out (tuned by simulation). seat index -> how far that plane has gone (0 = on the take-off spot).
+export const HEAD_START = { 3: { 2: 0 }, 5: { 0: 8, 1: 4, 2: 4, 4: 8 }, 6: { 0: 3, 1: 8, 2: 3, 4: 3, 5: 8 } }
 export const bigTable = (n) => n > 4
 export const planesFor = (n) => (n <= 4 ? 4 : n <= 6 ? 3 : 2)
 // planes to bring home: the setting is 2 (short game) or 4 (long game, "all of them")
@@ -68,6 +71,7 @@ export function create(ids, settings = {}, ctx) {
     tokens: Object.fromEntries(ids.map((p) => [p, Array(rules.planes).fill(-1)])), turn: ids[Math.floor(Math.random() * ids.length)],
     phase: 'roll', die: null, rollN: 0, streak: 0, sixMoved: [], movable: [], note: null, last: null, winner: null, seq: 0, events: [],
   }
+  for (const [seat, at] of Object.entries(HEAD_START[n] || {})) st.tokens[ids[seat]][0] = at
   arm(st, ctx, times(st).roll)
   return st
 }

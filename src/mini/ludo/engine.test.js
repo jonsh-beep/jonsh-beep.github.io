@@ -229,3 +229,13 @@ describe('flying chess big-table screens', () => {
     expect(seen.size).toBe(36)
   })
 })
+
+describe('head start where the corners fill unevenly', () => {
+  it('puts one plane out for the weaker seats at 3, 5 and 6, and nobody else', () => {
+    const out = (n) => { const st = E.create(ids(n), {}, ctx()); return st.order.map((p) => st.tokens[p].find((at) => at >= 0) ?? -1) }
+    expect(out(3)).toEqual([-1, -1, 0])
+    expect(out(5)).toEqual([8, 4, 4, -1, 8])
+    expect(out(6)).toEqual([3, 8, 3, -1, 3, 8])
+    for (const n of [2, 4, 7, 8, 9, 10]) expect(out(n)).toEqual(Array(n).fill(-1))
+  })
+})

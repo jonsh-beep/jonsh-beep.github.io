@@ -30,6 +30,7 @@ export function Rules({ big }) {
       <R k="目标 Goal">最先让 2 架（或 4 架，看设置）飞机到达终点的人获胜。 / First to bring 2 planes home (or 4, per settings) wins.</R>
       <R k="人数 Players">2–10 人，各玩各的。5 人起几人共用一个颜色的角：5 号和 1 号同色，依此类推。飞机还是各人的，看玩家号和头像认；同色不同人照样互撞。 / 2–10 players, everyone for themselves. From 5 players corners are shared: player 5 has player 1's colour, and so on. Planes are still your own (tell them by player number and avatar), and planes of two players knock each other even in the same colour.</R>
       <R k="大桌 Big table">5–6 人：每人 3 架，短局 2 架到家获胜，长局 3 架。7–10 人：每人 2 架，短局 1 架，长局 2 架。掷骰限 12 秒，走棋限 18 秒。 / With 5–6: 3 planes each; bring home 2 (short) or 3 (long). With 7–10: 2 planes each; bring home 1 (short) or 2 (long). 12s to roll, 18s to move.</R>
+      <R k="开局补偿 Head start">3、5、6 人时四个角分不匀，吃亏的座位开局就有 1 架飞机在路上。3 人：3 号停在起飞点。5 人：1、5 号已走 8 格，2、3 号已走 4 格。6 人：2、6 号已走 8 格，1、3、5 号已走 3 格。 / At 3, 5 and 6 the corners fill unevenly, so some seats start with one plane already out. 3 players: No. 3 on the take-off spot. 5: Nos. 1 and 5 are 8 squares on, Nos. 2 and 3 are 4 on. 6: Nos. 2 and 6 are 8 on, Nos. 1, 3 and 5 are 3 on.</R>
       <R k="起飞 Take off">掷出 5 或 6（可设为只限 6）才能起飞。掷出 6 再掷一次；连续三个 6，本回合走过的飞机回机场。 / Roll 5 or 6 (or 6 only) to take off. A 6 rolls again; three in a row sends the planes you moved back.</R>
       <R k="跳格 Jump">停在自己颜色的格子，向前跳到下一个同色格。停在虚线起点可沿航线直飞。 / Land on your colour to hop to the next one; land on the dashed line to fly across.</R>
       <R k="撞机 Knock">停到别人飞机所在的格子，把对方撞回机场。 / Land on a rival plane to send it back to its airfield.</R>

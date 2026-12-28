@@ -197,7 +197,8 @@ const ludo = {
   ],
   items: [
     ['棋盘', 'The board'],
-    ['飞机', 'Planes', `2–4 人每人 ${L.planesFor(4)} 架，5–6 人每人 ${L.planesFor(5)} 架，7–10 人每人 ${L.planesFor(7)} 架。开局都在机场。`, `${L.planesFor(4)} each with 2–4 players, ${L.planesFor(5)} with 5–6, ${L.planesFor(7)} with 7–10. All start at the airfield.`],
+    ['飞机', 'Planes', `2–4 人每人 ${L.planesFor(4)} 架，5–6 人每人 ${L.planesFor(5)} 架，7–10 人每人 ${L.planesFor(7)} 架。开局都在机场（开局补偿除外）。`, `${L.planesFor(4)} each with 2–4 players, ${L.planesFor(5)} with 5–6, ${L.planesFor(7)} with 7–10. All start at the airfield (except the head start below).`],
+    ['开局补偿（3、5、6 人）', 'Head start (3, 5 and 6 players)', '四个角分不匀时，吃亏的座位开局就有 1 架飞机在路上。3 人：3 号停在起飞点。5 人：1、5 号已走 8 格，2、3 号已走 4 格。6 人：2、6 号已走 8 格，1、3、5 号已走 3 格。', 'When the corners fill unevenly, the weaker seats start with one plane already out. 3 players: No. 3 on the take-off spot. 5: Nos. 1 and 5 are 8 squares on, Nos. 2 and 3 are 4 on. 6: Nos. 2 and 6 are 8 on, Nos. 1, 3 and 5 are 3 on.'],
     ['共用的角（5 人起）', 'Shared corners (from 5 players)', '5 号和 1 号同色，6 号和 2 号同色，依此类推：同一个起飞点、航线规则和终点跑道，但飞机各是各的。', 'Player 5 has player 1’s colour, 6 has player 2’s, and so on: the same take-off spot, hops and home lane, but each player’s planes are their own.'],
     ['怎么认飞机（5 人起）', 'Telling planes apart (from 5 players)', '每架飞机上有主人的头像。电视上的深色号牌是玩家号；手机上你自己的飞机套金圈、号牌写机号，别人的是深色玩家号。', 'Each plane carries its owner’s avatar. On the TV the dark badge is the player number; on your phone your planes have a gold ring and show the plane number, others show their player number.'],
     ['机场', 'Airfield', '起飞前和被撞回时停这里。很安全。', 'Where planes wait, and where knocked planes return. Safe.'],
