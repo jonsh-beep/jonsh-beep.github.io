@@ -2,7 +2,7 @@
 // and as soon as all of them have pressed it the game moves on (the same move as the host's skip).
 // A phase left out on purpose: anything only a few seconds long, and werewolf's night, whose length hides who is acting.
 export const WAITS = {
-  auction: ['reveal'], avalon: ['questresult', 'votereveal'], bomb: ['brief'], cabo: ['peek', 'reveal'], cashguns: ['result'],
+  auction: ['reveal'], avalon: ['questresult', 'votereveal'], bomb: ['brief'], cabo: ['peek', 'reveal'], cashguns: ['result'], court: ['result', 'news'], harem: ['reveal'],
   dimsum: ['score'], dixit: ['reveal'], doudizhu: ['handover'], ducks: ['reveal'], gate: ['result'], guessnum: ['reveal'],
   incan: ['roundend', 'roundend-final'], justone: ['reveal'], letter: ['result'], liars: ['resolve'], likely: ['reveal'],
   mahjong: ['handover'], mine: ['roundend'], ninja: ['result'], quicktap: ['reveal'], quiplash: ['reveal'], stack: ['reveal'],

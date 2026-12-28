@@ -14,6 +14,8 @@ import Subtitle from '../components/ui/Subtitle'
 import { setBgm, bgmFor } from '../utils/bgmManager'
 import MapStage from '../mini/MapStage.jsx'
 import { GameIcon } from '../components/art/Art'
+import { narrate as courtLine } from '../mini/court/index.jsx'
+import { narrate as haremLine } from '../mini/harem/index.jsx'
 
 // The big screen, drawn from the shared state alone: the TV, a second TV and a phone watching all use it.
 // The hook below is its narration, sound effects and music.
@@ -46,7 +48,9 @@ export function useTVShow(v, lang) {
     if (v.stage !== 'game' || !v.mg || v.game === 'werewolf') return
     if (mgPhase === 'over') {
       const nm = winnerNames(v)
-      const side = v.game === 'avalon' ? (v.mg.winner === 'good' ? ['好人阵营获胜！', 'Good wins!'] : ['坏人阵营获胜！', 'Evil wins!']) : null
+      const side = v.game === 'avalon' ? (v.mg.winner === 'good' ? ['好人阵营获胜！', 'Good wins!'] : ['坏人阵营获胜！', 'Evil wins!'])
+        : v.game === 'court' ? (v.mg.winner === 'court' ? ['朝廷胜！', 'The court wins!'] : ['内奸胜！', 'The traitor wins!'])
+        : v.game === 'harem' && nm ? [`${nm}封后！`, `${nm} is crowned Empress!`] : null
       say(side ? side[0] : nm ? `游戏结束，恭喜${nm}获胜！` : '游戏结束！', side ? side[1] : nm ? `Game over! Congratulations, ${nm}!` : 'Game over!', { priority: 4 })
     }
     if (v.game === 'avalon' && mgPhase === 'questresult') {
@@ -54,6 +58,8 @@ export function useTVShow(v, lang) {
       if (q) say(q.result === 'success' ? '任务成功！' : `任务失败！有${q.fails}张破坏牌。`, q.result === 'success' ? 'The quest succeeds!' : `The quest fails! ${q.fails} sabotage.`, { priority: 3 })
     }
     if (v.game === 'avalon' && mgPhase === 'vote') say('请全员对队伍投票。', 'Everyone, vote on the team.', { priority: 2 })
+    const line = v.game === 'court' ? courtLine(v.mg) : v.game === 'harem' ? haremLine(v.mg, Object.fromEntries(v.players.map((p) => [p.id, p]))) : null
+    if (line) say(line[0], line[1], { priority: 3 })
   }, [mgPhase]) // eslint-disable-line
   const bn = v.mg?.banner?.n
   useEffect(() => { if (v.game === 'monopoly' && v.mg?.banner?.text) {
@@ -152,7 +158,7 @@ export default function TVScreen({ v, t, lang, header, lobby, eggs }) {
 }
 
 // painted TV backdrops (public/assets) per game
-export const GAME_BG = { crew: 'crew-bg.jpg', siege: 'siege-bg.jpg', beacon: 'beacon-bg.jpg', watch: 'watch-bg.jpg', bazaar: 'bazaar-bg.jpg', lanterntown: 'lanterntown-bg.jpg', glasswindow: 'glasswindow-bg.jpg', island: 'island-bg.jpg', land: 'land-bg.jpg', rummy: 'rummy-bg.jpg', ludo: 'ludo-bg.jpg', market: 'machikoro-bg.jpg', architects: 'architects-bg.jpg', smallworld: 'smallworld-bg.jpg', dimsum: 'dimsum-bg.jpg', letter: 'letter-bg.jpg', gems: 'gems-bg.jpg', mine: 'mine-bg.jpg', sky: 'sky-bg.jpg', gate: 'gate-bg.jpg', tiles: 'tiles-bg.jpg', coup: 'coup-bg.jpg', stock: 'stock-bg.jpg', bomb: 'bomb-bg.jpg', liars: 'liars-bg.jpg', mirror: 'mirror-bg.jpg', fakeartist: 'fakeartist-bg.jpg', quicktap: 'quicktap-bg.jpg', ducks: 'duck-pond.jpg', battleship: 'battleship-sea.jpg', ninja: 'ninja-bg.jpg', dixit: 'dixit-bg.jpg', cabo: 'cabo-bg.jpg', wonders: 'wonders-bg.jpg', everdell: 'everdell-bg.jpg', istanbul: 'istanbul-bg.jpg', kitten: 'kitten-bg.jpg', mahjong: 'mahjong-bg.jpg', guessnum: 'guessnum-bg.jpg', chaos: 'chaos-bridge.jpg', incan: 'incan-temple.jpg', cashguns: 'cashguns-hideout.jpg', trivia: 'bluff-library.jpg', justone: 'justone-teahouse.jpg', likely: 'festival-stage.jpg', quiplash: 'festival-stage.jpg', wits: 'wits-market.jpg', idiom: 'idiom-scroll.jpg', telephone: 'idiom-scroll.jpg', werewolf: (u) => (u.phase === 'night' ? 'werewolf-night.jpg' : 'werewolf-day.jpg'), avalon: 'avalon-board.jpg', camel: 'camel-track.jpg', auction: 'auction-hall.jpg', take5: 'take5-board.jpg', codenames: 'codenames-table.jpg', wavelength: 'wavelength-stage.jpg' }
+export const GAME_BG = { harem: 'harem-bg.jpg', court: 'court-bg.jpg', crew: 'crew-bg.jpg', siege: 'siege-bg.jpg', beacon: 'beacon-bg.jpg', watch: 'watch-bg.jpg', bazaar: 'bazaar-bg.jpg', lanterntown: 'lanterntown-bg.jpg', glasswindow: 'glasswindow-bg.jpg', island: 'island-bg.jpg', land: 'land-bg.jpg', rummy: 'rummy-bg.jpg', ludo: 'ludo-bg.jpg', market: 'machikoro-bg.jpg', architects: 'architects-bg.jpg', smallworld: 'smallworld-bg.jpg', dimsum: 'dimsum-bg.jpg', letter: 'letter-bg.jpg', gems: 'gems-bg.jpg', mine: 'mine-bg.jpg', sky: 'sky-bg.jpg', gate: 'gate-bg.jpg', tiles: 'tiles-bg.jpg', coup: 'coup-bg.jpg', stock: 'stock-bg.jpg', bomb: 'bomb-bg.jpg', liars: 'liars-bg.jpg', mirror: 'mirror-bg.jpg', fakeartist: 'fakeartist-bg.jpg', quicktap: 'quicktap-bg.jpg', ducks: 'duck-pond.jpg', battleship: 'battleship-sea.jpg', ninja: 'ninja-bg.jpg', dixit: 'dixit-bg.jpg', cabo: 'cabo-bg.jpg', wonders: 'wonders-bg.jpg', everdell: 'everdell-bg.jpg', istanbul: 'istanbul-bg.jpg', kitten: 'kitten-bg.jpg', mahjong: 'mahjong-bg.jpg', guessnum: 'guessnum-bg.jpg', chaos: 'chaos-bridge.jpg', incan: 'incan-temple.jpg', cashguns: 'cashguns-hideout.jpg', trivia: 'bluff-library.jpg', justone: 'justone-teahouse.jpg', likely: 'festival-stage.jpg', quiplash: 'festival-stage.jpg', wits: 'wits-market.jpg', idiom: 'idiom-scroll.jpg', telephone: 'idiom-scroll.jpg', werewolf: (u) => (u.phase === 'night' ? 'werewolf-night.jpg' : 'werewolf-day.jpg'), avalon: 'avalon-board.jpg', camel: 'camel-track.jpg', auction: 'auction-hall.jpg', take5: 'take5-board.jpg', codenames: 'codenames-table.jpg', wavelength: 'wavelength-stage.jpg' }
 export function gameBg(g, u) { const b = GAME_BG[g]; return typeof b === 'function' ? b(u) : b }
 
 // ---- fixed 1280x720 stage, scaled to fit any TV so nothing ever overlaps ----

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { useT } from '../i18n'
 import { Avatar } from '../components/art/Avatars'
 // Small shared pieces for the mini games
@@ -68,6 +69,22 @@ export const PhoneTabs = ({ tabs, value, onChange }) => (
 )
 // The box that pops up at the bottom when this player has something to do. It never covers the page:
 // the page above it scrolls on its own.
-export const ActionDock = ({ children }) => (
-  <div className="action-dock shrink-0 flex flex-col gap-2 px-3 pt-2 pb-3 rounded-t-3xl overflow-auto" style={{ maxHeight: '62%', background: '#faf6ec', color: '#24292e', borderTop: '3px solid #e07b00', boxShadow: '0 -4px 12px rgba(0,0,0,.35)', textShadow: 'none' }}>{children}</div>
+// `tall` lets it take whatever height the turn needs, squeezing the page above instead of cutting itself off.
+export const ActionDock = ({ children, tall = false }) => (
+  <div className={`action-dock ${tall ? 'min-h-0' : 'shrink-0'} flex flex-col gap-2 px-3 pt-2 pb-3 rounded-t-3xl overflow-auto`} style={{ maxHeight: tall ? '100%' : '62%', background: '#faf6ec', color: '#24292e', borderTop: '3px solid #e07b00', boxShadow: '0 -4px 12px rgba(0,0,0,.35)', textShadow: 'none' }}>{children}</div>
 )
+// Press and hold to confirm: for the moves that should not happen by a stray tap.
+export function Hold({ onDone, className = '', children, ms = 700 }) {
+  const [on, setOn] = useState(false)
+  const timer = useRef(null)
+  const stop = () => { clearTimeout(timer.current); setOn(false) }
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const start = () => { stop(); setOn(true); timer.current = setTimeout(() => { setOn(false); onDone() }, ms) }
+  return (
+    <button type="button" onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) onDone() }} className={`btn relative shrink-0 overflow-hidden touch-none select-none ${className}`}>
+      <span className="absolute inset-y-0 left-0" style={{ background: 'rgba(0,0,0,.28)', width: on ? '100%' : 0, transition: on ? `width ${ms}ms linear` : 'none' }} />
+      <span className="relative">{children}</span>
+    </button>
+  )
+}

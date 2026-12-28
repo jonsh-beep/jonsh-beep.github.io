@@ -1,5 +1,6 @@
 import { Component } from 'react'
 import { useT } from './i18n'
+import RunningCat from './components/RunningCat'
 import { recordCrash, dropSavedGame } from './recovery'
 
 const PAUSE = 3000 // long enough to read what happened
@@ -8,7 +9,7 @@ function Notice({ stopped, message }) {
   const { t } = useT()
   return (
     <div className="h-full flex flex-col items-center justify-center gap-4 p-6 text-center">
-      <span className="text-6xl">🛠️</span>
+      <RunningCat />
       <h1 className="text-3xl">{stopped ? t('这个画面一直出错', 'This screen keeps failing') : t('出了点问题，马上自动恢复…', 'Something went wrong. Recovering…')}</h1>
       {stopped && <button className="btn bg-amber-400 text-black" onClick={() => location.reload()}>{t('重新加载', 'Reload')}</button>}
       <p className="text-xs opacity-50 max-w-lg break-words">{message}</p>

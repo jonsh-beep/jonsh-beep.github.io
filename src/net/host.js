@@ -315,7 +315,7 @@ export class Host {
     this.emit()
   }
   mgCtx(pid = null) {
-    return { pid, isHost: pid === this.hostId, now: Date.now(), online: (id) => !!this.conns[id] || this.bots.has(id), timer: (name, ms) => this.mgTimer(name, ms) }
+    return { pid, isHost: pid === this.hostId, now: Date.now(), online: (id) => !!this.conns[id] || this.bots.has(id), bot: (id) => this.bots.has(id), timer: (name, ms) => this.mgTimer(name, ms) }
   }
   mgTimer(name, ms) {
     clearTimeout(this.mgTimers[name]); delete this.mgDue[name]
