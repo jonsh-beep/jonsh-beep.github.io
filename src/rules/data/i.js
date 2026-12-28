@@ -7,7 +7,7 @@ const role = (k) => [ROLE[k][1], ROLE[k][2], ROLE[k][3], ROLE[k][4]]
 export default {
   court: {
     win: [
-      [`朝廷胜：熬过第 ${E.DAYS} 天的夜晚；或表决定罪时点中任何一名内奸。`, `The court wins by getting through the night of day ${E.DAYS}, or by convicting any traitor.`],
+      [`朝廷胜：熬过第 ${E.DAYS} 天的夜晚（4 人局是第 ${E.daysFor(4)} 天）；或表决定罪时点中任何一名内奸。`, `The court wins by getting through the night of day ${E.DAYS} (day ${E.daysFor(4)} with four players), or by convicting any traitor.`],
       [`内奸胜：国库、军力、民心任一项降到 0；敌军涨到 ${E.ENEMY_MAX}；或朝堂定错了人。`, `The traitors win if the treasury, army or morale drops to 0, if the enemy meter reaches ${E.ENEMY_MAX}, or if the court convicts the wrong person.`],
       [`定罪要过半数，从第 ${E.accuseDay(4)} 天起（7–10 人从第 ${E.accuseDay(7)} 天起）。一旦过半立刻开牌，游戏结束。`, `A conviction needs a majority, from day ${E.accuseDay(4)} (day ${E.accuseDay(7)} at 7–10 players). Once it passes the game ends at once.`],
       ['有两名或三名内奸时，抓到任何一名就算朝廷胜。', 'With two or three traitors, catching any one of them wins for the court.'],
@@ -17,8 +17,8 @@ export default {
       role('chancellor'), role('eunuch'), role('civil'), role('martial'),
       ['内奸', 'Traitor', `暗身份，加在某位官员身上。4–5 人 1 名，6–8 人 2 名，9–10 人 3 名，内奸彼此知道。办差时可以「通敌」：摸到的点作废，专长的 1 点还在，看起来像手气差。`, `A hidden side given to an official. One at 4–5 players, two at 6–8, three at 9–10; the traitors know each other. They may sabotage a task: the draw is thrown away but a specialty point still counts, so it looks like bad luck.`],
       ['朝廷数值', 'The realm'],
-      [STAT.gold[1], STAT.gold[2], `开局 ${E.START}（9 人局为 ${E.START + 1}），最高 ${E.MAX_STAT}。文臣擅长。`, `Starts at ${E.START} (${E.START + 1} at nine players), at most ${E.MAX_STAT}. Scholars are good at it.`],
-      [STAT.army[1], STAT.army[2], `开局 ${E.START - 1}（7、9、10 人局为 ${E.START}），最高 ${E.MAX_STAT}。武臣擅长。`, `Starts at ${E.START - 1} (${E.START} at seven, nine and ten players), at most ${E.MAX_STAT}. Generals are good at it.`],
+      [STAT.gold[1], STAT.gold[2], `开局 ${E.START}（4 人局为 ${E.startFor(4).gold}，9 人局为 ${E.START + 1}），最高 ${E.MAX_STAT}。文臣擅长。`, `Starts at ${E.START} (${E.startFor(4).gold} with four, ${E.START + 1} at nine players), at most ${E.MAX_STAT}. Scholars are good at it.`],
+      [STAT.army[1], STAT.army[2], `开局 ${E.START - 1}（4 人局为 ${E.startFor(4).army}，7、9、10 人局为 ${E.START}），最高 ${E.MAX_STAT}。武臣擅长。`, `Starts at ${E.START - 1} (${E.startFor(4).army} with four, ${E.START} at seven, nine and ten players), at most ${E.MAX_STAT}. Generals are good at it.`],
       [STAT.heart[1], STAT.heart[2], `开局 ${E.START}（6 人局为 ${E.START - 1}），最高 ${E.MAX_STAT}。文臣擅长。`, `Starts at ${E.START} (${E.START - 1} at six players), at most ${E.MAX_STAT}. Scholars are good at it.`],
       ['敌军', 'Enemy', `开局 0。每次夜袭得手 +1，到 ${E.ENEMY_MAX} 内奸胜。`, `Starts at 0. Each raid that gets through adds 1; at ${E.ENEMY_MAX} the traitors win.`],
       ['急报', 'Urgent news'],

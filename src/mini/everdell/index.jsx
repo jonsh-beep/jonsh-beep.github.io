@@ -41,7 +41,7 @@ export function Rules({ big }) {
     <R k="回合 Turn">三选一：派 1 名工人采集、打出 1 张牌、或进入下一季节。 / One of: send a worker to gather, play a card, or move to the next season.</R>
     <R k="出牌 Cards">手牌或公共林地的牌都能打。建筑用木材、琥珀、卵石；居民用浆果。 / Play from hand or the Meadow. Buildings cost timber, amber, pebble; critters cost berries.</R>
     <R k="配对 Pair">有了对应建筑，它的居民可免费入住一次。 / Own a building and its matching critter moves in free, once.</R>
-    <R k="人数 Players">2–10 人，各玩各的。5 人起：牌堆更大，公共林地 8 张，每个采集点可站人数一半（向上取整），限时缩短（5–6 人 40 秒，7–10 人 30 秒）。 / 2–10 players, everyone for themselves. From 5: a bigger deck, an 8-card Meadow, each spot holds half the table (rounded up), and a shorter turn (40s with 5–6, 30s with 7–10).</R>
+    <R k="人数 Players">2–10 人，各玩各的。出手顺序每一轮重新抽，起手都是 6 张。5 人起：牌堆更大，公共林地 8 张，限时缩短（5–6 人 40 秒，7–10 人 30 秒）。 / 2–10 players, everyone for themselves. The turn order is drawn afresh every round; everyone starts with 6 cards. From 5: a bigger deck, an 8-card Meadow, and a shorter turn (40s with 5–6, 30s with 7–10).</R>
     <R k="季节 Season">春→夏→秋：收回工人、多 1 名工人、绿色♻牌生产、摸 2 张。秋季再「结束」即收工。 / Spring→Summer→Autumn: workers return, +1 worker, ♻ cards produce, draw 2. After autumn you finish.</R>
     <R k="深渊版 Abyss">多两季：冬、深渊（工人最多 5 名，每季摸 3 张）。第一个人入冬时深渊裂开：出现「结晶」采集点和深渊牌，入冬后才能建。 / Two more seasons, Winter and Abyss (5 workers at most, draw 3). When the first player reaches Winter the rift opens: a crystal spot and deep cards, buildable from Winter on.</R>
     <R k="深渊牌 Deep cards">灯塔：每有一座别的建筑 +1★。灯笼鱼：每有一位别的居民 +1★。海龟长老：每有一张别的深渊牌 +1★。深渊之门值 16★。 / Lighthouse +1★ per other building. Lantern Fish +1★ per other critter. Elder Turtle +1★ per other deep card. The Gate of the Deep is worth 16★.</R>
@@ -92,8 +92,7 @@ export function Phone({ pub, me, send, t }) {
 
 // how many other players move before pid does (players who have finished are skipped)
 function turnsUntil(u, pid) {
-  const open = u.order.filter((p) => !u.done[p] || p === u.turn)
-  return (open.indexOf(pid) - open.indexOf(u.turn) + open.length) % open.length
+  return pid === u.turn ? 0 : (u.queue || []).indexOf(pid) + 1
 }
 
 // 5-10 players: two columns of compact towns under the meadow, all inside 1280x720
@@ -140,7 +139,7 @@ export function TV({ v, t, name }) {
       <div className="absolute flex justify-center gap-3" style={{ left: 5, width: 1010, top: big ? 192 : 210 }}>
         {Object.entries(E.spotsOf(u.mode)).map(([s, n]) => (
           <div key={s} className={`tvpanel flex items-center justify-center px-2 ${big ? 'flex-col' : 'gap-2'}`} style={{ width: u.mode === 'abyss' ? 190 : 232, height: 62 }}>
-            {big ? <b className="leading-6 whitespace-nowrap"><span style={{ fontSize: 20, textShadow: 'none' }}>{E.RES_INFO[s][2]}</span> {t(...E.RES_INFO[s].slice(0, 2))} +{n} <span className="text-sm opacity-70">{u.order.filter((p) => u.placed[p].includes(s)).length}/{E.spotCap(u.order.length)}</span></b> : <>
+            {big ? <b className="leading-6 whitespace-nowrap"><span style={{ fontSize: 20, textShadow: 'none' }}>{E.RES_INFO[s][2]}</span> {t(...E.RES_INFO[s].slice(0, 2))} +{n}</b> : <>
               <span style={{ fontSize: 40, textShadow: 'none' }}>{E.RES_INFO[s][2]}</span>
               <b>{t(...E.RES_INFO[s].slice(0, 2))} +{n}</b>
             </>}

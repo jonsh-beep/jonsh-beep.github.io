@@ -5,7 +5,7 @@ const ids = ['a', 'b', 'c']
 describe('wavelength', () => {
   it('scores by distance and rotates the psychic', () => {
     const st = E.create(ids, {}, ctx)
-    expect(st.rounds).toBe(3)
+    expect(st.rounds).toBe(9) // three turns each
     const ps = E.psychic(st)
     expect(E.priv(st, ps).target).toBe(st.target)
     ids.filter((i) => i !== ps).forEach((id, k) => { expect(E.priv(st, id).target).toBe(null); E.handle(st, id, { a: 'lock', value: k === 0 ? st.target : (st.target <= 50 ? st.target + 40 : st.target - 40) }, ctx) })

@@ -9,7 +9,7 @@ const ctx = (isHost = false) => ({ isHost, timer: () => {} })
 // an empty market with chosen coins, past the opening
 function table(n = 3) {
   const st = E.create(ids(n), {}, ctx())
-  Object.assign(st, { phase: 'roll', round: 1 })
+  Object.assign(st, { phase: 'roll', round: 1, line: ids(n), after: ids(n), turn: 'p0' })
   st.order.forEach((p) => { st.coins[p] = 5; st.stalls[p] = {} })
   st.landmarks = ['ferry', 'bellhall', 'lotuspond', 'stage', 'shrine']
   return st
@@ -36,7 +36,9 @@ describe('setting up', () => {
     expect(cards(st)).toEqual([72, 72])
   })
   it('three opening rounds in turn order, stalls only, then dice', () => {
-    const st = E.create(ids(2), {}, ctx())
+    const st = Object.assign(E.create(ids(2), {}, ctx()), { line: ids(2), after: ids(2), turn: 'p0' })
+    // later laps are drawn at random; hold them still for this check
+    Object.defineProperty(st, 'after', { get: () => ids(2), set: () => {}, enumerable: true })
     expect(E.handle(st, 'p0', { a: 'roll', n: 1 }, ctx())).toBeTruthy()
     st.coins.p0 = 50
     expect(E.handle(st, 'p0', { a: 'buy', k: st.landmarks[0] }, ctx())).toBeTruthy()
@@ -133,12 +135,18 @@ describe('turns', () => {
     E.handle(st, 'p0', { a: 'pass' }, ctx())
     expect(st.coins).toEqual({ p0: 5 + 1 + 2, p1: 6 })
   })
-  it('price grows with landmarks owned and the third one wins', () => {
+  it('price grows with landmarks owned; the third one starts the last round', () => {
     const st = table(3)
     expect(E.priceOf(st, 'p0', 'shrine')).toBe(12)
     st.marks.p0 = ['ferry', 'stage']; st.coins.p0 = 26; st.phase = 'buy'
     expect(E.priceOf(st, 'p0', 'shrine')).toBe(26)
     expect(E.handle(st, 'p0', { a: 'buy', k: 'shrine' }, ctx())).toBe(null)
+    // the others still get their turn in this round
+    expect([st.phase, st.turn, E.pub(st).last]).toEqual(['roll', 'p1', true])
+    for (const p of ['p1', 'p2']) {
+      rig([1], () => E.handle(st, p, { a: 'roll', n: 1 }, ctx()))
+      E.handle(st, p, { a: 'pass' }, ctx())
+    }
     expect([st.phase, st.winner]).toEqual(['over', 'p0'])
     const s = E.pub(st).scores
     expect(s.p0).toBeGreaterThan(Math.max(s.p1, s.p2))
@@ -276,4 +284,16 @@ describe('big tables (6 to 10)', () => {
       expect(renderToStaticMarkup(h(G.Rules, {}))).toContain('10 人')
     })
   }
+})
+
+describe('turn order', () => {
+  it('gives everybody one turn a lap, in an order drawn for that lap', () => {
+    const st = E.create(ids(5), {}, ctx())
+    for (let lap = 0; lap < E.SETUP_ROUNDS; lap++) {
+      const seen = []
+      for (let i = 0; i < 5; i++) { seen.push(st.turn); expect(E.handle(st, st.turn, { a: 'pass' }, ctx())).toBe(null) }
+      expect([...seen].sort()).toEqual(ids(5))
+    }
+    expect([st.phase, st.round]).toEqual(['roll', 1])
+  })
 })

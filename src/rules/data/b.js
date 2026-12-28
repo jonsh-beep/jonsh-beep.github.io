@@ -149,7 +149,7 @@ const lanterntown = {
     [`${L.BIG}–10 人时目标是 ${L.BIG_TARGET} 分，其余规则相同。`, `With ${L.BIG}–10 players the goal is ${L.BIG_TARGET} points; the rest is the same.`],
     [`最多 ${L.ROUND_CAP} 轮。到时直接比分。`, `${L.ROUND_CAP} rounds at most; then scores are compared.`],
     [`得分：石板路 1，民居 2，楼阁 4（含原来的民居），花灯 1，石桥 3，长路奖 ${L.ROAD_BONUS}。货物不算分。`, `Points: Stone Path 1, House 2, Pavilion 4 (the house included), Lantern 1, Stone Bridge 3, long road ${L.ROAD_BONUS}. Goods score nothing.`],
-    ['平分时依次比：楼阁 + 石桥的总数多 → 仓库里货多 → 回合顺序靠后的人赢。', 'Ties: more Pavilions plus Stone Bridges, then more goods, then the later player in turn order.'],
+    ['平分时依次比：楼阁 + 石桥的总数多 → 仓库里货多 → 本轮顺序靠后的人赢。', 'Ties: more Pavilions plus Stone Bridges, then more goods, then later in this round’s order.'],
   ],
   items: [
     ['货物和骰子', 'Goods and dice'],
@@ -187,7 +187,7 @@ const lanterntown = {
     ['👑 跳过 / 下一步（房主）', '👑 Skip / next (host)', '等于当前步骤时间到。', 'Same as the current step timing out.'],
   ],
   hidden: [
-    ['先手是抽签决定的，之后按固定顺序。', 'The first player is drawn at random; the order then stays fixed.'],
+    ['每一轮重新抽出手顺序，这样石桥和长路不会总被同一批人先拿走。屏幕会写下一个是谁。', 'The turn order is drawn afresh every round, so the same people do not always reach the bridges and the long road first. The screen shows who is next.'],
     [`时间：掷骰 ${sec(L.T.roll)} 秒，选骰 ${sec(L.T.dice)} 秒（每次重掷后重新计时），选金 ${sec(L.T.gold)} 秒，建造和换货 ${sec(L.T.build)} 秒。`, `Time: roll ${sec(L.T.roll)}s, dice ${sec(L.T.dice)}s (restarts after each re-roll), gold ${sec(L.T.gold)}s, build and trade ${sec(L.T.build)}s.`],
     [`${L.BIG}–10 人的时间更短：掷骰 ${sec(L.BIG_T.roll)} 秒，选骰 ${sec(L.BIG_T.dice)} 秒，选金 ${sec(L.BIG_T.gold)} 秒，建造和换货 ${sec(L.BIG_T.build)} 秒，喊价后至少留 ${sec(L.BIG_T.answer)} 秒。`, `With ${L.BIG}–10 players the clocks are shorter: roll ${sec(L.BIG_T.roll)}s, dice ${sec(L.BIG_T.dice)}s, gold ${sec(L.BIG_T.gold)}s, build and trade ${sec(L.BIG_T.build)}s, and at least ${sec(L.BIG_T.answer)}s after an offer.`],
     ['超时：自动掷骰；收下现在的骰子；系统替你选金；建造时按石桥、楼阁、民居、花灯、石板路的顺序把建得起的都建了，然后结束回合。系统不会替你换货。', 'On timeout: the dice are rolled or kept, gold is picked for you, and everything affordable is built (Bridge, Pavilion, House, Lantern, Path in that order) before the turn ends. No trades are made for you.'],
@@ -220,13 +220,13 @@ const landmarkRow = (k) => {
 
 const bazaar = {
   win: [
-    [`最先建成 ${B.WIN} 座地标的人立刻获胜。`, `The first to build ${B.WIN} landmarks wins at once.`],
+    [`有人建成 ${B.WIN} 座地标后，把这一轮走完（每人回合数一样多），然后地标最多者胜；并列就比铜钱 + 摊位原价总和。`, `Once someone has ${B.WIN} landmarks, the round is played out so everyone has had the same turns. Most landmarks wins; ties go to coins plus stall prices.`],
     [`打满 ${B.ROUND_CAP} 轮还没人建成，就比：地标数 → 铜钱 + 摊位原价总和 → 铜钱 → 座位靠后的人赢。`, `After ${B.ROUND_CAP} rounds with no winner: most landmarks, then coins plus stall prices, then coins, then the later seat.`],
   ],
   items: [
     ['开局', 'Start'],
     ['铜钱', 'Coins', `每人开局 ${B.START_COINS} 枚。用来买摊位和地标。`, `Everyone starts with ${B.START_COINS}. They buy stalls and landmarks.`],
-    ['开市采购', 'Opening buys', `掷骰子之前，按座位轮流买 ${B.SETUP_ROUNDS} 圈。每次买 1 座摊或跳过。这时不能买地标。`, `Before any dice, ${B.SETUP_ROUNDS} rounds of buying in turn: one stall or pass. No landmarks yet.`],
+    ['开市采购', 'Opening buys', `掷骰子之前轮流买 ${B.SETUP_ROUNDS} 圈。每次买 1 座摊或跳过。这时不能买地标。`, `Before any dice, ${B.SETUP_ROUNDS} rounds of buying in turn: one stall or pass. No landmarks yet.`],
     ['摊位排', 'Stall row', `分小点数（1–6）和大点数（7–12）两排。每排最多 ${B.ROW} 种，同种叠在一起。大家从这里买。`, `Two halves, small numbers (1–6) and big (7–12). Each shows up to ${B.ROW} different stalls; repeats stack. Everyone buys from them.`],
     ['本局地标', 'Landmarks this game', '7 座里随机出 5 座。全场共用。多人可以建同一种，但每人每种只能建 1 次。', '5 of the 7, drawn at random. Several players may build the same one, each only once.'],
 
@@ -255,12 +255,12 @@ const bazaar = {
     ['收钱顺序', 'Payment order', '红摊先（从掷骰人的上一家往回收），再蓝摊和绿摊（银行发），最后紫摊。钱不够就付光。', 'Red first (starting with the player before the roller, backwards), then blue and green from the bank, then purple. You pay what you have.'],
   ],
   hidden: [
-    ['先手是房间里第一个加入的人，之后按加入顺序。', 'The first player to join the room starts, then in joining order.'],
+    ['开市的每一圈和之后的每一轮，出手顺序都重新抽。屏幕会写下一个是谁。', 'The turn order is drawn afresh for every opening lap and every round. The screen shows who is next.'],
     [`时间：开市购买 ${sec(B.T.setup)} 秒，掷骰 ${sec(B.T.roll)} 秒，钟楼重掷 ${sec(B.T.reroll)} 秒，购买 ${sec(B.T.buy)} 秒。`, `Time: opening buy ${sec(B.T.setup)}s, roll ${sec(B.T.roll)}s, re-roll ${sec(B.T.reroll)}s, buy ${sec(B.T.buy)}s.`],
     ['超时：开市时系统用你的钱替你挑一座摊（没有合适的就跳过）；掷骰时自动掷，系统选 1 颗或 2 颗；重掷时保留原点数；购买时算不买（荷花池照样领钱）。', 'On timeout: in the opening a stall is bought for you with your coins (or passed); the game rolls, choosing 1 or 2 dice; a roll is kept; a purchase is skipped (Lotus Pond still pays).'],
     ['一叠摊被买光后，才会从牌堆翻新摊补到 5 种。每排共 6 种，所以总有种类暂时不在排上。', 'New cards appear only when a whole pile is bought out. Each half has 6 kinds but shows 5, so one kind is usually waiting.'],
     ['当所有人都有了同一种紫摊，它从排上和牌堆里永久撤掉。', 'Once every player owns a purple stall, it leaves the row and the deck for good.'],
-    ['建第 3 座地标马上赢，即使刚掷出对子。', 'Building your third landmark wins at once, even after doubles.'],
+    ['建了第 3 座地标后，对子也不再多走一回合；等这一轮走完才算胜负。', 'With your third landmark you get no extra turn for doubles; the winner is decided when the round ends.'],
     ['对子多走的回合：不算新的一轮；风筝台再给 1 枚；钟楼又能重掷。', 'In the extra turn from doubles: the round does not advance, the Kite Terrace pays again and the Bell Tower re-roll is back.'],
     ['土地庙按“笔”少付 1，不是按座。对手 3 座臭豆腐车这一笔只少 1。', 'The Earth God Shrine takes 1 off each charge, not each stall: a rival with 3 tofu carts gets only 1 less.'],
     ['空手补贴只看“进账”。付给红摊很多、但收到哪怕 1 枚，就不发。', 'The consolation coin looks only at income: receive even 1 and you get none, however much you paid.'],

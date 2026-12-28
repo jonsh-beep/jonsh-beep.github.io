@@ -140,9 +140,11 @@ const spectrum = {
 
 const tags = { 思念: 'Longing', 梦境: 'Dream', 自由: 'Freedom', 回家: 'Going home', 秘密: 'Secret', 时光: 'Time gone by', 温暖: 'Warmth', 远方: 'Far away', 勇气: 'Courage', 孤单: 'Lonely' }
 const cities = { 青龙城: 'Azure Dragon', 白虎城: 'White Tiger', 朱雀城: 'Vermilion Bird', 玄武城: 'Black Tortoise', 麒麟城: 'Qilin', 凤凰城: 'Phoenix', 灵龟城: 'Spirit Turtle' }
-const units = { '米 m': 'metres', 张: '', 块: '', '公里/秒 km/s': 'km/s', '公里 km': 'km', 小时: 'hours', 个: '', 格: 'squares', '升 L': 'litres', 万亿公里: 'trillion km', 百万公里: 'million km', '毫米 mm': 'mm', '亿 (×100 million)': '× 100 million', 周: 'weeks', 颗: 'teeth', 对: 'pairs' }
+const units = { '米 m': 'metres', 张: '', 块: '', '公里/秒 km/s': 'km/s', '公里 km': 'km', 小时: 'hours', 个: '', 格: 'squares', '升 L': 'litres', 万亿公里: 'trillion km', 百万公里: 'million km', '毫米 mm': 'mm', '亿 (×100 million)': '× 100 million', 周: 'weeks', 颗: 'teeth', 对: 'pairs', 分钟: 'minutes', 秒: 'seconds', 天: 'days', '°F': '°F', '°C': '°C', 种: '', 部: '', 难: 'trials', 位: '', 回: 'chapters', 斤: 'jin', 根: 'strings', 分: 'points', 点: 'pips', 年: '', '厘米 cm': 'cm', 个月: 'months', 亿年: '× 100 million years', '米/秒 m/s': 'm/s' }
 
-export const TEXT_EN = { ...likely, ...quiplash, ...telephone, ...items, ...spectrum, ...tags, ...cities }
+const more = Object.fromEntries([...MORE_QUIPS, ...MORE_LIKELY, ...MORE_SPECTRA.flatMap(([a, b, x, y]) => [[a, x], [b, y]])])
+import { MORE_LIKELY, MORE_QUIPS, MORE_SPECTRA } from '../moreQuestions.js'
+export const TEXT_EN = { ...more, ...likely, ...quiplash, ...telephone, ...items, ...spectrum, ...tags, ...cities }
 export const UNIT_EN = units
 // show text from the game in the screen's language; anything a player typed stays as it is
 export const tx = (t, s) => (s == null ? s : t(s, TEXT_EN[s] ?? s))

@@ -1,4 +1,5 @@
 // 代号 (Codenames): two teams, two spymasters, 25 words.
+import { fresh } from '../fresh'
 import { shuffle } from '../../poker/engine'
 import { CODE_WORDS } from '../../data/codenamesWords'
 import { clashes } from '../../data/english/words'
@@ -14,7 +15,7 @@ export function create(ids) {
   const colors = shuffle([...Array(9).fill(first), ...Array(8).fill(other(first)), ...Array(7).fill('neutral'), 'assassin'])
   return {
     phase: 'clue', teams, spy: { red: teams.red[0], blue: teams.blue[0] }, turn: first, first,
-    words: shuffle(CODE_WORDS).slice(0, 25), colors, revealed: Array(25).fill(false),
+    words: fresh('codenames', CODE_WORDS, 25), colors, revealed: Array(25).fill(false),
     clue: null, left: 0, log: [], winner: null, why: null, deadline: null,
   }
 }

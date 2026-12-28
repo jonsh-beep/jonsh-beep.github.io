@@ -1,3 +1,4 @@
+import { fresh } from '../fresh'
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
@@ -7,7 +8,7 @@ import { secs, byIdOf, Spectator, RulesBox, R } from '../ui'
 import { useT } from '../../i18n'
 
 export const id = 'justone', icon = '☝️', zh = '只言片语', en = 'Just One', min = 3, max = 10
-export const defaults = { rounds: 0 } // 0 = everyone guesses once
+export const defaults = { rounds: 0 } // 0 = everyone guesses equally often, at least 8 rounds
 const CLUE_MS = 45000, GUESS_MS = 40000, REVEAL_MS = 8000
 const norm = (s) => String(s || '').trim().replace(/\s+/g, '').toLowerCase()
 const same = (a, b) => a === b || (a.length > 1 && b.includes(a)) || (b.length > 1 && a.includes(b))
@@ -18,9 +19,9 @@ const givesAway = (clue, w) => {
 }
 
 export function create(ids, { rounds = 0 }, ctx) {
-  const total = rounds > 0 ? rounds : ids.length
+  const total = rounds > 0 ? rounds : ids.length * Math.ceil(8 / ids.length)
   const order = shuffle(ids)
-  const st = { phase: 'clue', round: 0, rounds: total, order, words: shuffle(CODE_WORDS).slice(0, total), clues: {}, valid: null, guess: null, score: 0, results: [], deadline: null }
+  const st = { phase: 'clue', round: 0, rounds: total, order, words: fresh('justone', CODE_WORDS, total), clues: {}, valid: null, guess: null, score: 0, results: [], deadline: null }
   startRound(st, ctx); return st
 }
 const guesser = (st) => st.order[st.round % st.order.length]
@@ -81,7 +82,7 @@ export function priv(st, pid) {
 
 export function Settings({ settings, set }) {
   const { t } = useT()
-  return <div><div className="font-bold">回合 / Rounds</div><div className="flex gap-2">{[0, 3, 5, 7].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n === 0 ? t('每人猜一次', 'Everyone once') : n}</button>)}</div></div>
+  return <div><div className="font-bold">回合 / Rounds</div><div className="flex gap-2">{[0, 8, 10, 13].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n === 0 ? t('自动', 'Auto') : n}</button>)}</div></div>
 }
 export function Rules({ big }) {
   return <RulesBox big={big}>

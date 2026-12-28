@@ -50,7 +50,7 @@ export function Rules({ big }) {
       <div className="flex flex-col gap-2">
         <R k="目标 Goal">{`盖起灯镇，最先冲到 ${TARGET} 分。有人到 ${TARGET} 分后，把这一轮走完（大家回合数一样），分最高的人赢。 / Build the town and reach ${TARGET} points. Once someone has ${TARGET}, the round is finished so everyone has had the same number of turns, and the highest score wins.`}</R>
         <R k="大桌 Big table">{`${BIG}–10 人：目标改为 ${BIG_TARGET} 分，时间更短（掷骰 ${BIG_T.roll / 1000} 秒、选骰 ${BIG_T.dice / 1000} 秒、选金 ${BIG_T.gold / 1000} 秒、建造和换货 ${BIG_T.build / 1000} 秒），石桥照样是“人数减 1”座。 / ${BIG}–10 players: the goal is ${BIG_TARGET} points and the clocks are shorter (roll ${BIG_T.roll / 1000}s, pick dice ${BIG_T.dice / 1000}s, gold ${BIG_T.gold / 1000}s, build and trade ${BIG_T.build / 1000}s). Bridges are still (players - 1).`}</R>
-        <R k="开局 Start">大家的仓库都是空的，谁先手由系统抽签决定，之后按固定顺序轮流。 / Every store starts empty. The first player is drawn at random; turns then go in a fixed order.</R>
+        <R k="开局 Start">大家的仓库都是空的，每一轮重新抽出手顺序，屏幕会写下一个是谁。 / Every store starts empty. The turn order is drawn afresh every round; the screen shows who is next.</R>
         <R k="掷骰 Roll">轮到你时掷 5 颗货物骰子。之后可以点选任意几颗重掷 1 次（每盏花灯再加 1 次）。次数用完，骰子自动收下。 / On your turn roll 5 goods dice. You may then pick any of them and re-roll once (each Lantern adds one more). When re-rolls run out the dice are collected.</R>
         <R k="货物 Faces">六个面：木、砖、米、布、石、金。金是万能面：收货时由掷骰的人决定它变成哪一种货（木、砖、米、布、石）。 / Six faces: Wood, Brick, Rice, Cloth, Stone, Gold. Gold is wild: the roller decides which good each gold die becomes.</R>
         <R k="三同 Three alike">最后的骰子里，同一种货掷出 3 颗或以上时，其他每位玩家各得 1 个这种货。金不算在内（变成什么都不算）。 / If 3 or more final dice show the same good, every other player also gets 1 of it. Gold dice never count towards this.</R>
@@ -71,7 +71,7 @@ export function Rules({ big }) {
           </div>
         ))}
         <R k="长路奖 Long road">{`第一个铺满 ${ROAD} 条石板路的人额外得 ${ROAD_BONUS} 分，整局只发一次。 / The first builder to ${ROAD} Stone Paths gets ${ROAD_BONUS} extra points, once a game.`}</R>
-        <R k="结束 End">{`最多 ${ROUND_CAP} 轮。平分时依次比：楼阁和石桥总数多、仓库货多、顺序靠后。 / ${ROUND_CAP} rounds at most. Ties: more Pavilions plus Stone Bridges, then more goods, then the later player in turn order.`}</R>
+        <R k="结束 End">{`最多 ${ROUND_CAP} 轮。平分时依次比：楼阁和石桥总数多、仓库货多、本轮顺序靠后。 / ${ROUND_CAP} rounds at most. Ties: more Pavilions plus Stone Bridges, then more goods, then later in this round's order.`}</R>
         <R k="超时 Timeouts">{`掷骰 ${E.T.roll / 1000} 秒、选骰 ${E.T.dice / 1000} 秒、选金 ${E.T.gold / 1000} 秒、建造和换货 ${E.T.build / 1000} 秒。时间到系统代打：掷骰、收下、替金挑货、把建得起的都建了，然后结束回合。 / Roll ${E.T.roll / 1000}s, pick dice ${E.T.dice / 1000}s, gold ${E.T.gold / 1000}s, build and trade ${E.T.build / 1000}s. When time runs out the game rolls, keeps, picks for gold, builds what it can and ends the turn.`}</R>
       </div>
     </div>
@@ -105,6 +105,7 @@ function eventText(e, by, t, players) {
   if (e.k === 'swap') return t(`${who(e.pid)}拿 ${STALL} 个${GOOD[e.give].zh}在杂货摊换了 1 个${GOOD[e.want].zh}`, `${who(e.pid)} swapped ${STALL} ${GOOD[e.give].en} for 1 ${GOOD[e.want].en} at the stall`)
   if (e.k === 'refused') return t(`没人接${who(e.pid)}的换货请求`, `nobody took ${who(e.pid)}'s offer`)
   if (e.k === 'final') return t(`${who(e.pid)}到了 ${targetFor(players)} 分！这一轮走完就结束`, `${who(e.pid)} has ${targetFor(players)}! The game ends after this round`)
+  if (e.k === 'draw') return t('新的一轮：出手顺序重新抽', 'New round: a new turn order is drawn')
   if (e.k === 'win') return t(`${who(e.pid)}赢了！`, `${who(e.pid)} wins!`)
   return null
 }
@@ -318,7 +319,7 @@ export function Phone({ pub, me, send, t }) {
       </div>
       <div className="flex-1 min-h-0 overflow-auto p-2 flex flex-col gap-2">
         {u.phase === 'over' ? <div className="rounded-2xl bg-amber-400/20 p-3 text-center cute text-2xl pop shrink-0">🏆 <Who p={by[u.winner]} /> {t(`赢了！${u.points[u.winner]} 分`, `wins with ${u.points[u.winner]}!`)}</div>
-          : !mine && <div className="text-center text-sm font-black opacity-90">{t('轮到', 'Now playing:')} <Who p={by[u.turn]} /></div>}
+          : !mine && <div className="text-center text-sm font-black opacity-90">{t('轮到', 'Now playing:')} <Who p={by[u.turn]} />{u.next && u.next !== u.turn && <span className="opacity-80"> · {u.next === p ? t('下一个是你', 'you are next') : <>{t('下一个', 'next')} <Who p={by[u.next]} /></>}</span>}</div>}
         {u.final && u.phase !== 'over' && <div className="rounded-xl text-center font-black text-sm py-1 shrink-0" style={{ ...card, background: '#ffd166' }}>{t(`有人到 ${goal} 分了：这一轮走完就结束！`, `Someone has ${goal}: the game ends after this round!`)}</div>}
 
         {u.phase !== 'over' && !asked && <Offer u={u} me={p} by={by} t={t} send={send} />}
@@ -396,6 +397,7 @@ export function TV({ v, t, name }) {
           <span className="cute text-2xl truncate">{t(`轮到 ${name(u.turn)}`, `${name(u.turn)}'s turn`)}</span>
           <span className="text-lg font-black whitespace-nowrap">{doing}</span>
           <span className="text-lg font-black text-amber-300 whitespace-nowrap">⏱ {secs(u.deadline)}</span>
+          {u.next && <span className="text-base font-bold whitespace-nowrap opacity-80">{u.next === u.turn ? t('新一轮还是 TA 先走', 'also starts the next round') : t(`下一个 ${name(u.next)}`, `Next: ${name(u.next)}`)}</span>}
           {u.final && <span className="rounded-full px-3 text-base font-black whitespace-nowrap" style={{ background: '#ffd166', color: INK }}>{t('最后一轮', 'Last round')}</span>}
         </>}
       </div>

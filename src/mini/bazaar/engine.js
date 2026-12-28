@@ -1,6 +1,8 @@
 // 流动夜市 Travelling Night Market: a shared row of stalls that keeps changing and five landmarks drawn anew each game.
 // Three quick opening buys, then roll one or two dice, stalls pay out, buy one thing. First to build three landmarks wins.
 // State is plain JSON; the two decks stay inside the state and never leave through pub/priv.
+// A third landmark does not end the game on the spot: the round is played out, so everybody gets the same turns.
+// The turn order is drawn afresh every round: `order` is only the seating, `line` is this round's order.
 export const defaults = {}
 
 export const START_COINS = 5
@@ -57,6 +59,8 @@ const BOOST = { all: 'ferry', own: 'stage', take: 'teahouse' }
 export const has = (st, pid, mark) => st.marks[pid].includes(mark)
 export const total = (st) => (st.dice || []).reduce((a, b) => a + b, 0)
 export const isDouble = (st) => st.dice?.length === 2 && st.dice[0] === st.dice[1]
+// somebody has all their landmarks: this is the last round
+export const lastRound = (st) => st.order.some((p) => st.marks[p].length >= WIN)
 export const landmarkPrice = (st, pid, key) => TIERS[LANDMARKS[key].tier][Math.min(st.marks[pid].length, WIN - 1)]
 export const priceOf = (st, pid, key) => (LANDMARK_KEYS.includes(key) ? landmarkPrice(st, pid, key) : STALLS[key].cost)
 export const inRow = (st, key) => !!STALL_KEYS.includes(key) && (st.row[STALLS[key].set][key] || 0) > 0
@@ -148,9 +152,9 @@ const log = (st, k, pid, extra) => { st.seq++; st.events = [...st.events.slice(-
 const arm = (st, ctx, ms) => { st.deadline = ms ? Date.now() + ms : null; ctx?.timer('t', ms || null) }
 
 export function create(ids, settings = {}, ctx) {
-  const order = ids.slice()
+  const order = ids.slice(), line = shuffle(ids)
   const st = {
-    order, phase: 'setup', turn: order[0], turnNo: 1, round: 0, setupRound: 1, extra: false, seq: 0, events: [], deadline: null,
+    order, line, after: shuffle(ids), phase: 'setup', turn: line[0], turnNo: 1, round: 0, setupRound: 1, extra: false, seq: 0, events: [], deadline: null,
     dice: null, rollNo: 0, rolledBy: null, flows: [], rerolled: false, winner: null, capped: false,
     coins: Object.fromEntries(order.map((p) => [p, START_COINS])),
     stalls: Object.fromEntries(order.map((p) => [p, {}])),
@@ -158,7 +162,7 @@ export function create(ids, settings = {}, ctx) {
     landmarks: shuffle(LANDMARK_KEYS.slice()).slice(0, 5),
     row: { low: {}, high: {} },
     deck: {},
-    ledger: [{ round: 0, by: order[0], sum: null, rows: [] }],
+    ledger: [{ round: 0, by: line[0], sum: null, rows: [] }],
   }
   for (const set of ['low', 'high']) {
     st.deck[set] = shuffle(STALL_KEYS.filter((k) => STALLS[k].set === set).flatMap((k) => Array(copiesFor(order.length)).fill(k)))
@@ -201,7 +205,7 @@ export const standings = (st) => st.order.slice().sort((a, b) =>
   st.marks[b].length - st.marks[a].length
   || (st.coins[b] + stallValue(st, b)) - (st.coins[a] + stallValue(st, a))
   || st.coins[b] - st.coins[a]
-  || st.order.indexOf(b) - st.order.indexOf(a))
+  || (st.line || st.order).indexOf(b) - (st.line || st.order).indexOf(a))
 
 function finish(st, winner, ctx) {
   st.winner = winner
@@ -210,7 +214,17 @@ function finish(st, winner, ctx) {
   arm(st, ctx, null)
 }
 
-const nextSeat = (st) => st.order[(st.order.indexOf(st.turn) + 1) % st.order.length]
+const lapDone = (st) => st.turn === (st.line || st.order).at(-1)
+function newLap(st) {
+  st.line = st.after || st.order.slice()
+  st.after = shuffle(st.order)
+}
+// who plays after this turn (null: the game ends)
+export function nextUp(st) {
+  const line = st.line || st.order, at = line.indexOf(st.turn)
+  if (at < line.length - 1) return line[at + 1]
+  return st.phase !== 'setup' && (lastRound(st) || st.round >= ROUND_CAP) ? null : (st.after || st.order)[0]
+}
 
 function startTurn(st, pid, ctx) {
   st.turn = pid
@@ -227,13 +241,14 @@ function startTurn(st, pid, ctx) {
 
 // after a buy or a pass during the opening
 function nextOpening(st, ctx) {
-  const pid = nextSeat(st)
-  if (pid === st.order[0]) st.setupRound++
+  const wrap = lapDone(st)
+  const pid = nextUp(st)
+  if (wrap) { newLap(st); st.setupRound++ }
   if (st.setupRound > SETUP_ROUNDS) {
     st.setupRound = SETUP_ROUNDS
     st.round = 1
     log(st, 'open')
-    return startTurn(st, st.order[0], ctx)
+    return startTurn(st, pid, ctx)
   }
   st.turn = pid
   st.turnNo++
@@ -244,18 +259,19 @@ function nextOpening(st, ctx) {
 function endTurn(st, ctx) {
   if (st.phase === 'setup') return nextOpening(st, ctx)
   const pid = st.turn
-  if (st.marks[pid].length >= WIN) return finish(st, pid, ctx)
-  // doubles: one more turn, never two extra in a row
-  if (isDouble(st) && !st.extra) {
+  // doubles: one more turn, never two extra in a row, and none for a market that is already complete
+  if (isDouble(st) && !st.extra && st.marks[pid].length < WIN) {
     st.extra = true
     log(st, 'again', pid)
     return startTurn(st, pid, ctx)
   }
   st.extra = false
-  const next = nextSeat(st)
-  if (next === st.order[0]) {
+  const next = nextUp(st)
+  if (lapDone(st)) {
+    if (lastRound(st)) return finish(st, standings(st)[0], ctx)
     if (st.round >= ROUND_CAP) { st.capped = true; return finish(st, standings(st)[0], ctx) }
     st.round++
+    newLap(st)
   }
   startTurn(st, next, ctx)
 }
@@ -265,8 +281,10 @@ function buy(st, pid, key, ctx) {
   st.coins[pid] -= price
   note(st, { from: pid, to: null, n: price, k: 'buy', key })
   if (LANDMARK_KEYS.includes(key)) {
+    const first = !lastRound(st)
     st.marks[pid] = [...st.marks[pid], key]
     log(st, 'mark', pid, { key })
+    if (first && lastRound(st)) log(st, 'final', pid)
   } else {
     st.stalls[pid][key] = (st.stalls[pid][key] || 0) + 1
     const set = STALLS[key].set
@@ -331,7 +349,7 @@ export function pub(st) {
     phase: st.phase, order: st.order, turn: st.turn, turnNo: st.turnNo, round: st.round, setupRound: st.setupRound, extra: st.extra, deadline: st.deadline,
     coins: st.coins, stalls: st.stalls, marks: st.marks, landmarks: st.landmarks, row: st.row,
     deckLeft: { low: st.deck.low.length, high: st.deck.high.length },
-    dice: st.dice, rollNo: st.rollNo, rolledBy: st.rolledBy, flows: st.flows, winner: st.winner, capped: st.capped, events: st.events, ledger: st.ledger,
+    dice: st.dice, rollNo: st.rollNo, rolledBy: st.rolledBy, flows: st.flows, winner: st.winner, capped: st.capped, last: st.phase !== 'over' && lastRound(st), next: st.phase === 'over' ? null : nextUp(st), events: st.events, ledger: st.ledger,
     scores: Object.fromEntries(st.order.map((p) => [p, st.marks[p].length * 10 + (st.winner === p ? 5 : 0)])),
   }
 }

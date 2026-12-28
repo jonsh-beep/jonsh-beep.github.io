@@ -1,3 +1,5 @@
+import { MORE_QUIPS } from '../../data/moreQuestions'
+import { fresh } from '../fresh'
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
@@ -8,12 +10,12 @@ import { word } from '../../data/english/words'
 // prompts, the no-answer placeholder and computer players' quips follow the screen's language
 const said = (t, s) => word(t, tx(t, s))
 export const id = 'quiplash', icon = '🤣', zh = '脑洞吐槽王', en = 'Quip Battle', min = 3, max = 12
-export const defaults = { rounds: 1 }
+export const defaults = { rounds: 3 }
 const WRITE_MS = 90000, VOTE_MS = 25000, REVEAL_MS = 7000
-export const PROMPTS = ['老板最不想在年会上听到的一句话', '最烂的超能力', '外卖小哥打开门时最尴尬的画面', '妈妈给你的微信备注', '不适合出现在相亲自我介绍里的一句话', '火锅店里最让人崩溃的事', '一个永远卖不出去的产品', '外星人对地球人的第一印象', '最不该在电梯里说的话', '宠物心里的 OS', '考试时最不想看到的题目', '一个很烂的冰淇淋口味', '男朋友/女朋友说「没事」之后的真实想法', '健身房里最尴尬的瞬间', '一家倒闭的餐厅的名字', '最糟糕的结婚誓词', '在飞机上最不想听到的广播', '你的人生电影名字', '最没用的 APP', '用一句话形容周一早上', '圣诞老人辞职的真正原因', '手机电量 1% 时的心情', '最让人尴尬的家庭群消息', '最差的求职理由', '一个会让人立刻拉黑你的朋友圈文案', '超市促销广播里最离谱的话', '不应该出现在菜单上的菜名', '孙悟空取经路上最想吐槽的事', '最奇怪的快递内容', '会议上最让人想睡觉的一句话', '下辈子你想成为什么（别太正经）', '一个很糟糕的网名', '电影里最不真实的一幕', '婆婆/岳母最常说的一句话', '加班到凌晨的你对老板的内心独白']
+export const PROMPTS = ['老板最不想在年会上听到的一句话', '最烂的超能力', '外卖小哥打开门时最尴尬的画面', '妈妈给你的微信备注', '不适合出现在相亲自我介绍里的一句话', '火锅店里最让人崩溃的事', '一个永远卖不出去的产品', '外星人对地球人的第一印象', '最不该在电梯里说的话', '宠物心里的 OS', '考试时最不想看到的题目', '一个很烂的冰淇淋口味', '男朋友/女朋友说「没事」之后的真实想法', '健身房里最尴尬的瞬间', '一家倒闭的餐厅的名字', '最糟糕的结婚誓词', '在飞机上最不想听到的广播', '你的人生电影名字', '最没用的 APP', '用一句话形容周一早上', '圣诞老人辞职的真正原因', '手机电量 1% 时的心情', '最让人尴尬的家庭群消息', '最差的求职理由', '一个会让人立刻拉黑你的朋友圈文案', '超市促销广播里最离谱的话', '不应该出现在菜单上的菜名', '孙悟空取经路上最想吐槽的事', '最奇怪的快递内容', '会议上最让人想睡觉的一句话', '下辈子你想成为什么（别太正经）', '一个很糟糕的网名', '电影里最不真实的一幕', '婆婆/岳母最常说的一句话', '加班到凌晨的你对老板的内心独白', ...MORE_QUIPS.map((x) => x[0])]
 
-export function create(ids, { rounds = 1 }, ctx) {
-  const st = { phase: 'write', round: 1, rounds, order: shuffle(ids), scores: Object.fromEntries(ids.map((i) => [i, 0])), prompts: shuffle(PROMPTS), pi: 0, mus: [], m: 0, last: null, deadline: null }
+export function create(ids, { rounds = 3 }, ctx) {
+  const st = { phase: 'write', round: 1, rounds, order: shuffle(ids), scores: Object.fromEntries(ids.map((i) => [i, 0])), prompts: fresh('quiplash', PROMPTS, ids.length * rounds), pi: 0, mus: [], m: 0, last: null, deadline: null }
   startWrite(st, ctx); return st
 }
 const arm = (st, ms, ctx) => { st.deadline = ms ? Date.now() + ms : null; ctx?.timer('t', ms || null) }
@@ -80,7 +82,7 @@ export function priv(st, pid) {
 }
 
 export function Settings({ settings, set }) {
-  return <div><div className="font-bold">轮数 / Rounds</div><div className="flex gap-2">{[1, 2].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div></div>
+  return <div><div className="font-bold">轮数 / Rounds</div><div className="flex gap-2">{[2, 3, 4, 5].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div></div>
 }
 export function Rules({ big }) {
   return <RulesBox big={big}>

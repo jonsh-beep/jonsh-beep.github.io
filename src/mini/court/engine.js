@@ -41,7 +41,10 @@ export const traitorCount = (n) => (n >= 9 ? 3 : n >= 6 ? 2 : 1)
 export const checksFor = (n) => (n >= 6 ? 2 : 1)
 // the realm opens by table size so that either side wins about half the time (sim.js): the army is one short at
 // every table but 7, 9 and 10, morale too at six, and at nine the treasury has one to spare
-export const startFor = (n) => ({ gold: n === 9 ? START + 1 : START, army: n === 7 || n >= 9 ? START : START - 1, heart: n === 6 ? START - 1 : START })
+// four officials have their own numbers (tuned by simulation: at seven days the court won too often)
+export const startFor = (n) => (n === 4 ? { gold: START - 1, army: START + 1, heart: START }
+  : { gold: n === 9 ? START + 1 : START, army: n === 7 || n >= 9 ? START : START - 1, heart: n === 6 ? START - 1 : START })
+export const daysFor = (n) => (n === 4 ? DAYS + 1 : DAYS) // the night that ends the game for the court
 export const messengerFor = (n) => n >= 7 // the first gate held captures a messenger, who names names
 // from seven up there is more than one traitor to aim at, so the court must wait a day longer before it may convict
 export const accuseDay = (n) => (n >= 7 ? 4 : 3)
@@ -209,7 +212,7 @@ function dusk(st, ctx) {
 function afterNews(st, ctx) {
   const f = fallen(st)
   if (f) return finish(st, 'traitor', f, ctx)
-  if (st.day >= DAYS) return finish(st, 'court', 'survived', ctx)
+  if (st.day >= daysFor(st.officials.length)) return finish(st, 'court', 'survived', ctx)
   st.day += 1
   st.turn += 1
   st.lastJailed = st.jailed

@@ -1,4 +1,5 @@
 // [question with ____, true answer, alt answers accepted as "too close to the truth"]
+import { MORE_FACTS } from './moreQuestions.js'
 export const FACTS = [
   ['章鱼有____颗心脏。', '3', ['三']],
   ['蜂蜜永远不会____。', '变质', ['腐坏', '坏', '腐烂']],
@@ -141,5 +142,5 @@ export const FACTS = [
   ['铅笔芯的主要成分是____和黏土。', '石墨', []],
   ['提出万有引力定律的科学家是____。', '牛顿', ['艾萨克·牛顿']],
   ['发明了实用白炽灯并常被提起的美国发明家是____。', '爱迪生', []],
-  ['DNA 的结构形状是双____。', '螺旋', ['螺旋结构']],
+  ['DNA 的结构形状是双____。', '螺旋', ['螺旋结构']], ...MORE_FACTS.map(([q, a, alts]) => [q, a, alts]),
 ]

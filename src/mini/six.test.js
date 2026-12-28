@@ -96,13 +96,13 @@ describe('七灵古都', () => {
 
 describe('妖灵幽谷', () => {
   it('lets a critter in free once when its building is there', () => {
-    const st = V.create(ids(2), {}, ctx)
+    const st = Object.assign(V.create(ids(2), {}, ctx), { line: ids(2), after: ids(2), turn: 'p1' })
     st.city.p1 = [{ uid: 900, k: 'mine' }]; st.hand.p1 = [{ uid: 901, k: 'mole' }, { uid: 902, k: 'mole' }]
     expect(V.handle(st, 'p1', { a: 'play', from: 'hand', uid: 901 }, ctx)).toBeNull()
     expect(V.freeBuilding(st, 'p1', { k: 'mole' })).toBeNull()
   })
   it('a new season returns workers, adds one and pays production', () => {
-    const st = V.create(ids(2), {}, ctx)
+    const st = Object.assign(V.create(ids(2), {}, ctx), { line: ids(2), after: ids(2), turn: 'p1' })
     st.city.p1 = [{ uid: 900, k: 'farm' }]; st.placed.p1 = ['timber', 'resin']
     V.handle(st, 'p1', { a: 'season' }, ctx)
     expect([st.season.p1, st.workers.p1, st.placed.p1.length, st.res.p1.berry]).toEqual([1, 3, 0, 1])

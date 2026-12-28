@@ -1,6 +1,8 @@
 // English for 瞎编大王: keyed by the Chinese question in triviaFacts.js.
 // [question, answer, ...other answers that count as the truth]
+import { MORE_FACTS } from '../moreQuestions.js'
 export const FACT_EN = {
+  ...Object.fromEntries(MORE_FACTS.map(([q, , , ...en]) => [q, en])),
   '章鱼有____颗心脏。': ['An octopus has ____ hearts.', '3', 'three'],
   '蜂蜜永远不会____。': ['Honey never ____.', 'spoils', 'goes bad', 'expires', 'rots', 'go off'],
   '金星上的一天比它的一年还____。': ['A day on Venus is even ____ than its year.', 'longer', 'long'],

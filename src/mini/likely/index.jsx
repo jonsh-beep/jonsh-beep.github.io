@@ -1,16 +1,18 @@
+import { MORE_LIKELY } from '../../data/moreQuestions'
+import { fresh } from '../fresh'
 import { shuffle } from '../../poker/engine'
 import { Avatar } from '../../components/art/Avatars'
 import { secs, byIdOf, Scores, TVPanel, PlayerGrid, Spectator, RulesBox, R, Faces } from '../ui'
 import { tx } from '../../data/english/prompts'
 
 export const id = 'likely', icon = '👉', zh = '谁最可能', en = 'Most Likely To', min = 3, max = 12
-export const defaults = { rounds: 8 }
-export const QS = ['谁最可能睡过头迟到？', '谁最可能在 KTV 抢麦不放？', '谁最可能中彩票后消失？', '谁最可能把手机掉进马桶？', '谁最可能成为网红？', '谁最可能半夜偷吃冰箱里的东西？', '谁最可能忘记自己的生日？', '谁最可能在电影院哭得最大声？', '谁最可能和陌生人聊一个小时？', '谁最可能被骗去买保健品？', '谁最可能一个人去旅行？', '谁最可能把外卖点错地址？', '谁最可能最先结婚？', '谁最可能在海底捞跳舞？', '谁最可能花一整天打游戏？', '谁最可能在地铁上睡着坐过站？', '谁最可能养十只猫？', '谁最可能成为亿万富翁？', '谁最可能在婚礼上哭到停不下来？', '谁最可能为了省钱走十公里？', '谁最可能把微信发错群？', '谁最可能说「我马上到」但还在床上？', '谁最可能在吃火锅时把锅底烧干？', '谁最可能在荒岛上活得最久？', '谁最可能收藏一堆没用的东西？', '谁最可能和前任还是朋友？', '谁最可能吵架吵赢但事后后悔？', '谁最可能在公司年会上表演节目？', '谁最可能对着宠物说话说一整天？', '谁最可能深夜发朋友圈后又秒删？', '谁最可能在购物节剁手最多？', '谁最可能被外星人带走？', '谁最可能当上老板？', '谁最可能为了追星疯狂？', '谁最可能把厨房烧了？', '谁最可能在会议上睡着？', '谁最可能迷路迷到天黑？', '谁最可能把钥匙锁在屋里？', '谁最可能在一夜之间改变发型？', '谁最可能是最后一个回消息的人？']
+export const defaults = { rounds: 12 }
+export const QS = ['谁最可能睡过头迟到？', '谁最可能在 KTV 抢麦不放？', '谁最可能中彩票后消失？', '谁最可能把手机掉进马桶？', '谁最可能成为网红？', '谁最可能半夜偷吃冰箱里的东西？', '谁最可能忘记自己的生日？', '谁最可能在电影院哭得最大声？', '谁最可能和陌生人聊一个小时？', '谁最可能被骗去买保健品？', '谁最可能一个人去旅行？', '谁最可能把外卖点错地址？', '谁最可能最先结婚？', '谁最可能在海底捞跳舞？', '谁最可能花一整天打游戏？', '谁最可能在地铁上睡着坐过站？', '谁最可能养十只猫？', '谁最可能成为亿万富翁？', '谁最可能在婚礼上哭到停不下来？', '谁最可能为了省钱走十公里？', '谁最可能把微信发错群？', '谁最可能说「我马上到」但还在床上？', '谁最可能在吃火锅时把锅底烧干？', '谁最可能在荒岛上活得最久？', '谁最可能收藏一堆没用的东西？', '谁最可能和前任还是朋友？', '谁最可能吵架吵赢但事后后悔？', '谁最可能在公司年会上表演节目？', '谁最可能对着宠物说话说一整天？', '谁最可能深夜发朋友圈后又秒删？', '谁最可能在购物节剁手最多？', '谁最可能被外星人带走？', '谁最可能当上老板？', '谁最可能为了追星疯狂？', '谁最可能把厨房烧了？', '谁最可能在会议上睡着？', '谁最可能迷路迷到天黑？', '谁最可能把钥匙锁在屋里？', '谁最可能在一夜之间改变发型？', '谁最可能是最后一个回消息的人？', ...MORE_LIKELY.map((x) => x[0])]
 const VOTE_MS = 30000, REVEAL_MS = 7000
 
-export function create(ids, { rounds = 8 }, ctx) {
+export function create(ids, { rounds = 12 }, ctx) {
   const total = Math.min(rounds, QS.length)
-  const st = { phase: 'vote', round: 0, rounds: total, order: ids.slice(), qs: shuffle(QS).slice(0, total), votes: {}, scores: Object.fromEntries(ids.map((i) => [i, 0])), last: null, deadline: null }
+  const st = { phase: 'vote', round: 0, rounds: total, order: ids.slice(), qs: fresh('likely', QS, total), votes: {}, scores: Object.fromEntries(ids.map((i) => [i, 0])), last: null, deadline: null }
   arm(st, VOTE_MS, ctx); return st
 }
 const arm = (st, ms, ctx) => { st.deadline = ms ? Date.now() + ms : null; ctx?.timer('t', ms || null) }
@@ -37,7 +39,7 @@ export const pub = (st) => ({ phase: st.phase, round: st.round, rounds: st.round
 export const priv = (st, pid) => (st.order.includes(pid) ? { vote: st.votes[pid] || null } : null)
 
 export function Settings({ settings, set }) {
-  return <div><div className="font-bold">题数 / Questions</div><div className="flex gap-2">{[5, 8, 12, 20].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div></div>
+  return <div><div className="font-bold">题数 / Questions</div><div className="flex gap-2">{[8, 12, 20, 30].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div></div>
 }
 export function Rules({ big }) {
   return <RulesBox big={big}>

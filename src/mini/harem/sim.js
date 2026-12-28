@@ -31,7 +31,11 @@ export function play(n, settings = {}, habits = {}, tweak = null) {
   let guard = 0, counted = 0
   while (st.phase !== 'over' && guard++ < 4000) {
     let moved = false
-    for (const p of st.order) {
+    // players choose at the same time, so ask them in a new order each pass: always asking in seat order
+    // made some seats look much stronger than they are
+    const asked = [...st.order]
+    for (let i = asked.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [asked[i], asked[j]] = [asked[j], asked[i]] }
+    for (const p of asked) {
       let m = E.botMove(st, p)
       if (m && habits[p]) m = habits[p](st, p, m)
       if (!m) continue

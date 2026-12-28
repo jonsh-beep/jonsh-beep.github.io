@@ -21,7 +21,7 @@ export function Settings({ settings, set }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="font-bold">题数 / Questions</div>
-      <div className="flex gap-2">{[3, 5, 8, 12].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div>
+      <div className="flex gap-2">{[5, 8, 12, 20].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div>
     </div>
   )
 }

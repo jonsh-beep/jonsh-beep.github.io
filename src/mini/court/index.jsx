@@ -53,7 +53,7 @@ export function whyText(u, by, t) {
   if (u.why === 'wrong') return t(`朝堂错判了 ${nameOf(by, u.accused)}，忠良蒙冤。`, `The court convicted ${nameOf(by, u.accused)}, who was loyal.`)
   if (u.why === 'collapse') return t('朝廷有一项耗尽，天下大乱。', 'The realm ran dry and fell into chaos.')
   if (u.why === 'invasion') return t('敌军兵临城下。', 'The enemy reached the walls.')
-  return t('熬过七天，朝廷稳住了！', 'Seven days survived. The court stands!')
+  return t('熬过了期限，朝廷稳住了！', 'The court held out. It stands!')
 }
 // who said a number that was not true, and what each traitor really did, for the post-game argument
 export function recap(u) {
@@ -69,7 +69,7 @@ export function recap(u) {
 
 export function Rules({ big }) {
   return <RulesBox big={big}>
-    <R k="目标 Goal">朝廷撑过 7 天，或投票定罪抓到任何一名内奸就赢。国库、军力、民心任一归零，敌军满 3，或定错人，内奸赢。 / The court wins by lasting 7 days or convicting any traitor. The traitors win if a stat hits 0, the enemy meter reaches 3, or the court convicts the wrong person.</R>
+    <R k="目标 Goal">朝廷撑过 7 天（4 人局 8 天），或投票定罪抓到任何一名内奸就赢。国库、军力、民心任一归零，敌军满 3，或定错人，内奸赢。 / The court wins by lasting 7 days (8 with four) or convicting any traitor. The traitors win if a stat hits 0, the enemy meter reaches 3, or the court convicts the wrong person.</R>
     <R k="内奸 Traitors">4–5 人 1 名，6–8 人 2 名，9–10 人 3 名，彼此知道。 / 1 at 4–5 players, 2 at 6–8, 3 at 9–10. They know each other.</R>
     <R k="值日 Duty">没有皇帝。大家轮流值日：挑 2 张奏折（漏掉的那项 -1）、把所有官员派出去、点 2 名更夫。 / No emperor. Officials take turns on duty: pick 2 petitions (the third stat loses 1), send everyone, name 2 watchmen.</R>
     <R k="表决 Vote">全体投「准 / 驳」，过半驳回就换人重拟（每天一次）。同时可投下狱一天（第 2 天起）或定罪（第 3 天起，7–10 人第 4 天起）。投了什么全部公开。 / Everyone votes. A majority can turn the decree down (once a day), lock someone up (from day 2) or convict (from day 3; day 4 at 7–10). All votes are shown.</R>
@@ -420,7 +420,7 @@ export function Phone({ pub, me, send, t }) {
               : <>🙈<br />{t('按住看暗身份', 'Hold for your secret side')}</>}
           </button>
         </div>
-        <div className="text-center text-sm font-black">{t(`第 ${u.day}/${E.DAYS} 天`, `Day ${u.day}/${E.DAYS}`)} · {t(...PHASE[u.phase])} {u.phase !== 'over' && `· 📌 ${nameOf(by, u.duty)}`} {u.deadline ? <span className="text-amber-300">⏱ {secs(u.deadline)}s</span> : null}</div>
+        <div className="text-center text-sm font-black">{t(`第 ${u.day}/${E.daysFor(u.officials.length)} 天`, `Day ${u.day}/${E.daysFor(u.officials.length)}`)} · {t(...PHASE[u.phase])} {u.phase !== 'over' && `· 📌 ${nameOf(by, u.duty)}`} {u.deadline ? <span className="text-amber-300">⏱ {secs(u.deadline)}s</span> : null}</div>
         <Stats u={u} t={t} />
       </div>
 
@@ -455,7 +455,7 @@ export function TV({ v, t }) {
   const up = u.officials.length - (u.jailed ? 1 : 0)
   const packed = u.officials.length > 8
   return <>
-    <div className="absolute cute text-3xl" style={{ left: 40, top: 66, ...shadow }}>🏯 {t(`第 ${u.day}/${E.DAYS} 天`, `Day ${u.day}/${E.DAYS}`)} · {t(...PHASE[u.phase])}</div>
+    <div className="absolute cute text-3xl" style={{ left: 40, top: 66, ...shadow }}>🏯 {t(`第 ${u.day}/${E.daysFor(u.officials.length)} 天`, `Day ${u.day}/${E.daysFor(u.officials.length)}`)} · {t(...PHASE[u.phase])}</div>
     <div className="absolute cute text-3xl" style={{ left: 520, top: 66, ...shadow }}>{u.deadline ? `⏱ ${secs(u.deadline)}s` : u.phase === 'vote' ? `🗳️ ${u.voted.length}/${u.officials.length}` : ''}</div>
     {u.phase !== 'over' && <div className="absolute cute text-2xl" style={{ right: 40, top: 70, ...shadow }}>📌 {t('值日', 'On duty')} {nameOf(by, u.duty)}</div>}
     <div className="absolute" style={{ left: 40, top: 112, width: 1200 }}><Stats u={u} t={t} tv /></div>

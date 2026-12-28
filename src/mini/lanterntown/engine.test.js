@@ -6,10 +6,10 @@ import * as G from './index.jsx'
 
 const ids = (n) => Array.from({ length: n }, (_, i) => 'bot-' + (i + 1))
 const ctx = (isHost = false) => ({ isHost, timer: () => {} })
-// a fresh game with a known first player (the draw is random)
+// a fresh game with a known turn order (it is drawn at random)
 function fresh(n = 3) {
-  const r = Math.random; Math.random = () => 0
-  try { return E.create(ids(n), {}, ctx()) } finally { Math.random = r }
+  const st = E.create(ids(n), {}, ctx())
+  return Object.assign(st, { line: ids(n), after: ids(n), turn: ids(n)[0] })
 }
 const [A, B, C] = ids(3)
 // set the dice the next throws show, in order

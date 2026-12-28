@@ -1,3 +1,5 @@
+import { MORE_NUMBERS } from '../../data/moreQuestions'
+import { fresh } from '../fresh'
 import { useState } from 'react'
 import { Avatar } from '../../components/art/Avatars'
 import { shuffle } from '../../poker/engine'
@@ -5,7 +7,7 @@ import { secs, byIdOf, TVPanel, Spectator, RulesBox, R, Who } from '../ui'
 import { UNIT_EN } from '../../data/english/prompts'
 
 export const id = 'wits', icon = '🎰', zh = '估价大王', en = 'Wits & Wagers', min = 3, max = 12
-export const defaults = { rounds: 6 }
+export const defaults = { rounds: 8 }
 const GUESS_MS = 40000, BET_MS = 35000, REVEAL_MS = 10000
 // [中文, English, 单位/unit, 答案/answer]
 export const QS = [
@@ -17,12 +19,12 @@ export const QS = [
   ['中国长城（含各朝代）总长约多少公里？', 'Total length of the Great Wall (all dynasties)?', '公里 km', 21196], ['一光年约等于多少万亿公里？', 'One light-year in trillion km?', '万亿公里', 9.46], ['标准足球场（国际比赛）长度约多少米？', 'Typical pitch length for international matches?', '米 m', 105],
   ['地球上有多少个大洲（按七大洲算）？', 'Continents on Earth?', '个', 7], ['一副麻将（标准）有多少张牌？', 'Tiles in a standard mahjong set?', '张', 144], ['成年人一般有多少颗恒牙（不含智齿）？', 'Adult permanent teeth without wisdom teeth?', '颗', 28],
   ['太阳到地球平均距离约多少百万公里？', 'Earth–Sun distance in million km?', '百万公里', 150], ['一个标准乒乓球直径是多少毫米？', 'Diameter of a ping-pong ball in mm?', '毫米 mm', 40], ['世界人口约有多少亿（2022年底突破）？', 'World population in hundred millions (passed late 2022)?', '亿 (×100 million)', 80],
-  ['一年中有多少个周？（约，整数）', 'Weeks in a year (rounded)?', '周', 52], ['标准魔方六个面一共有多少个色块？', 'Stickers on a standard Rubik’s cube (all faces)?', '个', 54], ['人类DNA有多少对染色体？', 'Chromosome pairs in humans?', '对', 23],
+  ['一年中有多少个周？（约，整数）', 'Weeks in a year (rounded)?', '周', 52], ['标准魔方六个面一共有多少个色块？', 'Stickers on a standard Rubik’s cube (all faces)?', '个', 54], ['人类DNA有多少对染色体？', 'Chromosome pairs in humans?', '对', 23], ...MORE_NUMBERS,
 ]
 const rnd2 = (x) => Math.round(x * 100) / 100
 
-export function create(ids, { rounds = 6 }, ctx) {
-  const st = { order: ids.slice(), scores: Object.fromEntries(ids.map((p) => [p, 0])), rounds, round: 0, qs: shuffle(QS.map((_, i) => i)), phase: 'guess', guesses: {}, bets: {}, board: [], res: null, deadline: null, winner: null }
+export function create(ids, { rounds = 8 }, ctx) {
+  const st = { order: ids.slice(), scores: Object.fromEntries(ids.map((p) => [p, 0])), rounds, round: 0, qs: fresh('wits', QS.map((_, i) => i), rounds, (i) => QS[i][0]), phase: 'guess', guesses: {}, bets: {}, board: [], res: null, deadline: null, winner: null }
   startRound(st, ctx); return st
 }
 function startRound(st, ctx) { st.q = QS[st.qs[st.round]]; st.guesses = {}; st.bets = {}; st.board = []; st.res = null; st.phase = 'guess'; st.deadline = Date.now() + GUESS_MS; ctx?.timer('t', GUESS_MS) }
@@ -69,7 +71,7 @@ export const pub = (st) => ({
 export const priv = (st, pid) => (st.order.includes(pid) ? { guess: st.guesses[pid] ?? null, bet: st.bets[pid] || null } : null)
 
 export function Settings({ settings, set }) {
-  return <div><div className="font-bold">题数 / Questions</div><div className="flex gap-2">{[4, 6, 8].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div></div>
+  return <div><div className="font-bold">题数 / Questions</div><div className="flex gap-2">{[6, 8, 12, 16].map((n) => <button key={n} onClick={() => set({ rounds: n })} className={`flex-1 rounded-xl py-2 font-black ${settings.rounds === n ? 'bg-amber-400 text-[#35165f]' : 'bg-white/15'}`}>{n}</button>)}</div></div>
 }
 export function Rules({ big }) {
   return <RulesBox big={big}>

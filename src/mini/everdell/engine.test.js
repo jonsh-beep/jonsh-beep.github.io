@@ -43,20 +43,20 @@ describe('spirit glade at big tables', () => {
   it('keeps the original numbers for 2-4', () => {
     for (let n = 2; n <= 4; n++) {
       const st = V.create(ids(n), {}, ctx)
-      expect(st.order.map((p) => st.hand[p].length)).toEqual([5, 6, 7, 8].slice(0, n))
-      expect([st.meadow.length, st.deck.length + st.meadow.length + st.order.reduce((s, p) => s + st.hand[p].length, 0), V.spotCap(n), V.turnMs(n), V.turnCapFor('standard', n)]).toEqual([6, 96, n <= 2 ? 1 : 2, 60000, 300])
+      expect(st.order.map((p) => st.hand[p].length)).toEqual(Array(n).fill(6))
+      expect([st.meadow.length, st.deck.length + st.meadow.length + st.order.reduce((s, p) => s + st.hand[p].length, 0), V.turnMs(n), V.turnCapFor('standard', n)]).toEqual([6, 96, 60000, 300])
     }
   })
-  for (const [n, hands, cards, cap, ms] of [[5, [5, 5, 6, 7, 8], 128, 3, 40000], [10, [5, 5, 5, 6, 6, 7, 7, 7, 8, 8], 240, 5, 30000]]) {
-    it(`deals and shares spots for ${n} players`, () => {
+  for (const [n, hands, cards, ms] of [[5, Array(5).fill(6), 128, 40000], [10, Array(10).fill(6), 240, 30000]]) {
+    it(`deals ${n} players and lets all of them use one spot`, () => {
       const st = V.create(ids(n), {}, ctx)
       expect(st.order.map((p) => st.hand[p].length)).toEqual(hands)
       expect(st.meadow).toHaveLength(8)
       expect(st.deck.length + 8 + hands.reduce((a, b) => a + b)).toBe(cards)
       expect(V.turnMs(n)).toBe(ms)
-      st.order.slice(0, cap).forEach((p) => { st.turn = p; expect(V.handle(st, p, { a: 'work', spot: 'pebble' }, ctx)).toBeNull() })
-      expect(V.spotOpen(st, st.order[cap], 'pebble')).toBe(false)
-      expect(V.spotOpen(st, st.order[cap], 'timber')).toBe(true)
+      st.order.forEach((p) => { st.turn = p; expect(V.handle(st, p, { a: 'work', spot: 'pebble' }, ctx)).toBeNull() })
+      expect(V.spotOpen(st, st.order[0], 'pebble')).toBe(false) // one of your own a season
+      expect(V.spotOpen(st, st.order[0], 'timber')).toBe(true)
     })
     it(`finishes whole games with ${n} players, in both editions`, () => {
       for (const mode of ['standard', 'abyss']) for (let g = 0; g < 10; g++) {
@@ -73,7 +73,7 @@ describe('spirit glade at big tables', () => {
     const run = (n) => {
       const st = V.create(ids(n), { mode: 'abyss' }, ctx)
       st.city.p1 = [{ k: 'mine' }, { k: 'farm' }]; st.city.p2 = [{ k: 'inn' }]
-      st.order.forEach((p) => { st.done[p] = true }); st.done.p1 = false; st.season.p1 = 4
+      st.order.forEach((p) => { st.done[p] = true }); st.done.p1 = false; st.season.p1 = 4; st.turn = 'p1'
       V.handle(st, 'p1', { a: 'season' }, ctx)
       return st
     }
@@ -83,5 +83,18 @@ describe('spirit glade at big tables', () => {
     expect(V.scoreOf(big, 'p2')).toBe(V.cityScore(big.city.p2) + V.AWARD_2)
     expect(small.awards.find((a) => a.key === 'build').second).toBeUndefined()
     expect(V.scoreOf(small, 'p2')).toBe(V.cityScore(small.city.p2))
+  })
+})
+
+describe('turn order', () => {
+  it('gives everybody one turn a round, in an order drawn for that round', () => {
+    const st = V.create(ids(6), {}, ctx)
+    const rounds = [[], []]
+    for (const [k, r] of rounds.entries()) for (let i = 0; i < 6; i++) {
+      r.push(st.turn)
+      expect(V.pub(st).queue[0]).toBeTruthy()
+      expect(V.handle(st, st.turn, { a: 'work', spot: ['timber', 'resin'][k] }, ctx)).toBeNull()
+    }
+    for (const r of rounds) expect([...r].sort()).toEqual(ids(6))
   })
 })

@@ -3,7 +3,7 @@ import { shuffle } from '../../poker/engine'
 import { FACTS } from '../../data/triviaFacts'
 import { FACT_EN } from '../../data/english/trivia'
 
-export const defaults = { rounds: 5 }
+export const defaults = { rounds: 8 }
 export const WRITE_MS = 60000, VOTE_MS = 45000, REVEAL_MS = 9000
 export const TRUTH_PTS = 1000, FOOL_PTS = 500
 const norm = (s) => String(s || '').trim().replace(/^(the|an?)\s+(?=\S)/i, '').replace(/[\s。.,，！!？?]/g, '').toLowerCase()
@@ -25,7 +25,7 @@ export function pickFacts(n) {
   try { store?.setItem(SEEN, JSON.stringify(memory)) } catch {}
   return out
 }
-export function create(ids, { rounds = 5 } = {}, ctx) {
+export function create(ids, { rounds = 8 } = {}, ctx) {
   const total = Math.max(2, Math.min(rounds, FACTS.length))
   const st = { phase: 'write', round: 0, rounds: total, order: ids.slice(), facts: pickFacts(total), lies: {}, options: [], votes: {}, scores: Object.fromEntries(ids.map((i) => [i, 0])), last: null, deadline: null }
   startRound(st, ctx)

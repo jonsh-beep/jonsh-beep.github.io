@@ -1,5 +1,7 @@
 // 灯镇 Lantern Town: roll five goods dice, swap with friends out loud, build the town.
 // Pure engine: the only clock is ctx.timer('t', ms), and everything in the state is plain JSON.
+import { shuffle } from '../../poker/engine'
+
 export const defaults = {}
 export const TARGET = 15 // points that start the last round
 export const ROUND_CAP = 18
@@ -90,16 +92,14 @@ function change(st, pid, delta, row) {
 }
 
 export function create(ids, settings = {}, ctx) {
-  // going first helps a little (bridges and the long road are races), so who starts is drawn, not the join order
-  const at = Math.floor(Math.random() * ids.length)
-  ids = [...ids.slice(at), ...ids.slice(0, at)]
+  const line = shuffle(ids)
   const st = {
-    order: ids, seq: 0, events: [], ledger: [], round: 1, turnNo: 0, turn: ids[0], phase: 'roll', dice: null, rollNo: 0, golds: [],
+    order: ids.slice(), line, after: shuffle(ids), seq: 0, events: [], ledger: [], round: 1, turnNo: 0, turn: line[0], phase: 'roll', dice: null, rollNo: 0, golds: [],
     rerolls: 0, haul: null, offer: null, offers: 0, tried: [], road: null, final: false, winner: null, deadline: null,
     goods: Object.fromEntries(ids.map((p) => [p, none()])),
     built: Object.fromEntries(ids.map((p) => [p, { path: 0, house: 0, pavilion: 0, lantern: 0, bridge: 0 }])),
   }
-  startTurn(st, ids[0], ctx)
+  startTurn(st, line[0], ctx)
   return st
 }
 
@@ -162,10 +162,18 @@ function build(st, pid, k) {
   if (st.offer && st.goods[pid][st.offer.give] < st.offer.n) st.offer = null
 }
 
+// The turn order is drawn afresh every round (the next one a round early, so the screen can say who is next), so no
+// seat is always first to the bridges and the long road. `order` is only the seating; `line` is this round's order.
+export function nextUp(st) {
+  const line = st.line || st.order, at = line.indexOf(st.turn)
+  if (at < line.length - 1) return line[at + 1]
+  return st.final || st.round >= ROUND_CAP ? null : (st.after || st.order)[0]
+}
+
 const better = (st, a, b) => points(st, b) - points(st, a)
   || (st.built[b].pavilion + st.built[b].bridge) - (st.built[a].pavilion + st.built[a].bridge)
   || total(st.goods[b]) - total(st.goods[a])
-  || st.order.indexOf(b) - st.order.indexOf(a) // still level: the later seat, who started behind
+  || (st.line || st.order).indexOf(b) - (st.line || st.order).indexOf(a) // still level: later in this round's order
 
 function finish(st, ctx) {
   st.winner = st.order.slice().sort((a, b) => better(st, a, b))[0]
@@ -177,13 +185,16 @@ function finish(st, ctx) {
 
 function endTurn(st, ctx) {
   st.offer = null
-  const at = st.order.indexOf(st.turn)
-  if (at === st.order.length - 1) {
-    if (st.final || st.round >= ROUND_CAP) return finish(st, ctx)
+  const next = nextUp(st)
+  if (!next) return finish(st, ctx)
+  if (st.turn === (st.line || st.order).at(-1)) {
     st.round++
+    st.line = st.after || st.order.slice()
+    st.after = shuffle(st.order)
     st.ledger = st.ledger.filter((x) => x.r >= st.round - HISTORY_ROUNDS)
+    log(st, 'draw', next)
   }
-  startTurn(st, st.order[(at + 1) % st.order.length], ctx)
+  startTurn(st, next, ctx)
 }
 
 // clock ran out, or the host skipped: play something sensible
@@ -288,7 +299,7 @@ export function pub(st) {
     phase: st.phase, order: st.order, turn: st.turn, turnNo: st.turnNo, round: st.round, deadline: st.deadline, goods: st.goods, built: st.built,
     dice: st.dice, golds: st.golds, rollNo: st.rollNo, rerolls: st.rerolls, haul: st.haul, road: st.road, final: st.final, winner: st.winner,
     offer: st.offer && { id: st.offer.id, give: st.offer.give, n: st.offer.n, want: st.offer.want, m: st.offer.m, no: st.offer.no },
-    offersLeft: OFFERS - st.offers, bridgesLeft: bridgesLeft(st), points: pts, scores: pts, events: st.events, ledger: st.ledger,
+    offersLeft: OFFERS - st.offers, next: st.phase === 'over' ? null : nextUp(st), bridgesLeft: bridgesLeft(st), points: pts, scores: pts, events: st.events, ledger: st.ledger,
   }
 }
 

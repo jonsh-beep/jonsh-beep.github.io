@@ -104,8 +104,8 @@ function Details() {
 export function Rules({ big }) {
   return (
     <div className={`flex flex-col ${big ? 'text-xl gap-2' : 'text-base gap-3'}`}>
-      <R k="目标 Goal">{`最先建成 ${E.WIN} 座地标的人立刻获胜。地标全场共用，每局从 7 座里随机出 5 座，每人每座最多建一次。 / First to build ${E.WIN} landmarks wins at once. Each game shows 5 of 7 landmarks, shared by all; each player may build each one once.`}</R>
-      <R k="开市 Opening">{`每人 ${E.START_COINS} 铜钱。掷骰子之前，按座位顺序轮流买摊位 ${E.SETUP_ROUNDS} 圈，每次买一座或跳过。 / Everyone starts with ${E.START_COINS} coins. Before any dice, take turns buying for ${E.SETUP_ROUNDS} quick rounds: one stall or pass each time.`}</R>
+      <R k="目标 Goal">{`有人建成 ${E.WIN} 座地标后，这一轮让所有人走完，再比地标和身家（铜钱加摊位原价）。地标全场共用，每局从 7 座里随机出 5 座，每人每座最多建一次。 / Once someone has ${E.WIN} landmarks the round is played out; then most landmarks, then wealth (coins plus stall prices). Each game shows 5 of 7 landmarks, shared by all; each player may build each one once.`}</R>
+      <R k="开市 Opening">{`每人 ${E.START_COINS} 铜钱。掷骰子之前轮流买摊位 ${E.SETUP_ROUNDS} 圈，每次买一座或跳过。出手顺序每一圈、每一轮重新抽。 / Everyone starts with ${E.START_COINS} coins. Before any dice, take turns buying for ${E.SETUP_ROUNDS} quick rounds: one stall or pass each time. The turn order is drawn afresh every round.`}</R>
       <R k="回合 Turn">选掷 1 颗或 2 颗骰子，看总点数，摊位收钱，然后从摊位排买一座摊，或建一座地标，或不买。 / Choose 1 or 2 dice, stalls with that total pay out, then buy one stall from the row, or build one landmark, or pass.</R>
       <R k="对子 Doubles">两颗点数相同：这回合做完再走一回合（最多多走一次）。 / Both dice alike: take one more turn after this one (never more than one extra).</R>
       <R k="收钱顺序 Order">先红摊（掷的人付给别人，从他的上一家开始往回付），再蓝摊和绿摊（银行发钱），最后紫摊（对手付给掷的人）。钱不够就付光，不会欠债。 / Red first (the roller pays, starting with the player before them), then blue and green (from the bank), then purple (rivals pay the roller). You pay what you have; nobody goes below zero.</R>
@@ -234,12 +234,12 @@ export function Phone({ pub, me, send, t }) {
       <div className="shrink-0 px-3 py-1.5 flex justify-between items-center gap-1 font-black text-white" style={{ background: '#1d4d52', boxShadow: '0 4px 8px rgba(0,0,0,.3)' }}>
         <span className="rounded-full px-3 text-xl flex items-center gap-1 whitespace-nowrap" style={{ background: '#ffe39a', color: '#24292e', border: '2px solid #24292e', textShadow: 'none' }}><Art k="coin" size={20} /> {coins}</span>
         <span className="text-sm whitespace-nowrap">{t(`地标 ${marks.length}/${E.WIN}`, `Landmarks ${marks.length}/${E.WIN}`)}</span>
-        <span className="text-sm whitespace-nowrap">{setup ? t('开市', 'Opening') : t(`第 ${u.round} 轮`, `Round ${u.round}`)}</span>
+        <span className="text-sm whitespace-nowrap">{setup ? t('开市', 'Opening') : u.last ? <b className="text-amber-300">{t('最后一轮！', 'Last round!')}</b> : t(`第 ${u.round} 轮`, `Round ${u.round}`)}</span>
         <span className="text-amber-300 whitespace-nowrap">{u.deadline ? `⏱ ${secs(u.deadline)}s` : ''}</span>
       </div>
       <div className="flex-1 min-h-0 overflow-auto p-2 flex flex-col gap-2">
         {u.phase === 'over' ? <div className="rounded-2xl bg-amber-400/20 p-3 text-center cute text-2xl pop shrink-0">🏆 <Who p={by[u.winner]} /> {t('赢了！', 'wins!')}</div>
-          : !mine && <div className="text-center text-sm font-black opacity-90">{t('等待', 'Waiting for')} <Who p={by[u.turn]} />…</div>}
+          : !mine && <div className="text-center text-sm font-black opacity-90">{t('等待', 'Waiting for')} <Who p={by[u.turn]} />…{u.next === pid && <span className="text-amber-300"> {t('下一个是你', 'You are next')}</span>}</div>}
         {!(mine && u.phase === 'reroll') && dice}
 
         {tab !== 'log' && <Latest u={u} me={pid} t={t} onClick={() => setTab('log')} />}
@@ -316,6 +316,7 @@ function useCalls(u, name) {
       else if (e.k === 'mark') say(`${who}建成了${LANDMARKS[e.key].zh}！`, `${who} built the ${LANDMARKS[e.key].en}!`, { priority: 1 })
       else if (e.k === 'buy') say(`${who}买下${STALLS[e.key].zh}`, `${who} buys the ${STALLS[e.key].en}`)
       else if (e.k === 'again') say(`对子！${who}再来一回合`, `Doubles! ${who} goes again`, { priority: 1 })
+      else if (e.k === 'final') say(`${who}建满了地标，这是最后一轮！`, `${who} has every landmark: last round!`, { priority: 2 })
       else if (e.k === 'open') say('开市啦！开始掷骰子', 'The market is open! Roll the dice', { priority: 2 })
       else if (e.k === 'win') say(`${who}赢下了流动夜市！`, `${who} wins the travelling night market!`, { priority: 2 })
     }
@@ -422,9 +423,10 @@ export function TV({ v, t, name }) {
       <div className="absolute rounded-2xl flex flex-col items-center justify-center text-center leading-tight" style={{ left: LEFT, top: big ? 340 : 458, width: big ? 300 : 368, height: big ? 112 : 102, background: '#24365a', color: '#fff', border: '3px solid #f4c95d' }}>
         {over ? <>
           <div className="cute text-3xl pop">🏆 {name(u.winner)}</div>
-          <div className="text-sm font-bold">{u.capped ? t('回合上限到了：比地标和身家', 'Round limit: decided on landmarks and wealth') : t(`建成 ${E.WIN} 座地标！`, `${E.WIN} landmarks built!`)}</div>
+          <div className="text-sm font-bold">{u.capped ? t('回合上限到了：比地标和身家', 'Round limit: decided on landmarks and wealth') : u.order.filter((p) => u.marks[p].length >= E.WIN).length > 1 ? t('多人建满：比身家', 'Several finished: decided on wealth') : t(`建成 ${E.WIN} 座地标！`, `${E.WIN} landmarks built!`)}</div>
         </> : <>
           <div className="cute text-xl flex items-center gap-1"><Avatar a={by[u.turn]?.avatar} size={28} />{t(`轮到 ${name(u.turn)}`, `${name(u.turn)}'s turn`)} ⏱ {secs(u.deadline)}</div>
+          {u.next && u.next !== u.turn && <div className="text-sm font-bold opacity-80 truncate max-w-full px-2">{t(`下一个 ${name(u.next)}`, `Next: ${name(u.next)}`)}</div>}
           {setup ? <>
             <div className="cute text-2xl text-amber-300">{t(`开市采购 第 ${u.setupRound}/${E.SETUP_ROUNDS} 圈`, `Opening buys ${u.setupRound}/${E.SETUP_ROUNDS}`)}</div>
             <div className="text-sm font-bold">{t('还不掷骰子，先进货', 'No dice yet: stock your market')}</div>
@@ -471,7 +473,7 @@ export function TV({ v, t, name }) {
 
       <TVPanel tall>
         <div className="cute text-2xl">{icon} {t(zh, en)}</div>
-        <div className="text-sm font-bold mb-2">{t(`先建成 ${E.WIN} 座地标者胜`, `First to ${E.WIN} landmarks wins`)} · {setup ? t('开市中', 'Opening') : t(`第 ${u.round}/${E.ROUND_CAP} 轮`, `Round ${u.round}/${E.ROUND_CAP}`)}</div>
+        <div className="text-sm font-bold mb-2">{t(`建满 ${E.WIN} 座地标争胜`, `Build ${E.WIN} landmarks to win`)} · {setup ? t('开市中', 'Opening') : u.last ? <b className="text-rose-600">{t('最后一轮！', 'Last round!')}</b> : t(`第 ${u.round}/${E.ROUND_CAP} 轮`, `Round ${u.round}/${E.ROUND_CAP}`)}</div>
         <div className={big ? 'grid grid-cols-2 gap-x-2' : ''}>
           {[...u.order].sort((a, b) => u.marks[b].length - u.marks[a].length || u.coins[b] - u.coins[a]).map((p) => big
             ? <div key={p} className="flex items-center gap-1 min-w-0 text-sm leading-4 mb-0.5"><Avatar a={by[p]?.avatar} size={30} /><div className="min-w-0"><div className="font-black truncate">{by[p]?.name}</div><div className="font-black whitespace-nowrap">🏯{u.marks[p].length} 🪙{u.coins[p]}</div></div></div>

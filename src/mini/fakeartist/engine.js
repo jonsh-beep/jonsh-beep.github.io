@@ -1,4 +1,5 @@
 // 谁是假画家: everyone adds one stroke to a shared picture; one player doesn't know the word.
+import { fresh } from '../fresh'
 import { shuffle } from '../../poker/engine'
 import { DRAW_WORDS } from '../../data/drawWords'
 import { isWord } from '../../data/english/words'
@@ -10,10 +11,9 @@ export const TURN_MS = 40000, VOTE_MS = 60000, GUESS_MS = 45000
 const thin = (pts, max) => { const p = (Array.isArray(pts) ? pts : []).filter(Array.isArray); return p.length <= max ? p : Array.from({ length: max }, (_, i) => p[Math.round((i * (p.length - 1)) / (max - 1))]) }
 
 export function create(ids, { laps = 2 } = {}, ctx) {
-  const row = DRAW_WORDS[Math.floor(Math.random() * DRAW_WORDS.length)]
-  const word = row[1 + Math.floor(Math.random() * (row.length - 1))]
+  const [[category, word]] = fresh('draw', DRAW_WORDS.flatMap(([c, ...words]) => words.map((w) => [c, w])), 1, (x) => x[1])
   const order = shuffle(ids)
-  const st = { phase: 'draw', category: row[0], word, fake: order[Math.floor(Math.random() * order.length)], order, laps: Math.max(1, Math.min(3, laps)), turn: 0, strokes: [], votes: {}, lastVotes: null, guess: null, winner: null, note: null, deadline: null }
+  const st = { phase: 'draw', category, word, fake: order[Math.floor(Math.random() * order.length)], order, laps: Math.max(1, Math.min(3, laps)), turn: 0, strokes: [], votes: {}, lastVotes: null, guess: null, winner: null, note: null, deadline: null }
   armTurn(st, ctx)
   return st
 }

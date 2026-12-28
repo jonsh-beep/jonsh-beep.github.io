@@ -1,7 +1,7 @@
 // 妖灵幽谷: a party-sized woodland city builder. Place a spirit worker, play a card, or move on to the next season.
-// 2-10 players, everyone for themselves. Tables of 5 or more get a bigger deck, meadow and spots, a shorter turn
+// 2-10 players, everyone for themselves. Tables of 5 or more get a bigger deck and meadow, a shorter turn
 // timer and a runner-up award; 2-4 play with the original numbers.
-import { shuffle, isIdx, nextIn, arm, tell, hostSkip } from '../six'
+import { shuffle, isIdx, arm, tell, hostSkip } from '../six'
 
 export const defaults = { mode: 'standard' }
 // 深渊版 is the long game: two more seasons, a bigger city, a fifth resource, deep cards and three end awards
@@ -28,7 +28,13 @@ export const deepCopiesFor = (n) => (bigTable(n) ? Math.ceil(n * 0.75) : 3) // o
 export const meadowFor = (n) => (bigTable(n) ? 8 : 6)
 export const riftCardsFor = (n) => (bigTable(n) ? 3 : 2) // deep cards that surface when the rift opens
 // later seats start with more cards: 5 to 8, spread over the whole table when it is big
-export const handFor = (n, seat) => 5 + (bigTable(n) ? Math.floor((seat * 4) / n) : seat)
+// everybody starts with the same hand: the turn order is drawn afresh every round, so no seat needs making up for
+export const HAND_START = 6
+// who still has a turn coming, in order: the rest of this round, then the next one
+export function queueOf(st) {
+  const line = st.line || st.order, open = (p) => !st.done[p]
+  return [...line.slice(line.indexOf(st.turn) + 1).filter(open), ...(st.after || st.order).filter(open)]
+}
 export const turnMs = (n) => (n > 6 ? 30000 : bigTable(n) ? 40000 : 60000)
 export const turnCapFor = (mode, n) => Math.round((MODES[mode] || MODES.standard).turnCap * Math.max(1, n / 4))
 
@@ -59,20 +65,21 @@ export function create(ids, settings, ctx) {
   const mode = settings?.mode === 'abyss' ? 'abyss' : 'standard'
   const deck = shuffle(CARDS.flatMap((c) => Array(copiesFor(n)).fill(c.k))).map((k, uid) => ({ uid, k }))
   const each = (f) => Object.fromEntries(ids.map((p, i) => [p, f(i)]))
+  const line = shuffle(ids)
   const st = {
-    order: ids.slice(), season: each(() => 0), done: each(() => false), workers: each(() => 2), placed: each(() => []), res: each(() => Object.fromEntries(resOf(mode).map((r) => [r, 0]))), mode, deepOpen: false, awards: null,
-    city: each(() => []), hand: each((i) => deck.splice(0, handFor(n, i))), meadow: deck.splice(0, meadowFor(n)), deck, discard: [], turn: ids[0], turns: 0, phase: 'turn', seq: 0, events: [],
+    order: ids.slice(), line, after: shuffle(ids), season: each(() => 0), done: each(() => false), workers: each(() => 2), placed: each(() => []), res: each(() => Object.fromEntries(resOf(mode).map((r) => [r, 0]))), mode, deepOpen: false, awards: null,
+    city: each(() => []), hand: each(() => deck.splice(0, HAND_START)), meadow: deck.splice(0, meadowFor(n)), deck, discard: [], turn: line[0], turns: 0, phase: 'turn', seq: 0, events: [],
   }
   tell(st, '春天到了，开始建设妖灵小城！', 'Spring is here. Build your woodland city!', { voice: true })
   arm(st, ctx, turnMs(n))
   return st
 }
 
-export const spotCap = (n) => Math.max(1, Math.ceil(n / 2)) // 2 players: 1; 3-4: 2; 9-10: 5
+// a spot takes any number of workers (one of yours a season): when spots could fill up, some seats won far more often
 export function spotOpen(st, pid, spot) {
   if (!spotsOf(st.mode)[spot] || st.placed[pid].length >= st.workers[pid] || st.placed[pid].includes(spot)) return false
   if (RIFT[spot] && st.season[pid] < DEEP_FROM) return false
-  return st.order.filter((p) => st.placed[p].includes(spot)).length < spotCap(st.order.length)
+  return true
 }
 // a critter is free once if its building is already in your city
 export const freeBuilding = (st, pid, card) => (CARD[card.k].type === 'critter' ? st.city[pid].find((c) => c.k === CARD[card.k].pair && !c.used) || null : null)
@@ -124,9 +131,14 @@ function endTurn(st, ctx) {
     if (st.mode === 'abyss') st.awards = giveAwards(st)
     tell(st, st.mode === 'abyss' ? '深渊沉寂，清点小城和三项大奖！' : '秋天结束，清点各自的小城！', st.mode === 'abyss' ? 'The abyss falls quiet. Count cities and awards!' : 'Autumn is over. Count your cities!', { voice: true }); return
   }
-  let p = st.turn
-  do p = nextIn(st.order, p); while (st.done[p])
-  st.turn = p
+  const line = st.line || st.order
+  let next = line.slice(line.indexOf(st.turn) + 1).find((p) => !st.done[p])
+  if (!next) { // a new round: the order drawn earlier, and another drawn for after it
+    st.line = (st.after || st.order).filter((p) => !st.done[p])
+    st.after = shuffle(st.order)
+    next = st.line[0]
+  }
+  st.turn = next
   arm(st, ctx, turnMs(st.order.length))
 }
 
@@ -183,7 +195,7 @@ export function onTimer(st, _name, ctx) {
 
 export function pub(st) {
   return {
-    phase: st.phase, order: st.order, turn: st.turn, season: st.season, done: st.done, workers: st.workers, placed: st.placed, res: st.res, city: st.city, meadow: st.meadow,
+    phase: st.phase, order: st.order, turn: st.turn, queue: st.phase === 'turn' ? queueOf(st) : [], season: st.season, done: st.done, workers: st.workers, placed: st.placed, res: st.res, city: st.city, meadow: st.meadow,
     handCount: Object.fromEntries(st.order.map((p) => [p, st.hand[p].length])), deckCount: st.deck.length,
     scores: Object.fromEntries(st.order.map((p) => [p, scoreOf(st, p)])), mode: st.mode || 'standard', cityMax: modeOf(st).city, awards: st.awards || null, deepOpen: !!st.deepOpen, events: st.events, deadline: st.deadline,
   }
