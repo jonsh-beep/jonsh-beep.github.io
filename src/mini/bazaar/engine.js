@@ -152,9 +152,9 @@ const log = (st, k, pid, extra) => { st.seq++; st.events = [...st.events.slice(-
 const arm = (st, ctx, ms) => { st.deadline = ms ? Date.now() + ms : null; ctx?.timer('t', ms || null) }
 
 export function create(ids, settings = {}, ctx) {
-  const order = ids.slice(), line = shuffle(ids)
+  const order = ids.slice(), line = shuffle(ids.slice()) // shuffle works in place
   const st = {
-    order, line, after: shuffle(ids), phase: 'setup', turn: line[0], turnNo: 1, round: 0, setupRound: 1, extra: false, seq: 0, events: [], deadline: null,
+    order, line, after: shuffle(ids.slice()), phase: 'setup', turn: line[0], turnNo: 1, round: 0, setupRound: 1, extra: false, seq: 0, events: [], deadline: null,
     dice: null, rollNo: 0, rolledBy: null, flows: [], rerolled: false, winner: null, capped: false,
     coins: Object.fromEntries(order.map((p) => [p, START_COINS])),
     stalls: Object.fromEntries(order.map((p) => [p, {}])),
@@ -217,7 +217,7 @@ function finish(st, winner, ctx) {
 const lapDone = (st) => st.turn === (st.line || st.order).at(-1)
 function newLap(st) {
   st.line = st.after || st.order.slice()
-  st.after = shuffle(st.order)
+  st.after = shuffle(st.order.slice())
 }
 // who plays after this turn (null: the game ends)
 export function nextUp(st) {

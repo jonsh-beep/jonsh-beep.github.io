@@ -288,12 +288,15 @@ describe('big tables (6 to 10)', () => {
 
 describe('turn order', () => {
   it('gives everybody one turn a lap, in an order drawn for that lap', () => {
-    const st = E.create(ids(5), {}, ctx())
+    const players = ids(5), st = E.create(players, {}, ctx())
     for (let lap = 0; lap < E.SETUP_ROUNDS; lap++) {
-      const seen = []
+      const seen = [], line = st.line.slice()
       for (let i = 0; i < 5; i++) { seen.push(st.turn); expect(E.handle(st, st.turn, { a: 'pass' }, ctx())).toBe(null) }
+      expect(seen).toEqual(line) // the order does not change in the middle of a lap
       expect([...seen].sort()).toEqual(ids(5))
     }
     expect([st.phase, st.round]).toEqual(['roll', 1])
+    // neither the seating nor the caller's list is reshuffled
+    expect([st.order, players]).toEqual([ids(5), ids(5)])
   })
 })
