@@ -233,6 +233,21 @@ describe('long nights', () => {
       expect(st.phase).toBe('boost')
     }
   })
+  it('renders the choice of shop or landmark to take, and the history of it', () => {
+    const t = (zh) => zh, name = (p) => p
+    const players = ids(3).map((p) => ({ id: p, name: 'N' + p, avatar: '🐇', connected: true }))
+    for (const dice of [[6, 6, 3], [6, 6, 5]]) {
+      const st = night(3, 'long')
+      st.lap = 20; st.marks = { p0: [], p1: ['arch'], p2: [] }
+      rig(dice, () => E.handle(st, 'p0', { a: 'roll', n: 3 }, ctx()))
+      const phone = () => renderToString(h(G.Phone, { pub: { players, mg: E.pub(st), hostId: 'p0' }, me: { pid: 'p0', mg: E.priv(st, 'p0') }, send: () => {}, t }))
+      expect(phone()).toContain(dice[2] === 5 ? '抢一座地标' : '挑一家拿走')
+      const { from, k } = E.priv(st, 'p0').stealable[0]
+      E.handle(st, 'p0', { a: 'steal', from, k }, ctx())
+      expect(phone()).toContain(dice[2] === 5 ? '抢地标 ' : '抢铺 ')
+      expect(renderToString(h(G.TV, { v: { players, mg: E.pub(st) }, t, name })).length).toBeGreaterThan(200)
+    }
+  })
 })
 
 describe('money history', () => {
@@ -332,11 +347,17 @@ describe('late market', () => {
     expect(st.ledger.at(-1).rows).toContainEqual({ from: 'p1', to: 'p0', n: 20, k: 'raid' })
     expect(st.phase).toBe('buy')
   })
-  it('14 takes a chosen shop, and the clock picks one if nobody does', () => {
+  it('14 raids like 13 does', () => {
+    const st = late()
+    rollThree(st, [6, 6, 2])
+    expect(st.coins).toEqual({ p0: 25, p1: 21, p2: 10 })
+    expect(st.phase).toBe('buy')
+  })
+  it('15 takes a chosen shop, and the clock picks one if nobody does', () => {
     const st = late()
     st.shops.p1 = { jade: 1 }
-    rollThree(st, [6, 6, 2])
-    expect(st.phase).toBe('steal')
+    rollThree(st, [6, 6, 3])
+    expect([st.phase, st.stealKind]).toEqual(['steal', 'shop'])
     expect(E.priv(st, 'p0').stealable).toContainEqual({ from: 'p1', k: 'jade' })
     expect(E.handle(st, 'p0', { a: 'steal', from: 'p1', k: 'tea' }, ctx())).toBeTruthy()
     const auto = structuredClone(st)
@@ -345,10 +366,43 @@ describe('late market', () => {
     E.onTimer(auto, 't', ctx())
     expect([auto.shops.p0.jade, auto.shops.p1.jade, auto.phase]).toEqual([1, 0, 'buy'])
   })
-  it('never hands out a second one-each shop', () => {
+  it('17 takes a landmark the thief does not have, never the lantern', () => {
     const st = late()
-    st.shops.p0 = { puppet: 1 }; st.shops.p1 = { puppet: 1, taxman: 1 }; st.shops.p2 = {}
-    expect(E.stealable(st, 'p0')).toEqual([{ from: 'p1', k: 'taxman' }])
+    st.marks = { p0: ['station'], p1: ['station', 'arch'], p2: [] }
+    rollThree(st, [6, 6, 5])
+    expect([st.phase, st.stealKind]).toEqual(['steal', 'mark'])
+    expect(E.priv(st, 'p0').stealable).toEqual([{ from: 'p1', k: 'arch' }])
+    expect(E.handle(st, 'p0', { a: 'steal', from: 'p1', k: 'station' }, ctx())).toBeTruthy()
+    E.handle(st, 'p0', { a: 'steal', from: 'p1', k: 'arch' }, ctx())
+    expect([st.marks.p0, st.marks.p1, st.phase]).toEqual([['station', 'arch'], ['station'], 'buy'])
+  })
+  it('18 takes a shop when there is no landmark to take', () => {
+    const st = late()
+    rollThree(st, [6, 6, 6])
+    expect([st.phase, st.stealKind]).toEqual(['steal', 'shop'])
+  })
+  it('taking the fourth landmark wins a normal game at once', () => {
+    const st = late('standard')
+    st.marks = { p0: ['station', 'arch', 'stage'], p1: ['tower'], p2: [] }
+    rollThree(st, [6, 6, 5])
+    if (st.phase === 'reroll') E.handle(st, 'p0', { a: 'keep' }, ctx())
+    E.handle(st, 'p0', { a: 'steal', from: 'p1', k: 'tower' }, ctx())
+    expect([st.phase, st.winner]).toEqual(['over', 'p0'])
+  })
+  it('limits the one-each shops and the shelves only before raid hours', () => {
+    const st = late()
+    st.coins.p0 = 100; st.phase = 'buy'; st.turn = 'p0'
+    st.shops.p0 = { puppet: 1 }; st.supply.puppet = 0; st.supply.jade = 0
+    expect([E.canBuy(st, 'p0', 'puppet'), E.canBuy(st, 'p0', 'jade')]).toEqual([true, true])
+    st.lap = 14
+    expect([E.canBuy(st, 'p0', 'puppet'), E.canBuy(st, 'p0', 'jade')]).toEqual([false, false])
+  })
+  it('pays each copy of a purple shop', () => {
+    const st = late()
+    st.coins = { p0: 0, p1: 20, p2: 20 }
+    st.shops = { p0: { puppet: 2 }, p1: {}, p2: {} }
+    E.settle(st, 'p0', 6)
+    expect(st.coins).toEqual({ p0: 8, p1: 16, p2: 16 })
   })
   it('restocks at round 10 and every five rounds, in every mode', () => {
     for (const [lap, filled] of [[9, false], [10, true], [12, false], [15, true], [20, true]]) {

@@ -13,7 +13,8 @@ export const reliefCoins = (lap, mode = 'standard') => RELIEF.coins[mode] + RELI
 
 // shops sell out, so the shelves are filled again every few rounds
 export const RESTOCK = { from: 10, every: 5 }
-// 抢铺时间: late on the market gets wilder: a third die brings 13 and 14 into play
+// 抢铺时间: late on the market gets wilder: a third die brings 13 to 18 into play (13-14 raid, 15-16 take a shop,
+// 17-18 take a landmark), and nothing is limited any more: no shop sells out and the one-each shops may be bought again
 export const LATE = { from: 15 }
 export const isLate = (st) => (st.lap || 1) >= LATE.from
 
@@ -164,9 +165,9 @@ function walk(st, roller, sum, own, spare, seen) {
   for (const k of firing('grab', own)) {
     if (!st.shops[roller][k]) continue
     // each Tax Booth raises the most it takes, never past half the gap
-    for (const q of others) move(q, roller, k === 'taxman' ? Math.min(TAX_CAP * st.shops[roller][k], Math.floor((st.coins[q] - st.coins[roller]) / 2)) : ALL_SHOPS[k].pay, k, tag(k, true))
+    for (const q of others) move(q, roller, k === 'taxman' ? Math.min(TAX_CAP * st.shops[roller][k], Math.floor((st.coins[q] - st.coins[roller]) / 2)) : ALL_SHOPS[k].pay * st.shops[roller][k], k, tag(k, true))
   }
-  if (isLate(st) && sum === 13 && others.length) {
+  if (isLate(st) && (sum === 13 || sum === 14) && others.length) {
     const rich = others.reduce((a, q) => (st.coins[q] > st.coins[a] ? q : a))
     move(rich, roller, Math.floor(st.coins[rich] / 2), 'raid')
   }
@@ -212,8 +213,10 @@ function resolve(st, ctx) {
   st.flows.forEach((f) => note(st, f))
   log(st, 'pay', st.turn, { sum: total(st) })
   const raid = st.flows.find((f) => f.k === 'raid')
-  if (raid) log(st, 'raid', st.turn, { from: raid.from, n: raid.n })
-  if (isLate(st) && total(st) >= 14 && stealable(st, st.turn).length) { st.phase = 'steal'; return arm(st, ctx, T.steal) }
+  if (raid) log(st, 'raid', st.turn, { from: raid.from, n: raid.n, sum: total(st) })
+  // 17-18 takes a landmark; with none to take it falls back to a shop, like 15-16
+  const kind = !isLate(st) || total(st) < 15 ? null : total(st) >= 17 && markStealable(st, st.turn).length ? 'mark' : stealable(st, st.turn).length ? 'shop' : null
+  if (kind) { st.stealKind = kind; st.phase = 'steal'; return arm(st, ctx, T.steal) }
   toShop(st, ctx)
 }
 function toShop(st, ctx) {
@@ -221,17 +224,30 @@ function toShop(st, ctx) {
   arm(st, ctx, T.buy)
 }
 
-// every rival's shop the thief may take: never a second copy of a one-each shop
+// every rival's shop the thief may take
 export const stealable = (st, thief) => st.order.filter((q) => q !== thief).flatMap((from) =>
-  Object.keys(st.shops[from]).filter((k) => st.shops[from][k] > 0 && !(ALL_SHOPS[k].unique && st.shops[thief][k])).map((k) => ({ from, k })))
-// the dearest shop, from whoever holds the most coins
-const bestSteal = (st, thief) => stealable(st, thief).sort((a, b) => ALL_SHOPS[b.k].cost - ALL_SHOPS[a.k].cost || st.coins[b.from] - st.coins[a.from])[0]
+  Object.keys(st.shops[from]).filter((k) => st.shops[from][k] > 0 && !(ALL_SHOPS[k].unique && !isLate(st) && st.shops[thief][k])).map((k) => ({ from, k })))
+// every rival's landmark the thief does not have yet (the lantern ends the game, so it is never up for grabs)
+export const markStealable = (st, thief) => st.order.filter((q) => q !== thief).flatMap((from) =>
+  st.marks[from].filter((k) => k !== 'lantern' && !has(st, thief, k)).map((k) => ({ from, k })))
+const onOffer = (st, thief) => (st.stealKind === 'mark' ? markStealable(st, thief) : stealable(st, thief))
+// the dearest one, from whoever holds the most coins
+const bestSteal = (st, thief) => {
+  const price = (k) => (st.stealKind === 'mark' ? markInfo(st, k).cost : ALL_SHOPS[k].cost)
+  return onOffer(st, thief).sort((a, b) => price(b.k) - price(a.k) || st.coins[b.from] - st.coins[a.from])[0]
+}
 function steal(st, { from, k }, ctx) {
-  const thief = st.turn
-  st.shops[from][k]--
-  st.shops[thief][k] = (st.shops[thief][k] || 0) + 1
-  note(st, { from, to: thief, n: 0, k: 'steal', key: k })
-  log(st, 'steal', thief, { from, key: k })
+  const thief = st.turn, mark = st.stealKind === 'mark'
+  if (mark) {
+    st.marks[from] = st.marks[from].filter((x) => x !== k)
+    st.marks[thief] = [...st.marks[thief], k]
+  } else {
+    st.shops[from][k]--
+    st.shops[thief][k] = (st.shops[thief][k] || 0) + 1
+  }
+  note(st, { from, to: thief, n: 0, k: 'steal', key: k, ...(mark ? { mark } : {}) })
+  log(st, 'steal', thief, { from, key: k, ...(mark ? { mark } : {}) })
+  if (won(st, thief)) return finish(st, thief, ctx)
   toShop(st, ctx)
 }
 
@@ -249,7 +265,8 @@ export function canBuy(st, pid, key) {
     return !(isNight(st) && key === 'lantern' && st.marks[pid].length < 5)
   }
   if (!shopKeys(st).includes(key)) return false
-  return st.supply[key] > 0 && st.coins[pid] >= costOf(st, key) && !(ALL_SHOPS[key].unique && st.shops[pid][key])
+  if (st.coins[pid] < costOf(st, key)) return false
+  return isLate(st) || (st.supply[key] > 0 && !(ALL_SHOPS[key].unique && st.shops[pid][key]))
 }
 
 const worth = (st, p) => st.marks[p].reduce((s, k) => s + markInfo(st, k).cost, 0) + (st.beacons?.[p] && !has(st, p, 'lantern') ? st.beacons[p] * markInfo(st, 'lantern').cost : 0)
@@ -339,7 +356,7 @@ function buy(st, pid, key, ctx) {
     log(st, 'mark', pid, { key })
   } else {
     st.shops[pid][key] = (st.shops[pid][key] || 0) + 1
-    st.supply[key]--
+    st.supply[key] = Math.max(0, st.supply[key] - 1)
     log(st, 'buy', pid, { key })
   }
   endTurn(st, ctx)
@@ -379,8 +396,8 @@ export function handle(st, pid, msg, ctx) {
     resolve(st, ctx)
   } else if (a === 'steal') {
     if (st.phase !== 'steal') return '现在不能这样做 / not now'
-    const pick = stealable(st, pid).find((x) => x.from === msg.from && x.k === msg.k)
-    if (!pick) return '这家拿不了 / cannot take that'
+    const pick = onOffer(st, pid).find((x) => x.from === msg.from && x.k === msg.k)
+    if (!pick) return '这个拿不了 / cannot take that'
     steal(st, pick, ctx)
   } else {
     if (st.phase !== 'buy') return '现在不能购买 / cannot buy now'
@@ -394,7 +411,7 @@ export function handle(st, pid, msg, ctx) {
 export function pub(st) {
   return {
     mode: st.mode || 'standard', phase: st.phase, order: st.order, turn: st.turn, turnNo: st.turnNo, deadline: st.deadline, coins: st.coins, shops: st.shops, marks: st.marks, supply: st.supply,
-    lap: st.lap || 1, relief: st.relief || null,
+    lap: st.lap || 1, relief: st.relief || null, stealKind: st.stealKind || null,
     dice: st.dice, rollNo: st.rollNo, flows: st.flows, winner: st.winner, events: st.events, ledger: st.ledger || [],
     ...(isNight(st) ? { round: st.round, night: st.night, nextNight: st.nextNight, fired: st.fired, boost: st.boost, beacons: st.beacons, guard: st.guard || null } : {}),
     scores: Object.fromEntries(st.order.map((p) => [p, st.marks[p].length * 10 + (st.winner === p ? 5 : 0)])),
@@ -406,7 +423,7 @@ export function priv(st, pid) {
   const mine = st.turn === pid && st.phase !== 'over'
   return {
     mine, canTwo: has(st, pid, 'station'), canThree: isLate(st),
-    stealable: mine && st.phase === 'steal' ? stealable(st, pid) : [],
+    stealable: mine && st.phase === 'steal' ? onOffer(st, pid) : [],
     buyable: mine && st.phase === 'buy' ? [...markKeys(st), ...shopKeys(st)].filter((k) => canBuy(st, pid, k)) : [],
   }
 }
@@ -429,17 +446,18 @@ function ownIncome(st, pid, n) {
     for (const k in st.shops[pid]) {
       const s = ALL_SHOPS[k]
       if (!st.shops[pid][k] || s.type === 'take' || !fires(k, nums)) continue
-      sum += p * (s.type === 'grab' ? (k === 'taxman' ? 2 * st.shops[pid][k] : s.pay) * foes : earn(st, pid, k))
+      sum += p * (s.type === 'grab' ? (k === 'taxman' ? 2 : s.pay) * st.shops[pid][k] * foes : earn(st, pid, k))
     }
   }
   return sum
 }
-// what a 13 or a 14 is worth on top of the shops
+// what a roll of 13 or more is worth on top of the shops
 function lateBonus(st, pid, n) {
   if (!isLate(st) || n !== 3) return 0
   const half = Math.max(0, ...st.order.filter((q) => q !== pid).map((q) => Math.floor(st.coins[q] / 2)))
   const shop = stealable(st, pid).length ? Math.max(...stealable(st, pid).map((x) => ALL_SHOPS[x.k].cost)) : 0
-  return (21 / 216) * half + (35 / 216) * shop
+  const mark = Math.max(0, ...markStealable(st, pid).map((x) => markInfo(st, x.k).cost))
+  return (36 / 216) * half + (16 / 216) * shop + (4 / 216) * (mark || shop)
 }
 function bestDice(st, pid) {
   const options = [1, ...(has(st, pid, 'station') ? [2] : []), ...(isLate(st) ? [3] : [])]

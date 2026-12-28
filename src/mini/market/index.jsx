@@ -6,7 +6,7 @@ import { say } from '../../utils/voiceModerator'
 import { useT } from '../../i18n'
 import { Sprite } from '../../components/art/Art'
 import * as E from './engine'
-import { NIGHT_PAY, WATCH_MIN, LATE, RESTOCK, RELIEF, reliefCoins, reliefLap, MARKS, ALL_SHOPS as SHOPS, NIGHT_MARKS, MODES, EVENTS, BEACONS, WATCH_LIMIT, isNight, shopKeys, markKeys, markInfo, costOf, total } from './engine'
+import { NIGHT_PAY, WATCH_MIN, LATE, RESTOCK, RELIEF, reliefCoins, reliefLap, MARKS, ALL_SHOPS as SHOPS, NIGHT_MARKS, MODES, EVENTS, BEACONS, WATCH_LIMIT, isNight, isLate, shopKeys, markKeys, markInfo, costOf, total } from './engine'
 import FullRules from '../../rules/FullRules'
 
 export const id = 'market', icon = '🏮', zh = '妖灵夜市', en = 'Spirit Night Market', min = 2, max = 5
@@ -28,7 +28,7 @@ export function Settings({ settings, set }) {
 }
 
 // every shop, landmark and night event spelled out, read from the game's own numbers
-const GROUPS = [['all', '蓝铺：任何人掷到都收', 'Blue: pays on anyone\'s roll'], ['own', '绿铺：自己掷到才收', 'Green: your own roll only'], ['take', '红铺：别人掷到要付你', 'Red: the roller pays you'], ['grab', '紫铺：自己掷到向对手收（每人限一座，税吏亭除外）', 'Purple: rivals pay you (one each, except the Tax Booth)']]
+const GROUPS = [['all', '蓝铺：任何人掷到都收', 'Blue: pays on anyone\'s roll'], ['own', '绿铺：自己掷到才收', 'Green: your own roll only'], ['take', '红铺：别人掷到要付你', 'Red: the roller pays you'], ['grab', '紫铺：自己掷到向对手收（第 15 轮前每人限一座，税吏亭除外）', 'Purple: rivals pay you (one each before round 15, except the Tax Booth)']]
 function Details() {
   const { t } = useT()
   const card = { background: '#faf6ec', color: '#24292e', border: '2px solid #24292e', textShadow: 'none' }
@@ -71,7 +71,7 @@ function Details() {
           ))}
         </div>
       ))}
-      <div className="rounded-2xl p-2" style={card}>{t(`每种店有限量（一般 6 张，紫铺 5 张）。第 ${RESTOCK.from} 轮起每 ${RESTOCK.every} 轮补货一次，每次往货架添货，最多添到每人 1 张（不一定补满）。税吏亭可以一人买多座，每座让每位对手最多多付 5（不超过差额一半）。`, `Each shop is limited (usually 6 copies, purple 5). From round ${RESTOCK.from} they are restocked every ${RESTOCK.every} rounds, adding stock up to one per player (never a guaranteed full refill). You may own several Tax Booths; each raises the most a rival pays by 5 (never over half the gap).`)}</div>
+      <div className="rounded-2xl p-2" style={card}>{t(`每种店有限量（一般 6 张，紫铺 5 张）。第 ${RESTOCK.from} 轮起每 ${RESTOCK.every} 轮补货一次，每次往货架添货，最多添到每人 1 张（不一定补满）。税吏亭可以一人买多座，每座让每位对手最多多付 5（不超过差额一半）。第 ${LATE.from} 轮起不限购：店铺不会卖完，大戏场、传讯台也能买多座，每座都收钱。`, `Each shop is limited (usually 6 copies, purple 5). From round ${RESTOCK.from} they are restocked every ${RESTOCK.every} rounds, adding stock up to one per player (never a guaranteed full refill). You may own several Tax Booths; each raises the most a rival pays by 5 (never over half the gap). From round ${LATE.from} there is no limit: nothing sells out, and you may own several Stadiums and TV Stations, each one collecting.`)}</div>
 
       {head('夜象（长夜版和深夜场）', 'Night events (long modes)')}
       {[
@@ -96,10 +96,10 @@ export function Rules({ big }) {
       <R k="蓝铺 Blue">任何人掷到都向银行收钱。 / Pays you from the bank on anyone's roll.</R>
       <R k="绿铺 Green">只有自己掷到才收钱。 / Pays only on your own roll.</R>
       <R k="红铺 Red">别人掷到时，掷骰的人付钱给你（先结算）。 / Whoever rolls the number pays you, before anything else.</R>
-      <R k="紫铺 Purple">自己掷到时，每位对手付你钱。每人限一座，只有税吏亭可以买多座。 / On your roll every rival pays you. One per player, except the Tax Booth.</R>
+      <R k="紫铺 Purple">自己掷到时，每位对手付你钱。第 15 轮前每人限一座（税吏亭除外），之后不限。 / On your roll every rival pays you. One per player before round 15 (except the Tax Booth), no limit after.</R>
       <R k="保底 Broke">结算后身无分文，送 1 枚铜钱。 / End a roll with no coins and you get 1.</R>
       <R k="财神接济 Comeback">{`身家最少的人会得到财神接济：每 ${RELIEF.every} 轮发一次，在那一轮开始时发。普通版从第 ${RELIEF.from.standard} 轮起，每次 ${RELIEF.coins.standard} 铜钱。长夜版从第 ${RELIEF.from.long} 轮起，第一次 ${RELIEF.coins.long}，以后每次多 ${RELIEF.rise.long}。深夜场从第 ${RELIEF.from.super} 轮起，第一次 ${RELIEF.coins.super}，以后每次多 ${RELIEF.rise.super}。身家 = 手上铜钱 + 店铺原价 + 地标价，所以花光铜钱不算穷。并列最少的人各得一份；大家一样多就不发。 / Whoever is worth the least gets a gift every ${RELIEF.every} rounds, at the start of the round. Normal: from round ${RELIEF.from.standard}, ${RELIEF.coins.standard} coins each time. Long: from round ${RELIEF.from.long}, ${RELIEF.coins.long}, then ${RELIEF.rise.long} more each time. Late Night: from round ${RELIEF.from.super}, ${RELIEF.coins.super}, then ${RELIEF.rise.super} more each time. Worth = coins + shops at list price + landmarks, so spending everything does not make you poor. Players tied for least each get it; nobody does if all are level.`}</R>
-      <R k="抢铺时间 Raid hours">{`第 ${LATE.from} 轮起人人可以掷 3 颗。掷出 13：劫走最有钱对手一半铜钱。掷出 14 以上：挑一家对手的店拿走。 / From round ${LATE.from} anyone may roll 3 dice. A 13 takes half the coins of the richest rival; 14 or more lets you take one shop from a rival.`}</R>
+      <R k="抢铺时间 Raid hours">{`第 ${LATE.from} 轮起人人可以掷 3 颗。掷出 13–14：劫走最有钱对手一半铜钱。掷出 15–16：挑一家对手的店拿走。掷出 17–18：抢对手一座你还没有的地标（天灯台除外；没有可抢的就改为抢店）。店铺不再限购。 / From round ${LATE.from} anyone may roll 3 dice. 13–14 takes half the coins of the richest rival; 15–16 takes one shop from a rival; 17–18 takes a landmark you do not have (never the Sky Lantern; with none to take, a shop instead). Shops are no longer limited.`}</R>
       <R k="长夜版 Long Night">地标更贵，多 4 家店和码头、钱庄、天灯台。先建任意 5 座，再点亮天灯台获胜（深夜场要点 3 盏）。 / Dearer landmarks, four more shops. Build any 5 of 6, then light the Sky Lantern (3 lights in Late Night).</R>
       <R k="石桥 Bridge">长夜版里掷 2 颗时，你的店对两颗骰子和总数都生效，每家店每次只收一次。 / Long nights: rolling two, your shops answer to each die and the total, once per roll.</R>
       <R k="巡夜人 Watchman">{`长夜版和深夜场的夜巡夜：有灵门的人轮流当巡夜人，其他人交钱给他（超过限额的罚一半，至少 ${WATCH_MIN.long}，深夜场 ${WATCH_MIN.super}）。有钱庄的人不用交。 / On watch nights Spirit Gate owners take turns as watchman and the others pay them (half of anything over the limit, at least ${WATCH_MIN.long}, Late Night ${WATCH_MIN.super}). The Bank is exempt.`}</R>
@@ -129,7 +129,7 @@ export function effect(k, t, x = 1) {
   if (s.type === 'all') return t(`任何人掷出：得 ${pay}`, `Any roll: +${pay}`)
   if (s.type === 'own') return t(`自己掷出：得 ${pay}`, `Your roll: +${pay}`)
   if (s.type === 'take') return t(`别人掷出：付你 ${s.pay}`, `Roller pays you ${s.pay}`)
-  return t(`自己掷出：每人付你 ${s.pay}`, `Your roll: ${s.pay} from each`)
+  return t(`自己掷出：每人付你 ${s.pay}（每座）`, `Your roll: ${s.pay} from each, per copy`)
 }
 // shops are always shown in the order of the numbers that pay them
 const inOrder = (keys) => [...keys].sort((a, b) => SHOPS[a].on[0] - SHOPS[b].on[0] || SHOPS[a].on.at(-1) - SHOPS[b].on.at(-1))
@@ -152,8 +152,8 @@ function ShopCard({ k, t, onClick, sel, dim, count, left, cost, x }) {
 function reason(f, t, got) {
   if (f.k === 'buy') { const c = SHOPS[f.key] || NIGHT_MARKS[f.key] || MARKS[f.key]; return `${t('买', 'bought ')}${t(c.zh, c.en)}` }
   if (f.k === 'alms') return t('保底', 'alms')
-  if (f.k === 'raid') return t('13 劫富', '13 raid')
-  if (f.k === 'steal') return `${t('抢铺 ', 'took ')}${t(SHOPS[f.key].zh, SHOPS[f.key].en)}`
+  if (f.k === 'raid') return t('劫富', 'raid')
+  if (f.k === 'steal') { const c = f.mark ? MARKS[f.key] || NIGHT_MARKS[f.key] : SHOPS[f.key]; return `${f.mark ? t('抢地标 ', 'took ') : t('抢铺 ', 'took ')}${t(c.zh, c.en)}` }
   if (f.k === 'interest') return t('钱庄利息', 'bank interest')
   if (f.k === 'relief') return t('财神接济', 'comeback gift')
   if (f.k === 'watch') return got ? t('巡夜收钱', 'watch takings') : t('夜巡罚款', 'watch fine')
@@ -215,7 +215,7 @@ function ReliefLine({ u, by, t }) {
 // the raid hours is open: said on the TV and every phone, so nobody is surprised by a 13
 function LateLine({ u, t }) {
   if (u.phase === 'over' || u.lap < LATE.from) return null
-  return <div className="rounded-xl px-2 py-1 text-sm font-black text-center leading-tight" style={{ background: '#24365a', color: '#fff', border: '2px solid #f4c95d', textShadow: 'none' }}>🌃 {t('抢铺时间：可掷 3 颗 · 13 劫富 · 14+ 抢铺', 'Raid hours: 3 dice · 13 raids · 14+ takes a shop')}</div>
+  return <div className="rounded-xl px-2 py-1 text-sm font-black text-center leading-tight" style={{ background: '#24365a', color: '#fff', border: '2px solid #f4c95d', textShadow: 'none' }}>🌃 {t('抢铺时间：13–14 劫富 · 15–16 抢铺 · 17–18 抢地标 · 不限购', 'Raid hours: 13–14 raid · 15–16 take a shop · 17–18 take a landmark · no limits')}</div>
 }
 
 // tonight's event and the one announced for the next round
@@ -294,15 +294,18 @@ export function Phone({ pub, me, send, t }) {
         <button onClick={() => send({ a: 'keep' })} className="btn bg-emerald-500 !py-4">{t(`就要 ${total(u)}`, `Keep ${total(u)}`)}</button>
       </div>}
       {mine && u.phase === 'steal' && <div className="rounded-2xl p-2 flex flex-col gap-2" style={{ background: '#faf6ec', color: '#24292e', border: '3px solid #e07b00', textShadow: 'none' }}>
-        <div className="font-black text-center">🏪 {t(`掷出 ${total(u)}！挑一家拿走`, `A ${total(u)}! Take one shop`)}</div>
+        <div className="font-black text-center">{u.stealKind === 'mark' ? '🏯' : '🏪'} {u.stealKind === 'mark' ? t(`掷出 ${total(u)}！抢一座地标`, `A ${total(u)}! Take one landmark`) : t(`掷出 ${total(u)}！挑一家拿走`, `A ${total(u)}! Take one shop`)}</div>
         <div className="grid grid-cols-2 gap-2">
-          {m.stealable.map(({ from, k }) => (
-            <button key={from + k} type="button" onClick={() => send({ a: 'steal', from, k })} className="rounded-xl p-1.5 flex flex-col items-center leading-tight" style={{ background: TINT[SHOPS[k].type], border: '2px solid #24292e' }}>
-              <Art k={k} size={30} />
-              <div className="font-black text-sm">{t(SHOPS[k].zh, SHOPS[k].en)} 🎲{nums(k)}</div>
-              <div className="text-xs font-bold opacity-70">{t(`${by[from]?.name} 的`, `${by[from]?.name}'s`)}</div>
-            </button>
-          ))}
+          {m.stealable.map(({ from, k }) => {
+            const mark = u.stealKind === 'mark', c = mark ? markInfo(u, k) : SHOPS[k]
+            return (
+              <button key={from + k} type="button" onClick={() => send({ a: 'steal', from, k })} className="rounded-xl p-1.5 flex flex-col items-center leading-tight" style={{ background: mark ? '#ffe39a' : TINT[c.type], border: '2px solid #24292e' }}>
+                <Art k={k} size={30} />
+                <div className="font-black text-sm">{t(c.zh, c.en)}{!mark && ` 🎲${nums(k)}`}</div>
+                <div className="text-xs font-bold opacity-70">{t(`${by[from]?.name} 的`, `${by[from]?.name}'s`)}</div>
+              </button>
+            )
+          })}
         </div>
       </div>}
       <div className="font-black text-sm">{t('我的地标', 'My landmarks')}</div>
@@ -327,7 +330,7 @@ export function Phone({ pub, me, send, t }) {
 
       <div className="font-black text-sm">{t('夜市店铺', 'Shops for sale')}</div>
       <div className="grid grid-cols-2 gap-2">
-        {shops.map((k) => <ShopCard key={k} k={k} t={t} x={night ? NIGHT_PAY : 1} cost={costOf(u, k)} sel={sel === k} dim={u.supply[k] <= 0 || (buying && !ok(k))} count={u.shops[me.pid][k] || 0} left={u.supply[k]} onClick={() => setSel(k)} />)}
+        {shops.map((k) => <ShopCard key={k} k={k} t={t} x={night ? NIGHT_PAY : 1} cost={costOf(u, k)} sel={sel === k} dim={(!isLate(u) && u.supply[k] <= 0) || (buying && !ok(k))} count={u.shops[me.pid][k] || 0} left={isLate(u) ? '∞' : u.supply[k]} onClick={() => setSel(k)} />)}
       </div>
 
       <div className="rounded-2xl bg-white/10 p-2 text-sm">
@@ -352,9 +355,9 @@ function useCalls(u, name) {
       else if (e.k === 'night') say(`新的一夜，${EVENTS[e.night].zh}。${e.guard ? `今晚的巡夜人是${name(e.guard)}，大家交钱` : EVENTS[e.night].zhd}`, `A new night: ${EVENTS[e.night].en}. ${e.guard ? `${name(e.guard)} is the watchman, pay up` : EVENTS[e.night].end}`, { priority: 2 })
       else if (e.k === 'buy') say(`${who}买下${SHOPS[e.key].zh}`, `${who} buys a ${SHOPS[e.key].en}`)
       else if (e.k === 'relief') say(`财神接济${e.who.map(name).join('、')}，得 ${e.n} 铜钱`, `A comeback gift of ${e.n} coins for ${e.who.map(name).join(' and ')}`, { priority: 2 })
-      else if (e.k === 'raid') say(`十三！${who}劫走${name(e.from)}${e.n}铜钱`, `Thirteen! ${who} takes ${e.n} coins from ${name(e.from)}`, { priority: 2 })
-      else if (e.k === 'steal') say(`${who}抢走了${name(e.from)}的${SHOPS[e.key].zh}`, `${who} takes ${name(e.from)}'s ${SHOPS[e.key].en}`, { priority: 2 })
-      else if (e.k === 'late') say('抢铺时间到！可以掷三颗骰子，十三劫富，十四抢铺', 'Raid hours begin! Roll three dice: a thirteen raids, a fourteen takes a shop', { priority: 2 })
+      else if (e.k === 'raid') say(`${e.sum}点！${who}劫走${name(e.from)}${e.n}铜钱`, `${e.sum}! ${who} takes ${e.n} coins from ${name(e.from)}`, { priority: 2 })
+      else if (e.k === 'steal') say(`${who}抢走了${name(e.from)}的${(e.mark ? MARKS[e.key] || NIGHT_MARKS[e.key] : SHOPS[e.key]).zh}`, `${who} takes ${name(e.from)}'s ${(e.mark ? MARKS[e.key] || NIGHT_MARKS[e.key] : SHOPS[e.key]).en}`, { priority: 2 })
+      else if (e.k === 'late') say('抢铺时间到！可以掷三颗骰子，十三十四劫富，十五十六抢铺，十七十八抢地标，店铺不限购', 'Raid hours begin! Roll three dice: thirteen or fourteen raids, fifteen or sixteen takes a shop, seventeen or eighteen takes a landmark, and shops have no limit', { priority: 2 })
       else if (e.k === 'restock') say('店铺补货啦', 'The shops are restocked')
       else if (e.k === 'again') say(`对子！${who}再来一回合`, `Doubles! ${who} goes again`, { priority: 1 })
       else if (e.k === 'win') say(`${who}赢下了夜市！`, `${who} wins the night market!`, { priority: 2 })
@@ -385,7 +388,7 @@ export function TV({ v, t, name }) {
             <Art k={k} size={SHOPS[k].per?.length > 1 ? (night ? 34 : 54) : night ? 46 : 70} />
             <div className="font-black text-base whitespace-nowrap">{t(SHOPS[k].zh, SHOPS[k].en)}</div>
             <div className="font-bold flex-1 overflow-hidden" style={{ fontSize: night ? 11 : 12 }}>{effect(k, t, night ? NIGHT_PAY : 1)}</div>
-            <div className="text-xs font-black opacity-70">{t(`余 ${u.supply[k]}`, `${u.supply[k]} left`)}</div>
+            <div className="text-xs font-black opacity-70">{isLate(u) ? t('不限', 'no limit') : t(`余 ${u.supply[k]}`, `${u.supply[k]} left`)}</div>
           </div>
         ))}
       </div>
@@ -401,7 +404,7 @@ export function TV({ v, t, name }) {
         <div className="absolute flex items-center justify-between gap-3" style={{ left: 16, top: 446, width: ROW_W, height: 88 }}>
           <div style={{ width: 340 }}><Nights u={u} by={by} t={t} big /></div>
           {u.phase === 'over' ? <div className="tvpanel flex-1 px-6 py-2 pop cute text-4xl text-center">🏆 {name(u.winner)}</div> : <div className="flex-1 self-stretch rounded-2xl flex flex-col items-center justify-center text-center leading-tight" style={{ background: '#24365a', color: '#fff', border: '3px solid #f4c95d' }}>
-            <div className="cute text-xl">{t('轮到', 'Turn:')} {name(u.turn)} ⏱ {secs(u.deadline)} {u.phase === 'steal' ? t('· 抢哪家？', '· Taking a shop…') : u.phase === 'boost' ? t('· 要加 2 吗？', '· Add 2?') : u.phase === 'reroll' ? t('· 要重掷吗？', '· Re-roll?') : u.phase === 'buy' ? t('· 买点什么？', '· Shopping…') : ''}</div>
+            <div className="cute text-xl">{t('轮到', 'Turn:')} {name(u.turn)} ⏱ {secs(u.deadline)} {u.phase === 'steal' ? (u.stealKind === 'mark' ? t('· 抢哪座地标？', '· Taking a landmark…') : t('· 抢哪家？', '· Taking a shop…')) : u.phase === 'boost' ? t('· 要加 2 吗？', '· Add 2?') : u.phase === 'reroll' ? t('· 要重掷吗？', '· Re-roll?') : u.phase === 'buy' ? t('· 买点什么？', '· Shopping…') : ''}</div>
             {u.dice ? <div key={u.rollNo} className="die-toss flex items-center gap-2">{u.dice.map((d, i) => <Die key={i} n={d} size={48} />)}<span className="cute text-4xl text-amber-300">{sum}{u.boost && '⚓'}</span>
               {u.fired?.length > 1 && u.fired.map((n, i) => <span key={n} className="rounded-full w-9 h-9 flex items-center justify-center font-black text-lg" style={{ background: '#ffd166', color: '#24292e', border: '3px solid #24292e', textShadow: 'none', animation: `mkpop .3s ${i * 0.6}s ease-out both` }}>{n}</span>)}</div>
               : <div className="cute text-3xl">🎲 {t('掷骰子！', 'Roll!')}</div>}
@@ -422,7 +425,7 @@ export function TV({ v, t, name }) {
           <div className="cute text-2xl">{t('轮到', 'Turn:')} {name(u.turn)} ⏱ {secs(u.deadline)}</div>
           {u.dice ? <div key={u.rollNo} className="die-toss flex items-center gap-3">{u.dice.map((d, i) => <Die key={i} n={d} size={72} />)}<span className="cute text-5xl text-amber-300">{sum}</span></div>
             : <div className="cute text-4xl">🎲 {t('掷骰子！', 'Roll!')}</div>}
-          <div className="cute text-xl">{u.phase === 'steal' ? t('抢哪家？', 'Taking a shop…') : u.phase === 'reroll' ? t('要重掷吗？', 'Re-roll?') : u.phase === 'buy' ? t('买点什么？', 'Shopping…') : ''}</div>
+          <div className="cute text-xl">{u.phase === 'steal' ? (u.stealKind === 'mark' ? t('抢哪座地标？', 'Taking a landmark…') : t('抢哪家？', 'Taking a shop…')) : u.phase === 'reroll' ? t('要重掷吗？', 'Re-roll?') : u.phase === 'buy' ? t('买点什么？', 'Shopping…') : ''}</div>
         </>}
       </div>
       </>}
