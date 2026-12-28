@@ -3,7 +3,9 @@ export const HAND_MAX = 4, MAX_ROUNDS = 30, MAX_PLAYERS = 10
 export const OPEN_SEATS = MAX_PLAYERS // how many the lobby lets in
 export const START_MONEY = Array(10).fill(10) // everybody alike: turn order is bid for every round (simulated)
 // ten shops at every table size: about 14 rounds for two, 19 for ten (simulated)
-export const goalFor = () => ({ shops: 10, money: 30 })
+// the silver sets the length. Big tables get there sooner (more players in the race, more money moving
+// between them), so their goal is higher: each seat past four adds 10
+export const goalFor = (n) => ({ shops: 10, money: 80 + 10 * Math.max(0, n - 4) })
 // Only a few kinds of shop open each round, several of each at a big table: everybody is told on the TV what they are.
 export const OPEN_KINDS = 4
 export const copiesFor = (n) => Math.ceil((n + 2) / OPEN_KINDS)

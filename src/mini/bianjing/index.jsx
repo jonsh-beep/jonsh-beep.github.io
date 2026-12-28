@@ -13,7 +13,7 @@ export { defaults } from './engine'
 export const create = E.create, handle = E.handle, onTimer = E.onTimer, pub = E.pub, priv = E.priv
 
 export function Settings() {
-  return <div className="text-sm opacity-80">开满 10 间店、存够 30 两获胜 · 约 40–60 分钟 / Open 10 shops and hold 30 silver · 40–60 min</div>
+  return <div className="text-sm opacity-80">开满 10 间店、存够银两获胜（80–140 两，人多目标高）· 约 15–20 分钟 / Open 10 shops and hold the silver (80–140, more at bigger tables) · 15–20 min</div>
 }
 
 // painted pictures (public/assets/sprites/bj-*.webp); a name not listed here falls back to its emoji
@@ -205,7 +205,7 @@ function Journal({ u, by, t }) {
             <div className="flex items-center gap-0.5 text-[11px] font-black opacity-60">
               <span className="flex-1" />
               <span className="w-5 text-right">{t('店', 'sh')}</span>
-              <span className="w-6 text-right"><Silver size={12} /></span>
+              <span className="w-7 text-right"><Silver size={12} /></span>
               <span className="w-4 text-right">{t('牌', 'cd')}</span>
             </div>
             {ranked.slice(col * rows, (col + 1) * rows).map((p, i) => (
@@ -214,7 +214,7 @@ function Journal({ u, by, t }) {
                 <Avatar a={by[p]?.avatar} size={18} />
                 <span className="flex-1 truncate"><Name u={u} by={by} p={p} /></span>
                 <span className="w-5 text-right">{shopsOf(u, p).length}</span>
-                <span className="w-6 text-right">{u.money[p]}</span>
+                <span className="w-7 text-right">{u.money[p]}</span>
                 <span className="w-4 text-right">{u.cards[p]}</span>
               </div>
             ))}
@@ -704,7 +704,7 @@ export function Phone({ pub: room, me, send }) {
 export function Rules({ big }) {
   return (
     <div className={`flex flex-col ${big ? 'text-xl gap-3' : 'text-base gap-3'}`}>
-      <R k="目标 Goal">开酒楼、建商业街。轮末有 10 间店且手上 30 两就赢；几个人同时达成比银两。 / End a round with 10 shops and 30 silver to win; if several do, silver decides.</R>
+      <R k="目标 Goal">开酒楼、建商业街。轮末有 10 间店、手上银两也达标就赢；4 人及以下 80 两，每多 1 人加 10 两。几个人同时达成比银两。 / End a round with 10 shops and the silver to win: 80 for up to 4 players, 10 more for each one above. If several do, silver decides.</R>
       <R k="一轮 A round">① 竞价定顺位 ② 拿商业牌 ③ 打牌 ④ 买地、建店、买菜、办牌照、修店 ⑤ 删菜、发传单 ⑥ 招待客人。每一步大家同时选，撞车时按顺位判定。 / Bid for order, take a card, play cards, buy, trim the menu and hand out bills, serve a guest. Everybody acts at once; turn order settles clashes.</R>
       <R k="招待 Serving">客人点几道菜，就从你的菜单翻几道，菜价就是收入；客人还会逛他喜欢的店，你有这家店就再收钱。插队挑后面的客人，每跳一位付 1 两。 / A guest’s dishes are drawn from your menu and paid at their value; your shops among the guest’s favourites pay too. Skipping ahead costs 1 per guest.</R>
       <R k="天气 Weather">每轮一种天气，电视上预告下一轮：春风旺游艺，酷暑旺茶水酒肆，大雨逛店减半，大雪客人少点菜、瓦舍旺。 / Each round has weather and a forecast: breeze helps games, heat helps drinks, downpour halves visits, snow means fewer dishes but busy stages.</R>

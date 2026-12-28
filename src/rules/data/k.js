@@ -6,7 +6,7 @@ const shopRow = (g) => inGroup(g).map((k) => [SHOPS[k].zh, SHOPS[k].en, `造价 
 export default {
   bianjing: {
     win: [
-      [`轮末有 ${goalFor().shops} 间店、手上又有 ${goalFor().money} 两，就赢。整轮打完才判定。任何人数都一样。`, `Have ${goalFor().shops} shops and ${goalFor().money} silver at the end of a round, at any table size. It is checked only when the round is over.`],
+      [`轮末有 ${goalFor(2).shops} 间店、手上银两也达标，就赢。整轮打完才判定。银两目标：4 人及以下 ${goalFor(4).money} 两，每多 1 人加 ${goalFor(5).money - goalFor(4).money} 两（10 人 ${goalFor(10).money} 两）。`, `Have ${goalFor(2).shops} shops and enough silver at the end of a round: ${goalFor(4).money} for up to 4 players, ${goalFor(5).money - goalFor(4).money} more for each one above (${goalFor(10).money} at 10). It is checked only when the round is over.`],
       ['同一轮多人达成：银两多的赢，再比店数。', 'If several get there in the same round, most silver wins, then most shops.'],
       [`打满 ${MAX_ROUNDS} 轮还没人达成：先比店数，再比银两。`, `If nobody does in ${MAX_ROUNDS} rounds: most shops, then most silver.`],
     ],
