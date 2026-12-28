@@ -13,6 +13,7 @@ export const HABITS = {
   noCards: (st, p, m) => (m.a === 'buy' ? null : act(st, p, m, () => ({ card: null }))),
   noScheme: banned(['scheme', 'contest']),
   noBuy: (st, p, m) => (m.a === 'buy' ? { a: 'noop' } : m),
+  noTip: (st, p, m) => (m.a === 'tip' ? { a: 'noop', kind: m.kind } : m),
   noSign: (st, p, m) => act(st, p, m, () => ({ sign: false })),
   allSign: (st, p, m) => act(st, p, m, (s, x) => ({ sign: !!s.empress && s.empress !== x })),
   noBoast: (st, p, m) => act(st, p, m, () => ({ do: 'work' })),
@@ -34,7 +35,11 @@ export function play(n, settings = {}, habits = {}, tweak = null) {
       let m = E.botMove(st, p)
       if (m && habits[p]) m = habits[p](st, p, m)
       if (!m) continue
-      if (m.a === 'noop') { st.bought[p] = true; moved = true; continue }
+      if (m.a === 'noop') {
+        if (m.kind) st.tips[p] = { ...st.tips[p], [m.kind]: false }
+        else st.bought[p] = true
+        moved = true; continue
+      }
       E.handle(st, p, m, ctx)
       moved = true
     }

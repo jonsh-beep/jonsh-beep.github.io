@@ -41,7 +41,7 @@ describe('seats', () => {
     expect(Object.values(st.roles).filter((r) => r === 'eunuch')).toHaveLength(1)
     expect(st.traitors).toHaveLength(n >= 7 ? 2 : 1)
     expect(st.checks).toBe(n >= 6 ? 2 : 1)
-    expect(st.stats).toEqual({ gold: n >= 7 ? 5 : 4, army: 4, heart: 4 })
+    expect(st.stats).toEqual({ gold: 4, army: n === 7 ? 4 : 3, heart: n === 6 ? 3 : 4 }) // tuned so neither side is favoured
     expect(st.bulletin).toBeNull()
   })
   it('refuses the wrong table size', () => {

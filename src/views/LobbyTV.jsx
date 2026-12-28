@@ -125,7 +125,10 @@ export function RulesTV({ v, t, header }) {
         <div className="neon-card rules-card flex-1 p-7 overflow-hidden flex flex-col"><div className="mb-4"><span className="ribbon"><span className="cute text-4xl">📖 {t('游戏规则', 'How to Play')}</span></span></div><FitBox className="flex-1 min-h-0"><GameRules game={v.game} big /></FitBox></div>
         <div className="neon-card w-80 p-5 flex flex-col gap-3">
           <div className="cute text-3xl">{t('准备状态', 'Ready?')} <span className="text-amber-300">{v.ready.length}/{list.length}</span></div>
-          {list.map((p) => { const r = v.ready.includes(p.id); return <div key={p.id} className="flex items-center gap-3"><Avatar a={p.avatar} size={52} /><span className="cute text-2xl truncate flex-1">{p.name}</span>{r ? <span key="y" className="join-pop text-4xl">✅</span> : <span className="opacity-60 text-3xl pulse-dots">⏳</span>}</div> })}
+          {/* more than seven: two columns, so nobody falls off the bottom */}
+          <div className={list.length > 7 ? 'grid grid-cols-2 gap-x-2 gap-y-2' : 'flex flex-col gap-3'}>
+            {list.map((p) => { const r = v.ready.includes(p.id), many = list.length > 7; return <div key={p.id} className={`flex items-center min-w-0 ${many ? 'gap-1' : 'gap-3'}`}><Avatar a={p.avatar} size={many ? 36 : 52} /><span className={`cute truncate flex-1 ${many ? 'text-base' : 'text-2xl'}`}>{p.name}</span>{r ? <span key="y" className={`join-pop ${many ? 'text-xl' : 'text-4xl'}`}>✅</span> : <span className={`opacity-60 pulse-dots ${many ? 'text-lg' : 'text-3xl'}`}>⏳</span>}</div> })}
+          </div>
           <div className="mt-auto text-center opacity-80">{t('全员准备后，房主点「开始游戏」', 'Host taps Start once everyone is ready')}</div>
         </div>
       </div>

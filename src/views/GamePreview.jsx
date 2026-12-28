@@ -7,16 +7,17 @@ import MapStage from '../mini/MapStage.jsx'
 import { gameBg } from './TVScreen.jsx'
 import NeonBackdrop from '../components/ui/NeonBackdrop'
 
-const AV = ['🐈‍⬛', '👴', '👧', '🐇', '🧣', '🌱', '🧑‍🌾', '☁️']
-const ids = ['a', 'b', 'c', 'd', 'e', 'f']
-const players = ids.map((id, i) => ({ id, name: ['小黑', '师父', '丸子', '兔兔', '围巾', '嫩芽'][i], avatar: AV[i], connected: true }))
-const name = (id) => players.find((p) => p.id === id)?.name || id
+const AV = ['🐈‍⬛', '👴', '👧', '🐇', '🧣', '🌱', '🧑‍🌾', '☁️', '🐼', '🦊']
+const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']
+const all = ids.map((id, i) => ({ id, name: ['小黑', '师父', '丸子', '兔兔', '围巾', '嫩芽', '阿农', '云朵', '团子', '狐狸'][i], avatar: AV[i], connected: true }))
+const name = (id) => all.find((p) => p.id === id)?.name || id
 const t = (zh) => zh
 
 export default function GamePreview() {
   const q = new URLSearchParams(location.hash.split('?')[1] || '')
   const g = q.get('g') || 'bomb', steps = Number(q.get('s') || 0), who = q.get('p') || 'b'
   const G = MINI[g]
+  const players = all.slice(0, Number(q.get('n') || 6)) // &n=10 seats ten
   const { st, errs } = useMemo(() => {
     const ctx = { isHost: true, now: Date.now(), timer() {}, pid: 'a' }
     const st = G.create(ids.slice(0, Number(q.get('n') || 6)), { ...G.defaults, ...(q.get('mode') ? { mode: q.get('mode') } : {}), ...(q.get('edition') ? { edition: q.get('edition') } : {}) }, ctx)

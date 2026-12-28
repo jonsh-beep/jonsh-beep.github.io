@@ -37,8 +37,9 @@ export const OFFICIALS = {
 }
 export const traitorCount = (n) => (n >= 7 ? 2 : 1)
 export const checksFor = (n) => (n >= 6 ? 2 : 1)
-// only the biggest tables get the extra coin: simulation says smaller ones win too easily with it
-export const startFor = (n) => ({ gold: n >= 7 ? START + 1 : START, army: START, heart: START })
+// the realm opens a little weak, by table size, so that either side wins about half the time (sim.js): the army
+// is one short everywhere but at seven, and morale too at six
+export const startFor = (n) => ({ gold: START, army: n === 7 ? START : START - 1, heart: n === 6 ? START - 1 : START })
 export const messengerFor = (n) => n >= 7 // the first gate held captures a messenger, who names names
 // a big table has two traitors to aim at, so it must wait a day longer before it may convict
 export const accuseDay = (n) => (n >= 7 ? 4 : 3)

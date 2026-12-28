@@ -26,6 +26,7 @@ import { botMove as beacon } from './beacon/engine'
 import { botMove as crew } from './crew/engine'
 import { botMove as court } from './court/engine'
 import { botMove as harem } from './harem/engine'
+import { botMove as bianjing } from './bianjing/engine'
 import { botMove as architects } from './architects/engine'
 import { botMove as smallworld } from './smallworld/engine'
 import { botMove as dimsum } from './dimsum/engine'
@@ -155,7 +156,7 @@ const mahjong = (st, pid) => {
 }
 
 export const BOTS = {
-  worksite, court, harem,
+  worksite, court, harem, bianjing,
   island, land, market, architects, smallworld, dimsum, letter, gems, mine, sky, gate, tiles, rummy, ludo, watch, bazaar, lanterntown, glasswindow, beacon, crew,
   ninja, cabo, wonders, everdell, istanbul, siege, // dixit needs real imagination: humans only
   guessnum,

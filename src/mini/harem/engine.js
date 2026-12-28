@@ -8,15 +8,15 @@ import { CARDS, buildDeck } from './cards'
 export { CARDS, KINDS, deckKinds } from './cards'
 export const defaults = { edition: 'simple' }
 export const RANKS = [
-  { zh: '答应', en: 'Attendant', pay: 30 },
-  { zh: '常在', en: 'Lady', pay: 50 },
+  { zh: '答应', en: 'Attendant', pay: 50 },
+  { zh: '常在', en: 'Lady', pay: 80 },
   { zh: '贵人', en: 'Noble Lady', pay: 100 },
-  { zh: '嫔', en: 'Concubine', pay: 200 },
-  { zh: '妃', en: 'Consort', pay: 300 },
-  { zh: '贵妃', en: 'Noble Consort', pay: 600 },
-  { zh: '皇贵妃', en: 'Imperial Consort', pay: 800 },
-  { zh: '皇后', en: 'Empress', pay: 1000 },
-  { zh: '太后', en: 'Empress Dowager', pay: 1000 },
+  { zh: '嫔', en: 'Concubine', pay: 150 },
+  { zh: '妃', en: 'Consort', pay: 200 },
+  { zh: '贵妃', en: 'Noble Consort', pay: 250 },
+  { zh: '皇贵妃', en: 'Imperial Consort', pay: 300 },
+  { zh: '皇后', en: 'Empress', pay: 300 },
+  { zh: '太后', en: 'Empress Dowager', pay: 300 },
 ]
 // Favour that holds each rank up to Empress, and when overtime starts.
 export const PACE = {
@@ -36,6 +36,10 @@ export const knocksFor = (n) => (n <= 4 ? 1 : 2)
 export const SIGN = 3, LAST_BLOW = 5    // a petition pays or costs its signers; whoever finishes her is rewarded
 export const FAVOR = { merit: 4, silver: 100, dress: 3, pillow: 5, shot: 2 }
 export const GUESS_PAY = 100
+// What silver buys besides a card, once a day each: `add` is points on the errand, or extra lots for the Emperor.
+// The two highest ranks cannot buy them, and savings stop at PURSE, so money never helps a runaway leader.
+export const TIPS = { push: { price: 300, add: 1 }, lots: { price: 200, add: 2 } }
+export const PURSE = 1000
 export const GAIN = { solo: 2, trip: 3, help: 2, pearl: 2, dance: 4, tattle: 3, bite: 3, contest: 3, snack: 100, bet: 150 }
 export const TIERS = {
   safe: { zh: '稳妥', en: 'Safe', d: -1, work: 3, boast: 5, fail: 3 },
@@ -112,7 +116,7 @@ export function create(ids, settings = {}, ctx) {
   const st = {
     phase: 'pick', round: 0, order: [...ids], advanced,
     rank: each(0), merit: each(0), silver: each(START_SILVER), hand: each(() => []), owed: each(0), earned: each(0),
-    bond: each(null), bonds: 0, invite: {}, sworn: each(false), invited: {}, bought: {},
+    bond: each(null), bonds: 0, invite: {}, sworn: each(false), invited: {}, bought: {}, tips: {},
     deck: shuffle(buildDeck(advanced)), discard: [],
     empress: null, power: 0, reign: 0, seal: null, confined: null, lastConfined: null,
     tasks: [], seats: {}, draw: {}, acts: {}, guess: {}, notes: each(() => []),
@@ -129,7 +133,7 @@ function newRound(st, ctx) {
   st.phase = 'pick'
   const tiers = st.advanced ? (st.round <= 2 ? ['safe', 'mid'] : ['safe', 'mid', 'risk']) : ['mid']
   st.tasks = shuffle(Object.keys(ERRANDS)).slice(0, taskCount(st.order.length)).map((card) => ({ card, tier: any(tiers) }))
-  st.seats = {}; st.draw = {}; st.acts = {}; st.guess = {}; st.bought = {}; st.invited = {}
+  st.seats = {}; st.draw = {}; st.acts = {}; st.guess = {}; st.bought = {}; st.tips = {}; st.invited = {}
   st.seal = null; st.confined = null
   st.event = null; st.eventData = null
   if (st.round > 1) {
@@ -216,7 +220,8 @@ function settle(st, ctx) {
   playing('swap').forEach((by) => { const p = cardOf(by).p;[st.draw[by], st.draw[p]] = [st.draw[p], st.draw[by]] })
 
   // 3. the errands
-  const value = (p) => (act[p].do === 'boast' ? 1 : st.draw[p])
+  const tipped = (p, kind) => (st.tips[p]?.[kind] ? TIPS[kind].add : 0)
+  const value = (p) => (act[p].do === 'boast' ? 1 : st.draw[p]) + tipped(p, 'push')
   const passed = {}, sunkBy = {}
   const tasks = st.tasks.map((task, k) => {
     const team = members(st, k), tier = TIERS[task.tier], need = needFor(team.length, task.tier)
@@ -289,7 +294,7 @@ function settle(st, ctx) {
   st.shooters = schemes.filter((s) => s.k === 'trip').map((s) => s.by)
 
   // 9. the Emperor turns one name tablet
-  const tickets = st.order.map((p) => (p === st.hot ? 0 : 1 + (passed[p] ? 1 : 0) + (cardOf(p)?.k === 'dress' ? FAVOR.dress : 0) + (cardOf(p)?.k === 'pillow' ? FAVOR.pillow : 0)))
+  const tickets = st.order.map((p) => (p === st.hot ? 0 : 1 + (passed[p] ? 1 : 0) + (cardOf(p)?.k === 'dress' ? FAVOR.dress : 0) + (cardOf(p)?.k === 'pillow' ? FAVOR.pillow : 0) + tipped(p, 'lots')))
   const allLots = tickets.reduce((a, b) => a + b, 0)
   let x = Math.random() * allLots
   st.hot = st.order.find((_, i) => (x -= tickets[i]) < 0) || st.order[0]
@@ -328,6 +333,8 @@ function settle(st, ctx) {
     const pay = income(before[p], st.seal?.money, p, st.event)
     coin(p, 'pay', pay)
     if (st.event === 'doctor' && st.guess[p] === st.eventData.answer) coin(p, 'guess', GUESS_PAY)
+    const over = st.silver[p] + Object.values(coins[p]).reduce((a, b) => a + b, 0) - PURSE
+    if (over > 0) coin(p, 'full', -over)
     st.silver[p] = Math.max(0, st.silver[p] + Object.values(coins[p]).reduce((a, b) => a + b, 0))
     st.earned[p] += pay
   })
@@ -476,6 +483,18 @@ export function handle(st, pid, m, ctx) {
     if (c) note(st, pid, { k: 'buy', card: c.k })
     return null
   }
+  if (m.a === 'tip') {
+    if (!open || !TIPS[m.kind] || st.tips[pid]?.[m.kind]) return null
+    if (st.confined === pid) return '你被禁足了 / You are confined'
+    if (m.kind === 'lots' && st.hot === pid) return '你昨天刚得宠，今天不进抽签 / You were favoured yesterday'
+    if (st.rank[pid] >= TOP) return '位份太高，不必打点 / Too high to need it'
+    const { price } = TIPS[m.kind]
+    if (st.silver[pid] < price) return '银两不够 / Not enough silver'
+    st.silver[pid] -= price
+    st.tips[pid] = { ...st.tips[pid], [m.kind]: true }
+    note(st, pid, { k: 'tip', what: m.kind, price })
+    return null
+  }
   if (st.phase === 'pick') {
     if (m.a === 'seat') {
       if (!st.tasks[m.k]) return null
@@ -539,7 +558,7 @@ export function priv(st, pid) {
     next: st.rank[pid] < EMPRESS ? needAt(st.rank[pid] + 1, st.round, st.advanced) : null,
     hold: needAt(st.rank[pid], st.round, st.advanced),
     seat: st.seats[pid] ?? null, draw: st.phase === 'plan' ? st.draw[pid] : null, act: st.acts[pid] || null,
-    bought: !!st.bought[pid], invited: !!st.invited[pid], friends: mine,
+    bought: !!st.bought[pid], tips: st.tips[pid] || {}, rank: st.rank[pid], invited: !!st.invited[pid], friends: mine,
     // allies in an advanced game see each other's choice while the day is open
     friendActs: st.advanced && st.phase === 'plan' ? mine.filter((p) => st.acts[p]).map((p) => ({ p, do: st.acts[p].do, card: st.acts[p].card?.k || null })) : [],
     invite: st.invite[pid] || null, sworn: st.sworn[pid],
@@ -606,6 +625,9 @@ export function botMove(st, pid) {
   }
   if (st.phase !== 'plan' || st.acts[pid]) return null
   if (!st.bought[pid] && st.confined !== pid && st.silver[pid] >= BUY * 2 && st.hand[pid].length < HAND - 1) return { a: 'buy' }
+  // a low draw is worth topping up; a spare purse goes to the Emperor's attendants
+  const tip = st.confined !== pid && st.rank[pid] < TOP && ['push', 'lots'].find((kind) => !(kind in (st.tips[pid] || {})) && st.silver[pid] >= TIPS[kind].price && (kind === 'push' ? st.draw[pid] < 3 : st.hot !== pid))
+  if (tip) return { a: 'tip', kind: tip }
   if (noble(st, pid) && !st.invited[pid] && Math.random() < 0.1 && (st.advanced ? friends(st, pid).length < 2 : !st.sworn[pid] && st.bond[pid] == null)) {
     const lower = st.order.filter((p) => p !== pid && p !== st.empress && st.rank[p] <= st.rank[pid] && st.bond[p] == null && !st.invite[p])
     if (lower.length) return { a: 'invite', p: any(lower) }

@@ -65,6 +65,7 @@ Status key: ★★★ = already has real art/3D · ★★ = partly · ★ = parc
 | 55 | 青瓷花砖 Porcelain Tiles | 2–4 | Draft tiles and fill your wall | Painted art | — | Done |
 | 56 | 灵石拉密 Gem Rummy | 2–4 | Play runs and groups from your rack | Painted art | — | Done |
 | 57 | 妖灵飞行棋 Spirit Flying Chess | 2–4 | Roll to fly paper cranes home | Painted art | — | Done |
+| 58 | 汴京百味街 Bianjing Food Street | 2–10 | Build a Song street, serve guests, survive weather, tax and officials | Painted art | — | Done |
 
 **Highest-impact art first (suggested order):** Werewolf (day/night), Coup/Avalon (character cards), Take 5 (cards), Codenames (tiles), Territory (region map), Camel Race (track), Wavelength (dial), Poker (table), Auction (items).
 

@@ -261,6 +261,46 @@ describe('silver and alliances', () => {
     st.silver.b = 0
     expect(act(st, 'b', { a: 'buy' })).toMatch(/银两/)
   })
+  it('silver buys a point on the errand, once a day', () => {
+    const st = make(4)
+    seat(st, two, 1)
+    st.silver.a = 900
+    expect(act(st, 'a', { a: 'tip', kind: 'push' })).toBeNull()
+    act(st, 'a', { a: 'tip', kind: 'push' })
+    expect(st.silver.a).toBe(900 - E.TIPS.push.price)
+    play(st)
+    expect(day(st, 'a').v).toBe(2)
+    expect(day(st, 'b').v).toBe(1)
+  })
+  it('silver buys lots for the Emperor, but not for yesterday’s favourite', () => {
+    const st = make(4)
+    seat(st, two)
+    st.silver.a = 900
+    st.silver.b = 900
+    st.hot = 'b'
+    expect(act(st, 'b', { a: 'tip', kind: 'lots' })).toMatch(/得宠/)
+    act(st, 'a', { a: 'tip', kind: 'lots' })
+    play(st)
+    expect(day(st, 'a').lots).toBe(2 + E.TIPS.lots.add)
+  })
+  it('the two highest ranks and empty purses cannot buy help', () => {
+    const st = make(4)
+    seat(st, two)
+    st.silver.a = 900
+    st.rank.a = E.TOP
+    expect(act(st, 'a', { a: 'tip', kind: 'push' })).toMatch(/位份/)
+    st.silver.b = 0
+    expect(act(st, 'b', { a: 'tip', kind: 'push' })).toMatch(/银两/)
+    expect(st.silver.a).toBe(900)
+  })
+  it('savings stop at the purse limit, and the record says so', () => {
+    const st = make(4)
+    seat(st, two)
+    st.silver.a = E.PURSE - 10
+    play(st)
+    expect(st.silver.a).toBe(E.PURSE)
+    expect(Object.values(day(st, 'a').coins).reduce((x, y) => x + y, 0)).toBe(10)
+  })
   it('sworn sisters are from Concubine up, once, and lose less together', () => {
     const st = make(6)
     seat(st, [['a', 'b'], ['c', 'd'], ['e', 'f']], 1)

@@ -18,7 +18,7 @@ const KNOCK = { errand: ['差事办砸', 'errand failed'], card: ['中了宫斗�
 const FROM = {
   errand: ['差事', 'errand'], arrived: ['暗功到账', 'secret reward'], letter: ['家书', 'letter'], help: ['帮一把', 'helping'], pearl: ['赏珍珠', 'pearls'], dance: ['献舞', 'dance'],
   tattle: ['被告黑状', 'tales told'], rift: ['被挑拨', 'discord'], contest: ['挑战', 'contest'], petition: ['联名', 'petition'], favour: ['翻牌子', 'the Emperor'], blow: ['废后之功', 'toppling her'], bite: ['被反咬', 'bitten back'],
-  pay: ['日例', 'stipend'], guess: ['猜脉', 'diagnosis'], snack: ['抢点心', 'snacks'], bet: ['押注', 'wager'],
+  pay: ['日例', 'stipend'], full: ['存满了', 'purse full'], guess: ['猜脉', 'diagnosis'], snack: ['抢点心', 'snacks'], bet: ['押注', 'wager'],
 }
 const PAPER = { background: '#faf6ec', color: '#24292e', textShadow: 'none' }
 
@@ -151,9 +151,22 @@ function Seal({ u, me, by, send, t }) {
   </>
 }
 
-function Buy({ u, m, me, send, t }) {
-  if (m.bought || u.confined === me.pid || m.hand.length >= E.HAND) return null
-  return <button disabled={m.silver < E.BUY} onClick={() => send({ a: 'buy' })} className="rounded-xl py-1 font-black text-sm border-2 border-[#24292e]/30 disabled:opacity-30">🎴 {t(`加抽一张（${E.BUY} 两）`, `Draw one more (${E.BUY} silver)`)}</button>
+// what silver can do today: each of these once a day
+function Spend({ u, m, me, send, t }) {
+  if (u.confined === me.pid) return null
+  const high = u.rank[me.pid] >= E.TOP
+  const buy = (icon, label, price, done, off, msg) => <button disabled={done || off || m.silver < price} onClick={() => send(msg)} className={`rounded-xl px-1 py-1 font-black text-xs leading-tight border-2 ${done ? 'border-emerald-500 bg-emerald-100' : 'border-[#24292e]/30 disabled:opacity-30'}`}>
+    {icon} {label}<br />{done ? t('✔ 已买', '✔ Done') : t(`${price} 两`, `${price} silver`)}
+  </button>
+  return <>
+    <div className="font-black text-sm">💰 {t('花银两（每样一天一次）', 'Spend silver (each once a day)')}</div>
+    <div className="shrink-0 grid grid-cols-3 gap-1">
+      {buy('🎴', t('加抽一张', 'Extra card'), E.BUY, m.bought, m.hand.length >= E.HAND, { a: 'buy' })}
+      {buy('🧵', t(`办差 +${E.TIPS.push.add} 点`, `Errand +${E.TIPS.push.add}`), E.TIPS.push.price, m.tips.push, high, { a: 'tip', kind: 'push' })}
+      {buy('🏵', t(`翻牌子签 +${E.TIPS.lots.add}`, `Lots +${E.TIPS.lots.add}`), E.TIPS.lots.price, m.tips.lots, high || u.hot === me.pid, { a: 'tip', kind: 'lots' })}
+    </div>
+    {high && <div className="text-[11px] font-bold opacity-60 text-center">{t(`${rankName(E.TOP, t)}以上只能加抽`, `From ${rankName(E.TOP, t)} up, only the extra card`)}</div>}
+  </>
 }
 
 function Invite({ u, m, me, by, send, t }) {
@@ -182,7 +195,7 @@ function Pick({ u, m, me, by, send, t }) {
       </button>
     })}</div>
     <Hand m={m} t={t} />
-    <Buy u={u} m={m} me={me} send={send} t={t} />
+    <Spend u={u} m={m} me={me} send={send} t={t} />
     <Invite u={u} m={m} me={me} by={by} send={send} t={t} />
   </>
 }
@@ -200,9 +213,9 @@ function Hand({ m, t }) {
 }
 
 // Lots in the Emperor's draw: one, one more if her errand passes, more with the right card.
-function Odds({ u, pid, k, t }) {
+function Odds({ u, pid, k, tipped, t }) {
   if (u.hot === pid) return <div className="text-center text-xs font-black leading-tight">🏵 {t('你昨天刚得宠，今天不进抽签', 'Favoured last day: not in today’s draw')}</div>
-  const lots = 2 + (k === 'dress' ? E.FAVOR.dress : 0) + (k === 'pillow' ? E.FAVOR.pillow : 0)
+  const lots = 2 + (k === 'dress' ? E.FAVOR.dress : 0) + (k === 'pillow' ? E.FAVOR.pillow : 0) + (tipped ? E.TIPS.lots.add : 0)
   const percent = Math.round((lots / (lots + 2 * (u.order.length - 1 - (u.hot ? 1 : 0)))) * 100)
   return <div className="text-center text-xs font-black leading-tight">🏵 {t(`翻牌子机会约 ${percent}%`, `Favour about ${percent}%`)}</div>
 }
@@ -216,9 +229,10 @@ function Plan({ u, m, me, by, send, t }) {
   const canSign = u.empress && u.empress !== me.pid && !confined
   if (m.act) return <>
     <div className="font-black text-center">✔ {t('已呈奏', 'Sent')}：{DO[m.act.do][0]} {t(DO[m.act.do][1], DO[m.act.do][2])}{m.act.card && ` ＋ ${card(m.act.card.k, t)}`}{m.act.sign && ` ＋ 📜${t('联名', 'signed')}`}</div>
-    <Odds u={u} pid={me.pid} k={m.act.card?.k} t={t} />
+    <Odds u={u} pid={me.pid} k={m.act.card?.k} tipped={m.tips.lots} t={t} />
   </>
   const solo = task.team.length < 2
+  const extra = m.tips.push ? E.TIPS.push.add : 0
   const held = pick && m.hand.find((c) => c.u === pick.u)
   const info = held && E.CARDS[held.k]
   const usable = held && !info.auto && !confined && !(held.k === 'dress' && u.hot === me.pid)
@@ -232,13 +246,13 @@ function Plan({ u, m, me, by, send, t }) {
   return <>
     <div className="text-center leading-tight">
       <div className="font-black text-sm">{E.ERRANDS[task.card].icon} {errandName(task.card, t)} · {t(`要 ${task.need} 点`, `needs ${task.need}`)} <span className="font-bold opacity-60">（{names(by, task.team, t)}）</span></div>
-      <div className="cute text-2xl">{t(`你摸到 ${m.draw} 点`, `You drew ${m.draw}`)}</div>
-      {confined && <div className="font-black text-sm" style={{ color: '#c8473a' }}>⛓️ {t('你被禁足：不能出牌、联名、加抽', 'Confined: no card, signature or extra draw')}</div>}
+      <div className="cute text-2xl">{t(`你摸到 ${m.draw} 点`, `You drew ${m.draw}`)}{extra > 0 && ` +${extra}`}</div>
+      {confined && <div className="font-black text-sm" style={{ color: '#c8473a' }}>⛓️ {t('你被禁足：不能出牌、联名、花银两', 'Confined: no card, signature or spending')}</div>}
     </div>
     <div className="font-black text-sm">① {t('办差', 'Your errand')}</div>
     <div className="grid grid-cols-2 gap-1">
-      <button onClick={() => setHow('work')} className={chip(solo || how === 'work')}>🧵 {t(`尽力办差（出 ${m.draw} 点）`, `Work hard (give ${m.draw})`)}</button>
-      <button onClick={() => setHow('boast')} disabled={solo} className={chip(!solo && how === 'boast')}>✨ {t('邀功（出 1 点，恩宠多）', 'Credit (give 1, earn more)')}</button>
+      <button onClick={() => setHow('work')} className={chip(solo || how === 'work')}>🧵 {t(`尽力办差（出 ${m.draw + extra} 点）`, `Work hard (give ${m.draw + extra})`)}</button>
+      <button onClick={() => setHow('boast')} disabled={solo} className={chip(!solo && how === 'boast')}>✨ {t(`邀功（出 ${1 + extra} 点，恩宠多）`, `Credit (give ${1 + extra}, earn more)`)}</button>
     </div>
     <div className="font-black text-sm">② {t('出一张牌（可以不出）', 'Play a card (optional)')}</div>
     {m.hand.length === 0 && <div className="text-xs text-center opacity-70">{t('手里没有牌', 'No cards in hand')}</div>}
@@ -256,7 +270,7 @@ function Plan({ u, m, me, by, send, t }) {
       {usable && info.target === 'player' && <div className="grid grid-cols-3 gap-1">{women.map((p) => <button key={p} onClick={() => set({ p })} className={chip(pick.p === p)}>{u.empress === p ? '👑 ' : ''}{nameOf(by, p)}</button>)}</div>}
       {usable && info.target === 'player' && !women.length && <div className="text-xs text-center opacity-70">{t('嫔位以下受保护，现在没有目标', 'Below Concubine is protected: no target yet')}</div>}
     </div>}
-    <Buy u={u} m={m} me={me} send={send} t={t} />
+    <Spend u={u} m={m} me={me} send={send} t={t} />
     {canSign && <>
       <div className="font-black text-sm">③ 📜 {t(`联名废后？要 ${E.petitionNeed(u.order.length)} 人签才成`, `Sign against the Empress? Needs ${E.petitionNeed(u.order.length)}`)}</div>
       <div className="grid grid-cols-2 gap-1">
@@ -265,7 +279,7 @@ function Plan({ u, m, me, by, send, t }) {
       </div>
     </>}
     <Invite u={u} m={m} me={me} by={by} send={send} t={t} />
-    <Odds u={u} pid={me.pid} k={chosen ? held.k : null} t={t} />
+    <Odds u={u} pid={me.pid} k={chosen ? held.k : null} tipped={m.tips.lots} t={t} />
     {ready
       ? <Hold onDone={submit} className="bg-emerald-500 !py-2 !px-2 !text-base leading-tight">{t('长按呈奏：', 'Hold to send: ')}{t(DO[solo ? 'work' : how][1], DO[solo ? 'work' : how][2])}{chosen ? ` ＋ ${card(held.k, t)}${chosen.p != null ? `（${nameOf(by, chosen.p)}）` : ''}` : ''}{canSign && sign ? ` ＋ ${t('联名', 'sign')}` : ''}</Hold>
       : <button disabled className="btn bg-slate-500 !py-2 !text-base">{info.target === 'errand' ? t('先选一项差事', 'Choose an errand first') : t('先选一个人', 'Choose someone first')}</button>}
@@ -297,6 +311,7 @@ function Outcome({ n, t }) {
 function secret(x, by, t) {
   const who = x.p && nameOf(by, x.p)
   if (x.k === 'card') return `${t('你出了', 'You played')} ${card(x.card, t)}${x.p ? ` → ${who}` : ''}${x.errand ? ` → ${errandName(x.errand, t)}` : ''}${x.card === 'bet' ? (x.win ? t(' 押成', ' to pass') : t(' 押败', ' to fail')) : ''}`
+  if (x.k === 'tip') return x.what === 'push' ? t(`打点内务府：办差 +${E.TIPS.push.add} 点（−${x.price} 两）`, `Tipped the household: errand +${E.TIPS.push.add} (−${x.price})`) : t(`打赏敬事房：翻牌子签 +${E.TIPS.lots.add}（−${x.price} 两）`, `Tipped the chamber: lots +${E.TIPS.lots.add} (−${x.price})`)
   if (x.k === 'buy') return t(`加抽到 ${card(x.card, t)}（−${E.BUY} 两）`, `Drew ${card(x.card, t)} (−${E.BUY})`)
   if (x.k === 'warded') return t(`${card(x.with, t)} 替你挡下了 ${card(x.card, t)}`, `${card(x.with, t)} blocked a ${card(x.card, t)}`)
   if (x.k === 'blocked') return t(`你的 ${card(x.card, t)} 被 ${card(x.with, t)} 挡住了`, `Your ${card(x.card, t)} was blocked by ${card(x.with, t)}`)
