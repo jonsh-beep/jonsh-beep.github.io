@@ -54,13 +54,32 @@ describe('turns', () => {
     expect(st.turn).toBe('p1')
     expect(st.coins.p0).toBe(26)
   })
-  it('the fourth landmark wins and tops the score list', () => {
+  // everyone after the current player passes, so the round is played out
+  const playOut = (st) => { while (st.phase !== 'over') { const p = st.turn; toBuy(st); E.handle(st, p, { a: 'pass' }, ctx()); if (p === st.order.at(-1)) break } }
+  it('the fourth landmark wins once the round is played out, and tops the score list', () => {
     const st = fresh(3)
     st.marks.p0 = ['station', 'arch', 'stage']; st.coins.p0 = 22; toBuy(st)
     expect(E.handle(st, 'p0', { a: 'buy', k: 'tower' }, ctx())).toBe(null)
-    expect(st.phase).toBe('over')
+    expect([st.phase, st.turn, E.pub(st).closing]).toEqual(['roll', 'p1', ['p0']])
+    expect(st.events.at(-1)).toMatchObject({ k: 'final', pid: 'p0' })
+    playOut(st)
+    expect([st.phase, st.winner, E.pub(st).closing]).toEqual(['over', 'p0', []])
     const s = E.pub(st).scores
     expect(s.p0).toBeGreaterThan(Math.max(s.p1, s.p2))
+  })
+  it('a later seat that also gets there in the same round is compared, and the last seat ends it at once', () => {
+    const st = fresh(3)
+    st.marks.p0 = ['station', 'arch', 'stage']; st.coins.p0 = 22; toBuy(st)
+    E.handle(st, 'p0', { a: 'buy', k: 'tower' }, ctx())
+    st.marks.p1 = ['station', 'arch', 'stage']; st.coins.p1 = 100; toBuy(st)
+    E.handle(st, 'p1', { a: 'buy', k: 'tower' }, ctx())
+    expect(st.phase).toBe('roll')
+    playOut(st)
+    expect([st.winner, st.lap]).toEqual(['p1', 1]) // same landmarks and value: more coins left
+    const s = fresh(3)
+    s.turn = 'p2'; s.marks.p2 = ['station', 'arch', 'stage']; s.coins.p2 = 22; toBuy(s)
+    E.handle(s, 'p2', { a: 'buy', k: 'tower' }, ctx())
+    expect([s.phase, s.winner]).toEqual(['over', 'p2'])
   })
   it('doubles with the stage give another turn; the tower allows one re-roll', () => {
     const st = fresh(2)
@@ -157,6 +176,8 @@ describe('long nights', () => {
     expect(E.canBuy(st, 'p0', 'lantern')).toBe(false)
     st.marks.p0 = ['station', 'arch', 'harbor', 'bank', 'stage']
     E.handle(st, 'p0', { a: 'buy', k: 'lantern' }, ctx())
+    expect([st.winner, E.pub(st).closing]).toEqual([null, ['p0']])
+    toBuy(st); E.handle(st, 'p1', { a: 'pass' }, ctx())
     expect(st.winner).toBe('p0')
     const s = night(2, 'super')
     s.marks.p0 = ['station', 'arch', 'harbor', 'bank', 'tower']; s.coins.p0 = 999
@@ -164,20 +185,23 @@ describe('long nights', () => {
       s.turn = 'p0'; s.phase = 'buy'
       E.handle(s, 'p0', { a: 'buy', k: 'lantern' }, ctx())
       expect(s.beacons.p0).toBe(i)
-      expect(s.phase === 'over').toBe(i === 3)
+      expect(E.pub(s).closing.length > 0).toBe(i === 3)
     }
   })
-  it('harbour boost is a choice, and boats pay double with it', () => {
+  it('the Harbour pays for a dry roll, and doubles the boats', () => {
     const st = night(2)
     st.marks.p0 = ['station', 'harbor']; st.shops.p0 = { boat: 1 }
     expect(E.earn(st, 'p0', 'boat')).toBe(8)
-    rig([5, 5], () => E.handle(st, 'p0', { a: 'roll', n: 2 }, ctx()))
-    expect(st.phase).toBe('boost')
-    E.handle(st, 'p0', { a: 'boost' }, ctx())
-    expect(E.total(st)).toBe(12)
-    expect(st.fired).toEqual([5, 12])
-    st.marks.p0 = []
-    expect(E.earn(st, 'p0', 'boat')).toBe(4) // works without the harbour
+    st.shops.p0 = { candy: 1 }
+    rig([5, 6], () => E.handle(st, 'p0', { a: 'roll', n: 2 }, ctx()))
+    expect([st.phase, E.total(st)]).toEqual(['buy', 11]) // no add-2 question any more
+    expect(st.flows).toContainEqual({ from: null, to: 'p0', n: E.HARBOUR_DRY.long, k: 'harbor' })
+    const paid = night(2, 'super')
+    paid.marks.p0 = ['harbor']; paid.shops.p0 = { candy: 1 }
+    expect(E.settle(paid, 'p0', 1).some((f) => f.k === 'harbor')).toBe(false) // the wheat paid
+    expect(E.settle(paid, 'p0', 11)).toContainEqual({ from: null, to: 'p0', n: E.HARBOUR_DRY.super, k: 'harbor' })
+    paid.lap = 20; paid.shops.p1 = { tea: 1 }
+    expect(E.settle(paid, 'p0', 15).some((f) => f.k === 'harbor')).toBe(false) // there is a shop to take
   })
   it('the bank turns away one payment a round, and the tax booth is capped', () => {
     const st = night(2)
@@ -190,6 +214,61 @@ describe('long nights', () => {
     s.shops.p0 = { taxman: 1 }; s.coins = { p0: 0, p1: 100 }
     E.settle(s, 'p0', 8)
     expect(s.coins).toEqual({ p0: E.TAX_CAP, p1: 100 - E.TAX_CAP })
+  })
+  it('the broke coin grows at round 10 and again at round 15', () => {
+    for (const [lap, n] of [[1, 1], [9, 1], [10, 5], [14, 5], [15, 10], [30, 10]]) {
+      const st = fresh(2)
+      st.lap = lap; st.coins.p0 = 0; st.shops.p0 = {}
+      expect(E.settle(st, 'p0', 2).find((f) => f.k === 'alms')?.n, `round ${lap}`).toBe(n)
+    }
+  })
+  it('disasters only come from round 10, and well apart', () => {
+    expect(E.nightPool('calm', 9)).not.toContain('disaster')
+    expect(E.nightPool('calm', 10)).toContain('disaster')
+    expect(E.nightPool('calm', 14, 10)).not.toContain('disaster')
+    expect(E.nightPool('calm', 15, 10)).toContain('disaster')
+  })
+  // finish round `lap - 1` so that a disaster night begins
+  const burn = (shops, earned) => {
+    const st = night(3)
+    st.lap = 11; st.round = 11; st.nextNight = 'disaster'; st.turn = 'p2'; st.coins = { p0: 0, p1: 0, p2: 0 }
+    st.shops = shops
+    st.ledger = [{ lap: 10, by: 'p0', sum: 1, rows: earned }]
+    toBuy(st)
+    E.handle(st, 'p2', { a: 'pass' }, ctx())
+    return st
+  }
+  it('a disaster burns the top earner\'s best shop down to three, three at most, with half the price back', () => {
+    const rows = [{ from: null, to: 'p0', n: 20, k: 'jade' }, { from: null, to: 'p0', n: 9, k: 'candy' }, { from: null, to: 'p1', n: 10, k: 'jade' }, { from: null, to: 'p1', n: 99, k: 'relief' }]
+    const st = burn({ p0: { jade: 8, candy: 9 }, p1: { jade: 8 }, p2: {} }, rows)
+    expect(st.night).toBe('disaster')
+    expect(st.shops).toEqual({ p0: { jade: 5, candy: 9 }, p1: { jade: 8 }, p2: {} })
+    expect(st.disaster.hits).toEqual([{ pid: 'p0', k: 'jade', n: 3, back: 9 }])
+    expect(st.coins.p0).toBe(9)
+    expect(st.ledger.at(-1).rows).toContainEqual({ from: 'p0', to: null, n: 0, k: 'disaster', key: 'jade', count: 3 })
+    expect(st.nextNight).not.toBe('disaster')
+  })
+  it('a disaster leaves three or fewer of everything alone, and picks a stacked shop over a bigger earner', () => {
+    const rows = [{ from: null, to: 'p0', n: 20, k: 'jade' }]
+    expect(burn({ p0: { jade: 3, candy: 3 }, p1: {}, p2: {} }, rows).disaster.hits).toEqual([])
+    expect(burn({ p0: { jade: 3, candy: 5 }, p1: {}, p2: {} }, rows).disaster.hits).toEqual([{ pid: 'p0', k: 'candy', n: 2, back: 1 }])
+    expect(burn({ p0: { jade: 8 }, p1: {}, p2: {} }, []).disaster.hits).toEqual([]) // nobody earned anything
+  })
+  it('passes the turn quickly when nothing is affordable', () => {
+    const st = fresh(2), timer = vi.fn()
+    st.coins.p0 = 0; st.shops.p0 = {}
+    rig([6], () => E.handle(st, 'p0', { a: 'roll', n: 1 }, { timer }))
+    st.coins.p0 = 0
+    E.handle(st, 'p0', { a: 'pass' }, { timer })
+    st.coins.p1 = 0; st.shops.p1 = {}; st.coins.p0 = 0
+    rig([6], () => E.handle(st, 'p1', { a: 'roll', n: 1 }, { timer }))
+    expect([st.phase, E.pub(st).skip]).toEqual(['buy', false]) // the broke coin buys a wheat field
+    const s = fresh(2)
+    s.coins.p0 = 0; s.shops.p0 = { candy: 1 }
+    s.supply = Object.fromEntries(Object.keys(s.supply).map((k) => [k, 0]))
+    rig([6], () => E.handle(s, 'p0', { a: 'roll', n: 1 }, { timer }))
+    expect([s.phase, E.pub(s).skip]).toEqual(['buy', true])
+    expect(timer).toHaveBeenLastCalledWith('t', 4000)
   })
   it('nights: rain, fair, price rise and the watch', () => {
     const st = night(2)
@@ -230,7 +309,10 @@ describe('long nights', () => {
       show()
       rig([5, 6], () => E.handle(st, 'p0', { a: 'roll', n: 2 }, ctx())); show()
       E.handle(st, 'p0', { a: 'keep' }, ctx()); show()
-      expect(st.phase).toBe('boost')
+      expect(st.phase).toBe('buy')
+      st.night = 'disaster'; st.disaster = { round: 1, who: ['p0'], hits: [{ pid: 'p0', k: 'jade', n: 2, back: 6 }] }
+      st.ledger.at(-1).rows.push({ from: 'p0', to: null, n: 0, k: 'disaster', key: 'jade', count: 2 }, { from: null, to: 'p0', n: 6, k: 'insurance', key: 'jade' }, { from: null, to: 'p0', n: 5, k: 'harbor' })
+      show()
     }
   })
   it('renders the choice of shop or landmark to take, and the history of it', () => {
@@ -241,7 +323,7 @@ describe('long nights', () => {
       st.lap = 20; st.marks = { p0: [], p1: ['arch'], p2: [] }
       rig(dice, () => E.handle(st, 'p0', { a: 'roll', n: 3 }, ctx()))
       const phone = () => renderToString(h(G.Phone, { pub: { players, mg: E.pub(st), hostId: 'p0' }, me: { pid: 'p0', mg: E.priv(st, 'p0') }, send: () => {}, t }))
-      expect(phone()).toContain(dice[2] === 5 ? '抢一座地标' : '挑一家拿走')
+      expect(phone()).toContain(dice[2] === 5 ? '抢一座地标' : '向每家各拿 1 张')
       const { from, k } = E.priv(st, 'p0').stealable[0]
       E.handle(st, 'p0', { a: 'steal', from, k }, ctx())
       expect(phone()).toContain(dice[2] === 5 ? '抢地标 ' : '抢铺 ')
@@ -353,18 +435,22 @@ describe('late market', () => {
     expect(st.coins).toEqual({ p0: 25, p1: 21, p2: 10 })
     expect(st.phase).toBe('buy')
   })
-  it('15 takes a chosen shop, and the clock picks one if nobody does', () => {
+  it('15 takes one shop from every rival, and the clock picks what nobody chose', () => {
     const st = late()
-    st.shops.p1 = { jade: 1 }
+    st.shops.p1 = { jade: 1, tea: 2 }
     rollThree(st, [6, 6, 3])
     expect([st.phase, st.stealKind]).toEqual(['steal', 'shop'])
-    expect(E.priv(st, 'p0').stealable).toContainEqual({ from: 'p1', k: 'jade' })
-    expect(E.handle(st, 'p0', { a: 'steal', from: 'p1', k: 'tea' }, ctx())).toBeTruthy()
+    expect(E.handle(st, 'p0', { a: 'steal', from: 'p1', k: 'lotus' }, ctx())).toBeTruthy()
     const auto = structuredClone(st)
     E.handle(st, 'p0', { a: 'steal', from: 'p2', k: 'candy' }, ctx())
-    expect([st.shops.p0.candy, st.shops.p2.candy, st.phase]).toEqual([2, 0, 'buy'])
+    expect([st.phase, st.shops.p2.candy]).toEqual(['steal', 0])
+    expect(E.priv(st, 'p0').stealable.every((x) => x.from === 'p1')).toBe(true)
+    expect(E.handle(st, 'p0', { a: 'steal', from: 'p2', k: 'bun' }, ctx())).toBeTruthy() // one each
+    E.handle(st, 'p0', { a: 'steal', from: 'p1', k: 'tea' }, ctx())
+    expect([st.phase, st.shops.p0.tea, st.shops.p1.tea]).toEqual(['buy', 1, 1])
     E.onTimer(auto, 't', ctx())
-    expect([auto.shops.p0.jade, auto.shops.p1.jade, auto.phase]).toEqual([1, 0, 'buy'])
+    expect([auto.phase, auto.shops.p0.jade, auto.shops.p1.jade]).toEqual(['buy', 1, 0])
+    expect(auto.ledger.at(-1).rows.filter((r) => r.k === 'steal').map((r) => r.from).sort()).toEqual(['p1', 'p2'])
   })
   it('17 takes a landmark the thief does not have, never the lantern', () => {
     const st = late()
@@ -381,13 +467,20 @@ describe('late market', () => {
     rollThree(st, [6, 6, 6])
     expect([st.phase, st.stealKind]).toEqual(['steal', 'shop'])
   })
-  it('taking the fourth landmark wins a normal game at once', () => {
+  it('taking the fourth landmark counts once the round is played out, unless it is taken back first', () => {
     const st = late('standard')
     st.marks = { p0: ['station', 'arch', 'stage'], p1: ['tower'], p2: [] }
     rollThree(st, [6, 6, 5])
     if (st.phase === 'reroll') E.handle(st, 'p0', { a: 'keep' }, ctx())
     E.handle(st, 'p0', { a: 'steal', from: 'p1', k: 'tower' }, ctx())
+    expect([st.phase, st.winner, E.pub(st).closing]).toEqual(['buy', null, ['p0']])
+    const back = structuredClone(st)
+    for (const p of ['p0', 'p1', 'p2']) { toBuy(st); E.handle(st, p, { a: 'pass' }, ctx()) }
     expect([st.phase, st.winner]).toEqual(['over', 'p0'])
+    E.handle(back, 'p0', { a: 'pass' }, ctx())
+    back.marks = { p0: ['station', 'arch', 'stage'], p1: ['tower'], p2: [] } // p1 takes one back
+    for (const p of ['p1', 'p2']) { toBuy(back); E.handle(back, p, { a: 'pass' }, ctx()) }
+    expect([back.phase, back.winner, back.lap]).toEqual(['roll', null, 21])
   })
   it('limits the one-each shops and the shelves only before raid hours', () => {
     const st = late()
@@ -436,6 +529,41 @@ describe('the Bank', () => {
     expect(st.coins).toEqual({ p0: 18, p1: 0, p2: 2 })
     E.settle(st, 'p0', 9)
     expect(st.coins).toEqual({ p0: 10, p1: 6, p2: 4 })
+  })
+  it('still pays a collector who owns a Bank too, out of the bank', () => {
+    const st = E.create(ids(3), { ...E.defaults, mode: 'long' }, ctx())
+    st.coins = { p0: 20, p1: 0, p2: 0 }
+    st.marks = { p0: ['bank'], p1: ['bank'], p2: [] }
+    st.shops = { p0: {}, p1: { hotpot: 3 }, p2: {} }
+    const flows = E.settle(st, 'p0', 9)
+    expect(flows).toContainEqual({ from: 'p0', to: 'p1', n: 0, k: 'shield' })
+    expect(flows).toContainEqual({ from: null, to: 'p1', n: 6, k: 'hotpot', covered: 'p0' })
+    expect(st.coins).toEqual({ p0: 20, p1: 6, p2: 0 })
+  })
+})
+
+describe('the Tax Booth discount', () => {
+  const make = (booths) => {
+    const st = E.create(ids(3), { ...E.defaults, mode: 'long' }, ctx())
+    st.coins = { p0: 30, p1: 0, p2: 0 }
+    st.shops = { p0: { taxman: booths }, p1: { hotpot: 3 }, p2: {} }
+    return st
+  }
+  it('takes one coin a booth off what its owner is charged, three at most', () => {
+    for (const [booths, paid] of [[0, 6], [1, 5], [2, 4], [3, 3], [5, 3]]) {
+      const st = make(booths)
+      E.settle(st, 'p0', 9)
+      expect(st.coins.p0, `${booths} booths`).toBe(30 - paid)
+      expect(st.coins.p1).toBe(paid)
+    }
+  })
+  it('takes it off purple shops and raids too, and says so in the history row', () => {
+    const st = make(1)
+    st.shops.p1 = { puppet: 1 }
+    expect(E.settle(st, 'p1', 6)).toContainEqual({ from: 'p0', to: 'p1', n: 1, k: 'puppet', off: 1 })
+    const late = make(2)
+    late.lap = 20; late.shops.p1 = {}
+    expect(E.settle(late, 'p1', 13)).toContainEqual({ from: 'p0', to: 'p1', n: 13, k: 'raid', off: 2 })
   })
 })
 

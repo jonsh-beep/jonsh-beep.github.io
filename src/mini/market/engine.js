@@ -1,8 +1,9 @@
 // 妖灵夜市 Spirit Night Market: roll dice, shops pay out, buy one shop or landmark a turn.
 // 普通: four landmarks wins. 长夜版 / 深夜场: dearer landmarks, four more shops, a night event every round, and the
 // 天灯台 (lit after any five of the other six) wins.
+// Meeting the goal does not end the game on the spot: the round is played out so every seat has had the same turns.
 export const defaults = { coins: 3, mode: 'standard' }
-const T = { roll: 15000, reroll: 10000, steal: 20000, buy: 30000 }
+const T = { roll: 15000, reroll: 10000, steal: 20000, buy: 30000, skip: 4000 } // skip: nothing is affordable, so the turn moves on
 export const CAP = 70 // rounds after which the richest builder wins
 export const STOCK = 6
 // the God of Wealth helps whoever is worth the least, so a slow start is not the end of the game
@@ -17,6 +18,13 @@ export const RESTOCK = { from: 10, every: 5 }
 // 17-18 take a landmark), and nothing is limited any more: no shop sells out and the one-each shops may be bought again
 export const LATE = { from: 15 }
 export const isLate = (st) => (st.lap || 1) >= LATE.from
+// the coin for ending your own roll with an empty purse grows as prices do: [from this round, coins]
+export const ALMS = [[15, 10], [10, 5], [1, 1]]
+export const almsCoins = (lap = 1) => ALMS.find(([from]) => lap >= from)[1]
+// long modes: a Harbour owner whose own roll brings no coin and nothing to take is paid this instead
+export const HARBOUR_DRY = { long: 5, super: 10 }
+// 天灾: now and then fire takes the top earner's extra copies of one shop, never leaving fewer than `keep`
+export const DISASTER = { from: 10, gap: 5, keep: 3, most: 3 }
 
 // type: all = pays on anyone's roll, own = only your roll, take = the roller pays you, grab = your roll, everyone pays you
 export const SHOPS = {
@@ -54,15 +62,18 @@ export const NIGHT_SHOPS = {
 }
 export const ALL_SHOPS = { ...SHOPS, sugar: { ...SHOPS.sugar, indoor: true }, ...NIGHT_SHOPS }
 export const TAX_CAP = 5
+// a Tax Booth owner also pays less whenever a shop or a raid charges them: this much a booth, up to a limit
+export const TAX_OFF = { each: 1, most: 3 }
+export const taxOff = (st, pid) => Math.min(TAX_OFF.most, TAX_OFF.each * (st.shops[pid]?.taxman || 0))
 const nightMark = (zh, en, long, sup, zhd, end) => ({ zh, en, cost: { long, super: sup }, zhd, end })
 export const NIGHT_MARKS = {
   station: nightMark('石桥', 'Bridge', 22, 30, '可掷 2 颗：自己回合两颗骰子和总数都算', 'Roll 2: on your turn each die and the total count'),
   arch: nightMark('灵门', 'Spirit Gate', 50, 90, '包子铺、茶摊、酒楼每张多收 1；夜巡夜轮流当巡夜人收钱', 'Bakery, Cafe and Restaurant +1; on watch nights take turns collecting as the watchman'),
-  harbor: nightMark('码头', 'Harbour', 60, 115, '掷出 10 以上可选择加 2；渔船收入翻倍', 'On 10+ you may add 2; boats pay double'),
-  bank: nightMark('钱庄', 'Bank', 70, 135, '每轮挡掉最大的一笔付款，不怕夜巡，回合开始 +1', 'Blocks your biggest charge once a round, safe from the watch, +1 a turn'),
+  harbor: nightMark('码头', 'Harbour', 60, 115, `渔船收入翻倍；自己掷完没进账，补你钱（长夜版 ${HARBOUR_DRY.long}、深夜场 ${HARBOUR_DRY.super}）`, `Boats pay double; if your own roll brings nothing you get ${HARBOUR_DRY.long} (Late Night ${HARBOUR_DRY.super})`),
+  bank: nightMark('钱庄', 'Bank', 70, 135, '每轮挡掉最大的一笔付款（收钱的人也有钱庄就照样收到），不怕夜巡，回合开始 +1', 'Blocks your biggest charge once a round (a collector with a Bank is still paid), safe from the watch, +1 a turn'),
   stage: nightMark('茶楼', 'Tea House', 95, 175, '掷出对子再走一回合', 'Doubles give another turn'),
   tower: nightMark('钟楼', 'Bell Tower', 110, 210, '每回合可重掷一次', 'Re-roll once per turn'),
-  lantern: nightMark('天灯台', 'Sky Lantern', 170, 110, '先建另外六座中的任意五座；点亮即获胜', 'Needs any 5 of the other 6; lighting it wins'),
+  lantern: nightMark('天灯台', 'Sky Lantern', 170, 110, '先建另外六座中的任意五座；点亮后打完这一轮分胜负', 'Needs any 5 of the other 6; light it, then the round is played out'),
 }
 export const BEACONS = 3 // 深夜场: the lantern is lit in three payments
 export const EVENTS = {
@@ -71,6 +82,7 @@ export const EVENTS = {
   fair: { zh: '庙会', en: 'Temple fair', zhd: '蓝铺收入翻倍', end: 'Blue shops pay double', icon: '🎪' },
   watch: { zh: '夜巡', en: 'Night watch', zhd: '超过限额的铜钱罚一半', end: 'Lose half of what you hold above the limit', icon: '🏮' },
   price: { zh: '涨价', en: 'Price rise', zhd: '店铺贵 1，还没人买过的店便宜 1', end: 'Shops +1; shops nobody has bought -1', icon: '📈' },
+  disaster: { zh: '天灾', en: 'Disaster', zhd: `收入最高的人，超过 ${DISASTER.keep} 张的店起火`, end: `Fire takes the top earner's shops above ${DISASTER.keep} copies`, icon: '🔥' },
 }
 export const WATCH_LIMIT = { long: 40, super: 90 } // coins you may hold on a watch night
 // on a night-watch night the owners of this landmark take turns as the watchman, and everyone else pays them
@@ -87,7 +99,12 @@ export function costOf(st, k) {
   const c = ALL_SHOPS[k].cost
   return st.night === 'price' ? (st.supply[k] >= stockOf(k) ? Math.max(1, c - 1) : c + 1) : c
 }
-const drawNight = (prev) => { const pool = Object.keys(EVENTS).filter((k) => k !== prev); return pool[Math.floor(Math.random() * pool.length)] }
+// the night for `round`: never the same twice running, and a disaster only late enough and well apart
+export function nightPool(prev, round, lastDisaster) {
+  const ripe = round >= DISASTER.from && !(lastDisaster && round - lastDisaster < DISASTER.gap)
+  return Object.keys(EVENTS).filter((k) => k !== prev && (k !== 'disaster' || ripe))
+}
+const drawNight = (prev, round, lastDisaster) => { const pool = nightPool(prev, round, lastDisaster); return pool[Math.floor(Math.random() * pool.length)] }
 
 const log = (st, k, pid, extra) => { st.seq++; st.events = [...st.events.slice(-9), { seq: st.seq, k, pid, ...extra }] }
 const arm = (st, ctx, ms) => { st.deadline = ms ? Date.now() + ms : null; ctx?.timer('t', ms || null) }
@@ -106,7 +123,7 @@ export function create(ids, settings = {}, ctx) {
   st.supply = Object.fromEntries(shopKeys(st).map((k) => [k, stockOf(k)]))
   st.lap = 1
   st.ledger = [{ lap: 1, by: ids[0], sum: null, rows: [] }]
-  if (isNight(st)) Object.assign(st, { round: 1, night: 'calm', nextNight: drawNight('calm'), shield: {}, boost: false, fired: [], beacons: Object.fromEntries(ids.map((p) => [p, 0])) })
+  if (isNight(st)) Object.assign(st, { round: 1, night: 'calm', nextNight: drawNight('calm', 2), shield: {}, fired: [], beacons: Object.fromEntries(ids.map((p) => [p, 0])) })
   log(st, 'start')
   arm(st, ctx, T.roll)
   return st
@@ -146,12 +163,19 @@ function walk(st, roller, sum, own, spare, seen) {
     ...(mine && !ALL_SHOPS[k].on.includes(sum) ? { via: 'bridge' } : {}),
     ...(st.night === 'fair' && ALL_SHOPS[k].type === 'all' || st.night === 'rain' && ALL_SHOPS[k].indoor ? { ev: st.night } : {}),
   })
-  const move = (from, to, amt, k, extra = {}) => {
-    const n = from ? Math.min(amt, st.coins[from]) : amt
+  const move = (from, to, amt, k, more = {}) => {
+    const off = from ? Math.max(0, Math.min(taxOff(st, from), amt)) : 0, due = amt - off
+    const extra = off ? { ...more, off } : more
+    const n = from ? Math.min(due, st.coins[from]) : due
     if (n <= 0) return
-    if (from) seen?.({ from, to, k, amt })
-    // once a round
-    if (from && spare[from]?.to === to && spare[from].k === k) { st.shield[from] = true; flows.push({ from, to, n: 0, k: 'shield' }); return }
+    if (from) seen?.({ from, to, k, amt: due })
+    // once a round the Bank turns a charge away. A collector who owns a Bank too is still paid, out of the bank
+    if (from && spare[from]?.to === to && spare[from].k === k) {
+      st.shield[from] = true
+      flows.push({ from, to, n: 0, k: 'shield' })
+      if (has(st, to, 'bank')) { st.coins[to] += n; flows.push({ from: null, to, n, k, ...extra, covered: from }) }
+      return
+    }
     if (from) st.coins[from] -= n
     st.coins[to] += n
     flows.push({ from, to, n, k, ...extra })
@@ -171,7 +195,8 @@ function walk(st, roller, sum, own, spare, seen) {
     const rich = others.reduce((a, q) => (st.coins[q] > st.coins[a] ? q : a))
     move(rich, roller, Math.floor(st.coins[rich] / 2), 'raid')
   }
-  if (st.coins[roller] === 0) move(null, roller, 1, 'alms')
+  if (isNight(st) && has(st, roller, 'harbor') && !flows.some((f) => f.to === roller && f.n > 0) && !stealKindFor(st, roller, sum)) move(null, roller, HARBOUR_DRY[st.mode], 'harbor')
+  if (st.coins[roller] === 0) move(null, roller, almsCoins(st.lap), 'alms')
   return flows
 }
 
@@ -190,17 +215,12 @@ function throwDice(st, n, ctx) {
   st.dice = Array.from({ length: n }, die)
   st.rollNo++
   st.flows = []
-  if (isNight(st)) { st.boost = false; st.fired = [] }
+  if (isNight(st)) st.fired = []
   log(st, 'roll', st.turn, { dice: st.dice })
   if (has(st, st.turn, 'tower') && !st.rerolled) { st.phase = 'reroll'; return arm(st, ctx, T.reroll) }
-  rolled(st, ctx)
-}
-export const total = (st) => (st.dice || []).reduce((a, b) => a + b, 0) + (st.boost ? 2 : 0)
-// the Harbour lets a high roll of two dice be raised by 2, if the player wants it
-function rolled(st, ctx) {
-  if (isNight(st) && has(st, st.turn, 'harbor') && st.dice.length === 2 && total(st) >= 10) { st.phase = 'boost'; return arm(st, ctx, T.reroll) }
   resolve(st, ctx)
 }
+export const total = (st) => (st.dice || []).reduce((a, b) => a + b, 0)
 export function firedBy(st) {
   const sum = total(st)
   return isNight(st) && st.dice.length === 2 && has(st, st.turn, 'station') ? [...new Set([st.dice[0], st.dice[1], sum])] : [sum]
@@ -213,15 +233,23 @@ function resolve(st, ctx) {
   st.flows.forEach((f) => note(st, f))
   log(st, 'pay', st.turn, { sum: total(st) })
   const raid = st.flows.find((f) => f.k === 'raid')
-  if (raid) log(st, 'raid', st.turn, { from: raid.from, n: raid.n, sum: total(st) })
-  // 17-18 takes a landmark; with none to take it falls back to a shop, like 15-16
-  const kind = !isLate(st) || total(st) < 15 ? null : total(st) >= 17 && markStealable(st, st.turn).length ? 'mark' : stealable(st, st.turn).length ? 'shop' : null
-  if (kind) { st.stealKind = kind; st.phase = 'steal'; return arm(st, ctx, T.steal) }
+  if (raid) log(st, 'raid', st.turn, { from: raid.from || raid.covered, n: raid.n, sum: total(st) })
+  const kind = stealKindFor(st, st.turn, total(st))
+  // one clock for the whole steal, however many rivals there are to pick from
+  if (kind) { st.stealKind = kind; st.picked = []; st.phase = 'steal'; return arm(st, ctx, T.steal) }
   toShop(st, ctx)
 }
+const buyable = (st, pid) => [...markKeys(st), ...shopKeys(st)].filter((k) => canBuy(st, pid, k))
 function toShop(st, ctx) {
   st.phase = 'buy'
-  arm(st, ctx, T.buy)
+  st.skip = !buyable(st, st.turn).length
+  arm(st, ctx, st.skip ? T.skip : T.buy)
+}
+// what a roll of `sum` lets this player take: 17-18 a landmark, else (15 and up) a shop from every rival
+export function stealKindFor(st, pid, sum) {
+  if (!isLate(st) || sum < 15) return null
+  if (sum >= 17 && markStealable(st, pid).length) return 'mark'
+  return stealable(st, pid).length ? 'shop' : null
 }
 
 // every rival's shop the thief may take
@@ -230,7 +258,7 @@ export const stealable = (st, thief) => st.order.filter((q) => q !== thief).flat
 // every rival's landmark the thief does not have yet (the lantern ends the game, so it is never up for grabs)
 export const markStealable = (st, thief) => st.order.filter((q) => q !== thief).flatMap((from) =>
   st.marks[from].filter((k) => k !== 'lantern' && !has(st, thief, k)).map((k) => ({ from, k })))
-const onOffer = (st, thief) => (st.stealKind === 'mark' ? markStealable(st, thief) : stealable(st, thief))
+const onOffer = (st, thief) => (st.stealKind === 'mark' ? markStealable(st, thief) : stealable(st, thief).filter((x) => !st.picked?.includes(x.from)))
 // the dearest one, from whoever holds the most coins
 const bestSteal = (st, thief) => {
   const price = (k) => (st.stealKind === 'mark' ? markInfo(st, k).cost : ALL_SHOPS[k].cost)
@@ -247,7 +275,8 @@ function steal(st, { from, k }, ctx) {
   }
   note(st, { from, to: thief, n: 0, k: 'steal', key: k, ...(mark ? { mark } : {}) })
   log(st, 'steal', thief, { from, key: k, ...(mark ? { mark } : {}) })
-  if (won(st, thief)) return finish(st, thief, ctx)
+  // one shop from every rival: the clock keeps running until each has been picked from
+  if (!mark) { st.picked = [...(st.picked || []), from]; if (onOffer(st, thief).length) return }
   toShop(st, ctx)
 }
 
@@ -304,7 +333,8 @@ function nextGuard(st) {
 function newRound(st) {
   st.round++
   st.night = st.nextNight
-  st.nextNight = drawNight(st.night)
+  if (st.night === 'disaster') st.lastDisaster = st.round
+  st.nextNight = drawNight(st.night, st.round + 1, st.lastDisaster)
   st.shield = {}
   st.guard = st.night === 'watch' ? nextGuard(st) : null
   const fined = {}
@@ -318,21 +348,55 @@ function newRound(st) {
     st.coins[p] -= due
     if (st.guard) st.coins[st.guard] += due
   }
-  log(st, 'night', undefined, { night: st.night, fined, guard: st.guard })
-  return fined
+  const burned = st.night === 'disaster' ? strike(st) : []
+  log(st, 'night', undefined, { night: st.night, fined, guard: st.guard, burned })
+  return { fined, burned }
+}
+
+// what each player's shops have brought in over the rounds the history still shows
+export function shopEarnings(st) {
+  const out = Object.fromEntries(st.order.map((p) => [p, { total: 0 }])), keys = shopKeys(st)
+  for (const e of st.ledger || []) {
+    if (e.lap < st.lap - HISTORY_ROUNDS) continue
+    for (const f of e.rows) if (f.n > 0 && out[f.to] && keys.includes(f.k)) { out[f.to][f.k] = (out[f.to][f.k] || 0) + f.n; out[f.to].total += f.n }
+  }
+  return out
+}
+// fire hits whoever's shops earned most: their best earner among those they hold more than `keep` of
+function strike(st) {
+  const earned = shopEarnings(st), top = Math.max(...st.order.map((p) => earned[p].total))
+  const who = st.order.filter((p) => earned[p].total === top)
+  if (!top || who.length === st.order.length) { st.disaster = { round: st.round, who: [], hits: [] }; return [] }
+  const hits = []
+  for (const pid of who) {
+    const [k] = shopKeys(st).filter((x) => st.shops[pid][x] > DISASTER.keep)
+      .sort((a, b) => (earned[pid][b] || 0) - (earned[pid][a] || 0) || ALL_SHOPS[b].cost - ALL_SHOPS[a].cost)
+    if (!k) continue
+    const n = Math.min(DISASTER.most, st.shops[pid][k] - DISASTER.keep), back = Math.floor(ALL_SHOPS[k].cost * n / 2)
+    st.shops[pid][k] -= n
+    st.coins[pid] += back
+    hits.push({ pid, k, n, back })
+  }
+  st.disaster = { round: st.round, who, hits }
+  return hits
 }
 
 function endTurn(st, ctx) {
   const pid = st.turn
-  if (won(st, pid)) return finish(st, pid, ctx)
-  if (st.turnNo >= MODES[st.mode || 'standard'].cap * st.order.length) return finish(st, st.order.slice().sort((a, b) => rank(st, a, b))[0], ctx)
   const again = has(st, pid, 'stage') && st.dice?.length === 2 && st.dice[0] === st.dice[1]
-  let fined = {}, gifted = []
+  const best = () => st.order.slice().sort((a, b) => rank(st, a, b))[0]
+  // judged once the last seat has played: a landmark taken back before then no longer counts
+  const reached = st.order.some((p) => won(st, p))
+  if (reached && !again && pid === st.order[st.order.length - 1]) return finish(st, best(), ctx)
+  if (st.turnNo >= MODES[st.mode || 'standard'].cap * st.order.length) return finish(st, best(), ctx)
+  if (reached && !st.final) log(st, 'final', st.order.find((p) => won(st, p)))
+  st.final = reached
+  let fined = {}, burned = [], gifted = []
   if (!again) {
     st.turn = st.order[(st.order.indexOf(pid) + 1) % st.order.length]
     if (st.turn === st.order[0]) {
       st.lap = (st.lap || 1) + 1
-      if (isNight(st)) fined = newRound(st)
+      if (isNight(st)) ({ fined, burned } = newRound(st))
       gifted = relieve(st)
       restock(st)
       if (st.lap === LATE.from) log(st, 'late')
@@ -340,6 +404,10 @@ function endTurn(st, ctx) {
   } else log(st, 'again', pid)
   nextEntry(st)
   for (const p in fined) note(st, { from: p, to: st.guard || null, n: fined[p], k: 'watch' })
+  for (const h of burned) {
+    note(st, { from: h.pid, to: null, n: 0, k: 'disaster', key: h.k, count: h.n })
+    if (h.back) note(st, { from: null, to: h.pid, n: h.back, k: 'insurance', key: h.k })
+  }
   for (const p of gifted) note(st, { from: null, to: p, n: st.relief.n, k: 'relief' })
   if (isNight(st) && has(st, st.turn, 'bank')) { st.coins[st.turn]++; note(st, { from: null, to: st.turn, n: 1, k: 'interest' }) }
   st.turnNo++; st.phase = 'roll'; st.rerolled = false
@@ -365,9 +433,11 @@ function buy(st, pid, key, ctx) {
 // clock ran out, or the host skipped
 function auto(st, ctx) {
   if (st.phase === 'roll') throwDice(st, 1, ctx)
-  else if (st.phase === 'reroll') rolled(st, ctx)
-  else if (st.phase === 'boost') resolve(st, ctx)
-  else if (st.phase === 'steal') { const pick = bestSteal(st, st.turn); if (pick) steal(st, pick, ctx); else toShop(st, ctx) }
+  else if (st.phase === 'reroll') resolve(st, ctx)
+  else if (st.phase === 'steal') {
+    // every pick still open is made for them
+    while (st.phase === 'steal') { const pick = bestSteal(st, st.turn); if (pick) steal(st, pick, ctx); else toShop(st, ctx) }
+  }
   else if (st.phase === 'buy') endTurn(st, ctx)
 }
 export function onTimer(st, name, ctx) { auto(st, ctx) }
@@ -377,7 +447,7 @@ export function handle(st, pid, msg, ctx) {
   if (msg.a === 'next' && ctx?.isHost) { auto(st, ctx); return null }
   if (!st.order.includes(pid) || st.phase === 'over') return null
   const a = msg.a
-  if (!['roll', 'keep', 'reroll', 'boost', 'steal', 'buy', 'pass'].includes(a)) return null
+  if (!['roll', 'keep', 'reroll', 'steal', 'buy', 'pass'].includes(a)) return null
   if (pid !== st.turn) return '还没轮到你 / not your turn'
   if (a === 'roll' || a === 'reroll') {
     if (st.phase !== (a === 'roll' ? 'roll' : 'reroll')) return '现在不能掷骰子 / cannot roll now'
@@ -387,12 +457,7 @@ export function handle(st, pid, msg, ctx) {
     if (a === 'reroll') st.rerolled = true
     throwDice(st, n, ctx)
   } else if (a === 'keep') {
-    if (st.phase === 'reroll') rolled(st, ctx)
-    else if (st.phase === 'boost') resolve(st, ctx)
-    else return '现在不能这样做 / not now'
-  } else if (a === 'boost') {
-    if (st.phase !== 'boost') return '现在不能这样做 / not now'
-    st.boost = true
+    if (st.phase !== 'reroll') return '现在不能这样做 / not now'
     resolve(st, ctx)
   } else if (a === 'steal') {
     if (st.phase !== 'steal') return '现在不能这样做 / not now'
@@ -411,9 +476,9 @@ export function handle(st, pid, msg, ctx) {
 export function pub(st) {
   return {
     mode: st.mode || 'standard', phase: st.phase, order: st.order, turn: st.turn, turnNo: st.turnNo, deadline: st.deadline, coins: st.coins, shops: st.shops, marks: st.marks, supply: st.supply,
-    lap: st.lap || 1, relief: st.relief || null, stealKind: st.stealKind || null,
+    lap: st.lap || 1, closing: st.phase === 'over' ? [] : st.order.filter((p) => won(st, p)), relief: st.relief || null, stealKind: st.stealKind || null, skip: st.phase === 'buy' && !!st.skip,
     dice: st.dice, rollNo: st.rollNo, flows: st.flows, winner: st.winner, events: st.events, ledger: st.ledger || [],
-    ...(isNight(st) ? { round: st.round, night: st.night, nextNight: st.nextNight, fired: st.fired, boost: st.boost, beacons: st.beacons, guard: st.guard || null } : {}),
+    ...(isNight(st) ? { round: st.round, night: st.night, nextNight: st.nextNight, fired: st.fired, beacons: st.beacons, guard: st.guard || null, disaster: st.disaster || null } : {}),
     scores: Object.fromEntries(st.order.map((p) => [p, st.marks[p].length * 10 + (st.winner === p ? 5 : 0)])),
   }
 }
@@ -424,7 +489,7 @@ export function priv(st, pid) {
   return {
     mine, canTwo: has(st, pid, 'station'), canThree: isLate(st),
     stealable: mine && st.phase === 'steal' ? onOffer(st, pid) : [],
-    buyable: mine && st.phase === 'buy' ? [...markKeys(st), ...shopKeys(st)].filter((k) => canBuy(st, pid, k)) : [],
+    buyable: mine && st.phase === 'buy' ? buyable(st, pid) : [],
   }
 }
 
@@ -443,11 +508,14 @@ function ownIncome(st, pid, n) {
   for (const [dice, p] of ROLLS[n]) {
     const total = dice.reduce((a, b) => a + b, 0)
     const nums = bridge && n === 2 ? [dice[0], dice[1], total] : [total]
+    let got = 0
     for (const k in st.shops[pid]) {
       const s = ALL_SHOPS[k]
       if (!st.shops[pid][k] || s.type === 'take' || !fires(k, nums)) continue
-      sum += p * (s.type === 'grab' ? (k === 'taxman' ? 2 : s.pay) * st.shops[pid][k] * foes : earn(st, pid, k))
+      got += s.type === 'grab' ? (k === 'taxman' ? 2 : s.pay) * st.shops[pid][k] * foes : earn(st, pid, k)
     }
+    if (!got && isNight(st) && has(st, pid, 'harbor') && !(isLate(st) && total >= 13)) got = HARBOUR_DRY[st.mode]
+    sum += p * got
   }
   return sum
 }
@@ -455,7 +523,10 @@ function ownIncome(st, pid, n) {
 function lateBonus(st, pid, n) {
   if (!isLate(st) || n !== 3) return 0
   const half = Math.max(0, ...st.order.filter((q) => q !== pid).map((q) => Math.floor(st.coins[q] / 2)))
-  const shop = stealable(st, pid).length ? Math.max(...stealable(st, pid).map((x) => ALL_SHOPS[x.k].cost)) : 0
+  // a shop from every rival: the dearest each of them holds
+  const best = {}
+  for (const { from, k } of stealable(st, pid)) best[from] = Math.max(best[from] || 0, ALL_SHOPS[k].cost)
+  const shop = Object.values(best).reduce((a, b) => a + b, 0)
   const mark = Math.max(0, ...markStealable(st, pid).map((x) => markInfo(st, x.k).cost))
   return (36 / 216) * half + (16 / 216) * shop + (4 / 216) * (mark || shop)
 }
@@ -488,8 +559,8 @@ function gain(st, pid, key) {
   return income({ ...st, shops: { ...st.shops, [pid]: { ...st.shops[pid], [key]: (st.shops[pid][key] || 0) + 1 } } }, pid) - income(st, pid)
 }
 // what the dice on the table would pay the roller, net
-function payNow(st, boost) {
-  const trial = { ...st, boost, coins: { ...st.coins }, shield: { ...st.shield } }
+function payNow(st) {
+  const trial = { ...st, coins: { ...st.coins }, shield: { ...st.shield } }
   const before = trial.coins[st.turn]
   settle(trial, st.turn, total(trial), firedBy(trial))
   return trial.coins[st.turn] - before
@@ -528,8 +599,8 @@ function shopping(st, pid) {
 export function botMove(st, pid) {
   if (!st.order.includes(pid) || st.turn !== pid || st.phase === 'over') return null
   if (st.phase === 'roll') return { a: 'roll', n: bestDice(st, pid) }
-  if (st.phase === 'reroll') return payNow(st, false) >= ownIncome(st, pid, st.dice.length) * 0.7 ? { a: 'keep' } : { a: 'reroll', n: bestDice(st, pid) }
-  if (st.phase === 'boost') return payNow(st, true) > payNow(st, false) ? { a: 'boost' } : { a: 'keep' }
+  // a roll that takes something is always kept
+  if (st.phase === 'reroll') return stealKindFor(st, pid, total(st)) || payNow(st) >= ownIncome(st, pid, st.dice.length) * 0.7 ? { a: 'keep' } : { a: 'reroll', n: bestDice(st, pid) }
   if (st.phase === 'steal') { const pick = bestSteal(st, pid); return pick ? { a: 'steal', ...pick } : null }
   if (st.phase !== 'buy') return null
   const k = shopping(st, pid)
