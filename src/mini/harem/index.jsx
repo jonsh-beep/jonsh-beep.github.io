@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../emoji */
 import { useEffect, useState } from 'react'
 import { useT } from '../../i18n'
 import { Avatar } from '../../components/art/Avatars'
@@ -32,7 +33,7 @@ const panel = 'rounded-2xl bg-white/10 p-2 text-sm'
 const signed = (v) => (v > 0 ? `+${v}` : `−${-v}`)
 const dots = (power, max) => '●'.repeat(Math.max(0, power)) + '○'.repeat(Math.max(0, max - power))
 
-export function eventText(u, by, t) {
+export function eventText(u, by, t, pictured) {
   if (!u.event) return ''
   const e = E.CARDS[u.event], d = u.eventData || {}
   let extra = ''
@@ -40,7 +41,7 @@ export function eventText(u, by, t) {
   if (u.event === 'soup') extra = `（${nameOf(by, d.a)} ⇄ ${nameOf(by, d.b)}）`
   if (u.event === 'drunk') extra = d.names?.length ? `（${names(by, d.names, t)}）` : t('：昨夜无事', ': a quiet night')
   if (u.event === 'doctor' && d.answer) extra = t(`：是${DIAGNOSIS[d.answer][0]}！`, `: ${DIAGNOSIS[d.answer][1]}!`)
-  return `${e.icon} ${t(e.zh, e.en)}${extra} · ${t(e.tz, e.te)}`
+  return `${pictured ? '' : `${e.icon} `}${t(e.zh, e.en)}${extra} · ${t(e.tz, e.te)}`
 }
 const sealText = (u, by, t) => [
   u.seal?.confine && t(`⛓️ 皇后禁足 ${nameOf(by, u.seal.confine)}`, `⛓️ The Empress confines ${nameOf(by, u.seal.confine)}`),
@@ -73,7 +74,7 @@ function Card({ k, t, w = 64, on, dim, onClick }) {
   return (
     <button onClick={onClick} className="shrink-0 flex flex-col items-center justify-between rounded-xl px-0.5 py-1 font-black leading-none" style={{ width: w, height: w * 1.36, ...PAPER, border: `3px solid ${on ? '#24292e' : kind[2]}`, boxShadow: on ? '0 0 0 3px #e0a62b' : '0 2px 4px rgba(0,0,0,.3)', background: on ? '#ffe39a' : '#fffaf0', opacity: dim ? 0.55 : 1 }}>
       <span className="text-[10px]" style={{ color: kind[2] }}>{t(kind[0], kind[1])}</span>
-      <span style={{ fontSize: w * 0.4 }}>{c.icon}</span>
+      <Sprite name={`phx-${k}`} w={w * 0.8} h={w * 0.68} />
       <span className="text-center" style={{ fontSize: Math.max(10, w * 0.17) }}>{t(c.zh, c.en)}</span>
     </button>
   )
@@ -456,7 +457,7 @@ export function TV({ v, t }) {
         <div className={`rounded-full px-5 cute whitespace-nowrap shrink-0 ${t('text-3xl', 'text-xl')}`} style={{ background: '#ffe39a', color: '#24292e', border: '3px solid #24292e', paddingBlock: 2 }}>{tvTip(u, by, t)}</div>
         {r?.hot && <div className="cute text-2xl pop shrink-0" key={u.round} style={shadow}>🏵 {t(`皇上翻了 ${nameOf(by, r.hot)} 的牌子！恩宠 +${E.FAVOR.merit}`, `The Emperor turns ${nameOf(by, r.hot)}’s tablet! +${E.FAVOR.merit}`)}</div>}
         {lines.length > 0 && <div className="text-lg w-full shrink-0" style={shadow}>{lines.slice(0, 5).join('　')}</div>}
-        {u.event && (!shown || u.event === 'doctor') && <div className="text-lg truncate w-full shrink-0" style={shadow}>{eventText(u, by, t)}</div>}
+        {u.event && (!shown || u.event === 'doctor') && <div className="text-lg truncate w-full shrink-0" style={shadow}><Sprite name={`phx-${u.event}`} w={34} h={28} className="inline-block align-middle mr-1" />{eventText(u, by, t, true)}</div>}
         {u.seal && !shown && <div className="text-lg shrink-0" style={shadow}>{sealText(u, by, t)}</div>}
       </div>
 
@@ -498,7 +499,7 @@ export function TV({ v, t }) {
       <div className="absolute favour-card" style={{ left: 450, top: 90, width: 380, height: 540 }}>
         <div className="favour-face rounded-[40px] flex flex-col items-center justify-center text-center" style={{ background: '#fff6dd', border: '10px solid #e0a62b', color: '#24292e' }}>
           <div className="cute text-4xl">🏵 {t('皇上翻牌子', 'The Emperor picks')}</div>
-          <div className="flex items-end justify-center"><Avatar a={by[u.results.hot]?.avatar} size={170} /><Sprite name={`harem-${Math.min(u.rank[u.results.hot], E.EMPRESS)}`} w={110} h={170} /></div>
+          <div className="flex items-end justify-center"><Avatar a={by[u.results.hot]?.avatar} size={170} /><Sprite name={`harem-${Math.min(u.rank[u.results.hot], E.DOWAGER)}`} w={110} h={170} /></div>
           <div className="cute text-5xl truncate max-w-full px-3">{nameOf(by, u.results.hot)}</div>
           <div className="cute text-3xl mt-3" style={{ color: '#b0413e' }}>{t(`恩宠 +${E.FAVOR.merit}`, `Favour +${E.FAVOR.merit}`)}</div>
           <div className="cute text-3xl" style={{ color: '#b0413e' }}>{t(`赏银 +${E.FAVOR.silver} 两`, `+${E.FAVOR.silver} silver`)}</div>
@@ -513,7 +514,7 @@ export function TV({ v, t }) {
 
     {u.phase === 'over' && <>
       <div className="absolute text-center cute pop" style={{ left: 40, width: 1200, top: 150, ...shadow }}>
-        <div className="flex justify-center items-end">{u.winners.map((p) => <Avatar key={p} a={by[p]?.avatar} size={150} />)}<Sprite name="harem-7" w={110} h={170} /></div>
+        <div className="flex justify-center items-end">{u.winners.map((p) => <Avatar key={p} a={by[p]?.avatar} size={150} />)}<Sprite name={`harem-${u.rank[u.winner] === E.DOWAGER ? E.DOWAGER : E.EMPRESS}`} w={110} h={170} /></div>
         <div className="text-6xl mt-2">👑 {winText(u, by, t)}</div>
       </div>
       <div className="absolute overflow-hidden" style={{ left: 190, width: 900, top: 420, maxHeight: 290 }}><Truth u={u} by={by} t={t} tv /></div>

@@ -1,3 +1,4 @@
+/** @jsxImportSource ../../emoji */
 import { useEffect, useState } from 'react'
 import { useT } from '../../i18n'
 import { Avatar } from '../../components/art/Avatars'
@@ -25,7 +26,7 @@ const roleName = (r, t) => t(ROLE[r][1], ROLE[r][2])
 const cardName = (c, t) => t(E.CARDS[c].zh, E.CARDS[c].en)
 const nameOf = (by, p) => by[p]?.name || '?'
 const names = (by, list, t) => list.map((p) => nameOf(by, p)).join(t('、', ', '))
-export const bulletinText = (k, t) => (k ? t(`${E.BULLETINS[k][0]} 急报 · ${E.BULLETINS[k][1]}：${E.BULLETINS[k][3]}`, `${E.BULLETINS[k][0]} News · ${E.BULLETINS[k][2]}: ${E.BULLETINS[k][4]}`) : '')
+export const bulletinText = (k, t) => (k ? t(`急报 · ${E.BULLETINS[k][1]}：${E.BULLETINS[k][3]}`, `News · ${E.BULLETINS[k][2]}: ${E.BULLETINS[k][4]}`) : '')
 
 export function claimText(c, by, t) {
   if (c.k === 'gave') return t(`「${E.CARDS[c.card].zh}」我出了 ${c.v} 点`, `I gave ${c.v} on “${E.CARDS[c.card].en}”`)
@@ -107,7 +108,7 @@ function Ballots({ v, by, t }) {
 
 const Draft = ({ d, u, by, t }) => <>
   {d.tasks.map((c, k) => <div key={c}>{STAT[E.CARDS[c].stat][0]} {cardName(c, t)}：{names(by, d.teams[k], t)}（{t(`要 ${E.needFor(d.teams[k], c, u.bulletin)} 点`, `needs ${E.needFor(d.teams[k], c, u.bulletin)}`)}）</div>)}
-  <div className="opacity-70">➖ {t('未批', 'Left aside')}：{cardName(d.ignored, t)}</div>
+  <div className="opacity-70">— {t('未批', 'Left aside')}：{cardName(d.ignored, t)}</div>
   <div>🔔 {t('更夫', 'Watch')}：{names(by, d.watch, t)}</div>
 </>
 
@@ -121,7 +122,7 @@ function DayCard({ day, u, m, by, t }) {
   const bulletin = h ? h.bulletin : day === u.day ? u.bulletin : null
   return <div className={`rounded-2xl p-2 text-sm ${now ? 'bg-white/20' : 'bg-white/10'}`}>
     <div className="font-black">{t(`第 ${day} 天`, `Day ${day}`)}{now && ` · ${t('今天', 'today')}`}</div>
-    {bulletin && <div className="font-bold text-amber-300">{bulletinText(bulletin, t)}</div>}
+    {bulletin && <div className="font-bold text-amber-300 flex items-center gap-1"><Sprite name={`court-${bulletin}`} w={30} h={28} className="shrink-0" /><span>{bulletinText(bulletin, t)}</span></div>}
     {now && u.phase === 'news' && <div className="font-black text-base">🌙 {newsText(u.news, t)}</div>}
     {now && u.phase === 'task' && !m.jobs.length && <div className="font-bold">{t(`百官办差中… ${u.done}/${u.officials.length - (u.jailed ? 1 : 0)}`, `The officials are at work… ${u.done}/${u.officials.length - (u.jailed ? 1 : 0)}`)}</div>}
     {now && u.phase === 'court' && <div>{t('今日奏折', 'Today’s petitions')}：{u.cards.map((c) => `${STAT[E.CARDS[c].stat][0]} ${cardName(c, t)}`).join('　')}</div>}
@@ -129,7 +130,7 @@ function DayCard({ day, u, m, by, t }) {
     {now && u.phase === 'task' && u.decree && <Draft d={u.decree} u={u} by={by} t={t} />}
     {h && <>
       {h.tasks.map((x, k) => <div key={k} className={now && u.phase === 'result' ? 'font-black text-base' : ''}>{x.pass ? '✅' : '❌'} {cardName(x.card, t)} · {t(`${x.total}/${x.need} 点`, `${x.total}/${x.need} pts`)}：{names(by, x.team, t)}</div>)}
-      <div className="opacity-70">➖ {t('未批', 'Left aside')}：{cardName(h.ignored, t)}</div>
+      <div className="opacity-70">— {t('未批', 'Left aside')}：{cardName(h.ignored, t)}</div>
       <div className="opacity-70">🔔 {t('更夫', 'Watch')}：{names(by, h.watch, t)}</div>
       {h.night && !(now && u.phase === 'news') && <div>🌙 {newsText(h.night, t)}</div>}
       {h.caught && <div className="font-black">🕵️ {t('擒获密使：内奸在', 'Messenger caught: a traitor is among')} {h.caught.map((p) => nameOf(by, p)).join(t('、', ' & '))}</div>}
@@ -481,6 +482,7 @@ export function TV({ v, t }) {
       {[u.clue && `🕵️ ${t('内奸在', 'A traitor is among')} ${u.clue.map((p) => nameOf(by, p)).join(t('、', ' & '))}`,
         u.phase === 'court' && u.rejected && t('❌ 上一道旨被驳回，换人重拟', '❌ The last decree was turned down'),
         bulletinText(u.bulletin, t)].filter(Boolean).join('　')}
+      {u.bulletin && <Sprite name={`court-${u.bulletin}`} w={38} h={34} className="inline-block align-middle ml-2" />}
     </div>}
 
     {u.phase !== 'over' && <div className="absolute flex gap-2 justify-center items-stretch" style={{ left: 40, width: 1200, top: 470 }}>

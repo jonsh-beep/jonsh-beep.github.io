@@ -358,3 +358,6 @@ div:active > .stack-btn { transform: translateY(8px); box-shadow: 0 2px 0 #4d2d0
 /* the turn's buttons pop up from the bottom of the phone */
 @keyframes dockUp { from { transform: translateY(100%) } to { transform: translateY(0) } }
 .action-dock { animation: dockUp .25s ease-out; }
+
+/* a painted picture standing where an emoji was, sized with the text around it */
+.emo { display: inline-block; width: 1.35em; height: 1.35em; max-width: none; object-fit: contain; vertical-align: -0.3em; text-shadow: none; }

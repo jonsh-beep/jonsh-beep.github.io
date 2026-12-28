@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import * as E from './engine'
 
@@ -493,5 +494,12 @@ describe('computer players', () => {
       expect(st.winner).toBeTruthy()
       expect(JSON.parse(JSON.stringify(st))).toEqual(st)
     }
+  })
+})
+
+describe('the art', () => {
+  it('has a picture for every card, bulletin and the Dowager', () => {
+    const wanted = [...Object.keys(E.CARDS).map((k) => `phx-${k}`), `harem-${E.DOWAGER}`, ...['border', 'drought', 'harvest', 'dark'].map((k) => `court-${k}`)]
+    expect(wanted.filter((name) => !existsSync(`public/assets/sprites/${name}.webp`))).toEqual([])
   })
 })
