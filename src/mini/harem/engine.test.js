@@ -377,7 +377,7 @@ describe('the battle for the throne', () => {
     st.merit.b = st.merit.c = st.merit.d = 4
     return st
   }
-  it('three days on the throne make her Empress Dowager, and the winner', () => {
+  it('five days on the throne make her Empress Dowager, and the winner', () => {
     const st = court()
     for (let i = 0; i < E.REIGN; i++) {
       if (i) { next(st); seat(st, two) }
@@ -517,13 +517,13 @@ describe('secrets', () => {
 })
 
 describe('a table of nine or ten', () => {
-  it.each([9, 10])('%i: two decks, three errands with room for all, and a standing of 3 that takes two blows', (n) => {
+  it.each([9, 10])('%i: two decks, three errands with room for all, and a standing of 4 that takes two blows', (n) => {
     const st = make(n), big = make(n, { edition: 'advanced' })
     expect(st.deck.length + st.discard.length + st.order.reduce((a, p) => a + st.hand[p].length, 0)).toBe(60)
     expect(big.deck.length + big.discard.length + big.order.reduce((a, p) => a + big.hand[p].length, 0)).toBe(104)
     expect(new Set([...st.deck, ...st.discard, ...st.order.flatMap((p) => st.hand[p])].map((c) => c.u)).size).toBe(60)
     expect(E.slotsFor(n)).toBe(n === 9 ? 3 : 4)
-    expect([E.powerFor(n, false), E.knocksFor(n)]).toEqual([3, 2])
+    expect([E.powerFor(n, false), E.knocksFor(n)]).toEqual([4, 2])
   })
   it('needs half of the others to sign at nine and ten, more than half at smaller tables', () => {
     expect([3, 4, 5, 6, 7, 8, 9, 10].map(E.petitionNeed)).toEqual([2, 2, 3, 3, 4, 4, 4, 5])

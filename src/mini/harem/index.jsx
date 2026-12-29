@@ -54,7 +54,7 @@ export function Settings({ settings, set }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="font-bold">版本 / Edition</div>
-      <div className="flex gap-2"><Btn on={s.edition === 'simple'} onClick={() => set({ edition: 'simple' })}>精简版<br />Simple<br /><span className="text-xs">约 12 天 · 30 张牌</span></Btn><Btn on={s.edition === 'advanced'} onClick={() => set({ edition: 'advanced' })}>高级版<br />Advanced<br /><span className="text-xs">约 23 天 · 52 张牌</span></Btn></div>
+      <div className="flex gap-2"><Btn on={s.edition === 'simple'} onClick={() => set({ edition: 'simple' })}>精简版<br />Simple<br /><span className="text-xs">约 20 天 · 30 张牌</span></Btn><Btn on={s.edition === 'advanced'} onClick={() => set({ edition: 'advanced' })}>高级版<br />Advanced<br /><span className="text-xs">约 30 天 · 52 张牌</span></Btn></div>
       <div className="text-xs opacity-70">9–10 人用两副牌 / Two decks at 9–10 players</div>
     </div>
   )
@@ -87,7 +87,7 @@ export function phoneTip(u, m, pid, t) {
   if (u.phase === 'pick') {
     if (u.empress === pid && !u.seal?.confine) return [t('👉 动用凤印：禁足一人', '👉 Use your seal: confine someone'), t('她今天不能出牌、不能联名', 'She cannot play a card or sign today')]
     if (u.event === 'doctor' && !m.guess) return [t('👉 先猜太医的诊断', '👉 Guess the diagnosis first'), t(`猜中得 ${E.GUESS_PAY} 两，再选差事`, `A right guess pays ${E.GUESS_PAY}, then pick an errand`)]
-    if (m.seat == null) return [t('👉 点一件差事', '👉 Tap an errand'), u.round === 1 ? t('目标：当上皇后，守住三天', `Goal: become Empress and last ${E.REIGN} days`) : t(`和别人同组恩宠多；一个人办成只 +${E.GAIN.solo}`, `Company pays; alone, a pass earns only ${E.GAIN.solo}`)]
+    if (m.seat == null) return [t('👉 点一件差事', '👉 Tap an errand'), u.round === 1 ? t(`目标：当上皇后，守住 ${E.REIGN} 天`, `Goal: become Empress and last ${E.REIGN} days`) : t(`和别人同组恩宠多；一个人办成只 +${E.GAIN.solo}`, `Company pays; alone, a pass earns only ${E.GAIN.solo}`)]
     return [t('✔ 选好了，等其他人', '✔ Chosen. Waiting for the others'), t('想换差事还可以点', 'You can still switch')]
   }
   if (u.phase === 'plan') {
@@ -100,7 +100,7 @@ export function phoneTip(u, m, pid, t) {
 }
 export function tvTip(u, by, t) {
   if (u.phase === 'pick') {
-    if (u.round === 1) return t('📱 手机上选差事。当上皇后、守住三天就赢！', '📱 Pick an errand. Become Empress and last three days!')
+    if (u.round === 1) return t(`📱 手机上选差事。当上皇后、守住 ${E.REIGN} 天就赢！`, `📱 Pick an errand. Become Empress and last ${E.REIGN} days!`)
     if (u.empress && !u.seal?.confine) return t(`⛓️ 皇后 ${nameOf(by, u.empress)} 决定禁足谁`, `⛓️ Empress ${nameOf(by, u.empress)} chooses whom to confine`)
     return t('📱 手机上选一件差事', '📱 Pick an errand on your phone')
   }

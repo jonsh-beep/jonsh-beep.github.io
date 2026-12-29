@@ -8,15 +8,14 @@ import {
 
 const steps = (s) => s.split(' ').map((x) => [x.replace(/\d/, ''), +x.match(/\d/)[0]])
 export const STYLES = [
-  { id: 'steady', plan: steps('kitchen1 tea1 rooms2 kitchen2 tea2 rooms3 kitchen3 wine1 tea3'), hoard: 4, sell: false, risk: 0, aggro: false, cook: true, waiter: false, boss: false, orderBias: 1 },
+  { id: 'steady', plan: steps('kitchen1 tea1 rooms2 kitchen2 tea2 rooms3 kitchen3 wine1 tea3 counter1'), hoard: 4, sell: false, risk: 0, aggro: false, cook: true, waiter: false, boss: false, orderBias: 1 },
   { id: 'gamble', plan: steps('casino1 rooms2 wine1 wine2 stable1 tea1 tea2 wine3 rooms3'), hoard: 6, sell: true, risk: 0.45, aggro: false, cook: false, waiter: false, boss: false, orderBias: 1.5 },
   { id: 'expand', plan: steps('kitchen1 rooms2 wine1 counter1 tea1 kitchen2 wine2 tea2 rooms3 kitchen3'), hoard: 6, sell: true, risk: 0.5, aggro: false, cook: true, waiter: true, boss: true, orderBias: 1.5 },
   { id: 'compete', plan: steps('stable1 rooms2 wine1 wine2 counter1 kitchen1 wine3 kitchen2'), hoard: 8, sell: true, risk: 0.5, aggro: true, cook: false, waiter: true, boss: false, orderBias: 0.7 },
 ]
 export const styleOf = (st, pid) => {
   const s = STYLES[st.ids.indexOf(pid) % STYLES.length]
-  if (st.version !== 'longmen') return s
-  // Dragon Gate: carry the same areas on to level 5
+  // once the plan is done, carry the same areas on to their top level (5 in Dragon Gate)
   const areas = [...new Set([...s.plan.map((x) => x[0]), 'rooms'])]
   return { ...s, plan: [...s.plan, ...[2, 3, 4, 5].flatMap((l) => areas.map((a) => [a, l]))] }
 }
@@ -55,7 +54,7 @@ function prep(st, pid) {
   const price = marketPrice(st)
   // enough back for tonight's goods and the bills, so as not to slide into debt
   const keep = (marketShut(st) ? 0 : Math.min(wanted(st, pid), 12) * price) + wagesOf(p) + upkeepOf(p)
-  const saving = st.version === 'longmen' && p.cash >= DRAGON.goal / 2
+  const saving = st.version === 'longmen' && p.cash >= DRAGON.goal * 0.8
   if (!saving) {
     for (const [k, l] of s.plan) {
       if ((p.lv[k] || 0) >= l || l > capsOf(st, k).length) continue

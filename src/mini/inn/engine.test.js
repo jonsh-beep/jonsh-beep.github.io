@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as E from './engine'
-import { DRAGON, NIGHTS } from './data'
+import { DRAGON, NIGHTS, START_CASH } from './data'
 import { botMove } from './ai'
 
 const ctx = (pid, isHost = false) => ({ pid, isHost, timer() {} })
@@ -8,6 +8,8 @@ const ids = (n) => Array.from({ length: n }, (_, i) => 'p' + i)
 const send = (st, pid, m) => E.handle(st, pid, m, ctx(pid))
 const next = (st) => E.handle(st, 'p0', { a: 'next' }, ctx('p0', true))
 const ok = (st, pid, m) => expect(send(st, pid, m), JSON.stringify(m)).toBeNull()
+// a building job on a later night
+const build = (st, pid, area) => { st.p[pid].built = 0; ok(st, pid, { a: 'build', area }) }
 // a game at the first night's preparation, with a quiet night and known hands
 function started(n = 3, settings = {}) {
   const st = E.create(ids(n), settings, ctx())
@@ -15,7 +17,7 @@ function started(n = 3, settings = {}) {
   next(st)
   return st
 }
-const inn = (st, pid, ...areas) => { ok(st, pid, { a: 'inn' }); for (const area of areas) ok(st, pid, { a: 'build', area }) }
+const inn = (st, pid, ...areas) => { ok(st, pid, { a: 'inn' }); for (const area of areas) build(st, pid, area) }
 // run a whole game with computer players; returns the state
 function play(n, settings = {}) {
   const st = E.create(ids(n), settings, ctx())
@@ -36,12 +38,27 @@ describe('jianghu inn', () => {
     const st = started()
     inn(st, 'p0', 'kitchen', 'tea')
     const p = st.p.p0
-    expect([p.cash, p.spent]).toEqual([100 - 40 - 20 - 12, 32])
+    expect([p.cash, p.spent]).toEqual([START_CASH - 40 - 20 - 12, 32])
     expect(E.unkept(p)).toEqual(['rooms', 'tea']) // only the owner: the kitchen is filled first
     ok(st, 'p0', { a: 'hire', job: 'hand' })
     ok(st, 'p0', { a: 'hire', job: 'hand' })
     expect(E.unkept(p)).toEqual([])
+    expect(send(st, 'p0', { a: 'build', area: 'casino' })).toMatch(/每晚只能/)
+    p.built = 0
+    p.cash = 5
     expect(send(st, 'p0', { a: 'build', area: 'casino' })).toMatch(/银两不够/)
+  })
+
+  it('allows one building job a night, and the store grows with the goods areas', () => {
+    const st = started()
+    ok(st, 'p0', { a: 'inn' })
+    expect(E.storeOf(st.p.p0)).toBe(20)
+    ok(st, 'p0', { a: 'build', area: 'kitchen' })
+    expect(send(st, 'p0', { a: 'build', area: 'rooms' })).toMatch(/每晚只能/)
+    next(st); next(st); next(st); next(st) // the next night's preparation
+    ok(st, 'p0', { a: 'build', area: 'kitchen' })
+    expect(E.storeOf(st.p.p0)).toBe(30)
+    expect(E.storeOf({ lv: { rooms: 5, kitchen: 5, wine: 5, tea: 5, counter: 5 } })).toBe(20 + 20 + 100)
   })
 
   it('charges the best price the inn has earned', () => {
@@ -62,7 +79,7 @@ describe('jianghu inn', () => {
     expect(r.sales).toEqual([{ area: 'kitchen', n: 2, unit: 5, sum: 10, short: true }])
     expect(r.rooms).toBe(2 * 3) // two rooms, two of the five lodgers
     expect([r.wages, r.upkeep]).toEqual([3, 6])
-    expect(r.cash).toBe(100 - 40 - 20 - 6 - 4 + 16 - 9)
+    expect(r.cash).toBe(START_CASH - 40 - 20 - 6 - 4 + 16 - 9)
     expect(st.p.p0.rep).toBe(0)
   })
 
@@ -175,7 +192,7 @@ describe('jianghu inn', () => {
     for (const key of ['"hand":[', '"goods":', '"queue"', '"rumor"', '"poisons":[']) expect(seen).not.toContain(key)
   })
 
-  it('computer players finish ten nights at every table size', () => {
+  it('computer players finish the full game at every table size', () => {
     for (const n of [2, 5, 10]) {
       const st = play(n)
       expect(st.phase).toBe('over')
@@ -185,7 +202,7 @@ describe('jianghu inn', () => {
     }
   })
 
-  it('Dragon Gate ends when somebody calls it, or after fifteen nights', () => {
+  it('Dragon Gate ends when somebody calls it, or at the last night', () => {
     for (const n of [2, 6, 10]) {
       const st = play(n, { version: 'longmen' })
       expect(st.phase).toBe('over')

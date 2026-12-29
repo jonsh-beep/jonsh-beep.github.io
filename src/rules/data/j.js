@@ -14,8 +14,8 @@ export default {
     win: [
       [`爬到皇后，再守住 ${E.REIGN} 天，升为太后就赢。`, `Climb to Empress, hold the throne for ${E.REIGN} days, become Empress Dowager and win.`],
       [`封后：当天早上已是皇贵妃，当天结算后恩宠够 ${both(E.EMPRESS)[0]}，而且后位空着。多人同时达标：恩宠高者胜，再比累计领过的日例。`, `Crowning: you began the day as Imperial Consort, you end it with ${both(E.EMPRESS)[1]} favour, and the throne is empty. Ties: more favour, then the larger total of stipends.`],
-      ['皇后有凤威（3–10 人是 2 或 3 点）。凤威掉光就被废为贵妃，可以爬回来。', 'The Empress has 2 or 3 points of standing. With none left she is deposed to Noble Consort, and may climb back.'],
-      [`精简版大约 ${S.overtime + 2} 天分出胜负，高级版大约 ${A.overtime + 4} 天。第 ${S.overtime} 天（高级版第 ${A.overtime} 天）之后加时：每个位份要求的恩宠每天降 ${S.drop}（高级版 ${A.drop}）。`, `The simple game takes about ${S.overtime + 2} days, the advanced about ${A.overtime + 4}. After day ${S.overtime} (${A.overtime} advanced) it is overtime: every rank needs ${S.drop} (${A.drop}) less favour each day.`],
+      ['皇后有凤威（2 到 4 点，看人数和版本）。凤威掉光就被废为贵妃，可以爬回来。', 'The Empress has 2 to 4 points of standing, by table size and edition. With none left she is deposed to Noble Consort, and may climb back.'],
+      [`精简版一般打 20 天左右，高级版 30 天左右。第 ${S.overtime} 天（高级版第 ${A.overtime} 天）之后加时：每个位份要求的恩宠每天降 ${S.drop}（高级版 ${A.drop}）。`, `The simple game usually runs about 20 days, the advanced about 30. After day ${S.overtime} (${A.overtime} advanced) it is overtime: every rank needs ${S.drop} (${A.drop}) less favour each day.`],
       [`最迟第 ${S.last} 天（高级版第 ${A.last} 天）结束：当时的皇后胜；没有皇后，位份最高的人胜。`, `The game ends on day ${S.last} (${A.last} advanced) at the latest: the Empress wins, or else the highest rank.`],
     ],
     items: [

@@ -5,7 +5,7 @@ import { useT } from '../../i18n'
 import { secs, byIdOf, Spectator, R, TVPanel, ActionDock, PhoneTabs } from '../ui'
 import * as E from './engine'
 import {
-  ACHIEVEMENTS, AREAS, AREA_KEYS, BUSY, CARDS, DRAGON, EVENTS, FEAST, HAND_MAX, HEAT, HIREABLE, INN_COST, MAX_PLAYERS, MAX_STAFF, NIGHTS, ORDER,
+  ACHIEVEMENTS, AREAS, AREA_KEYS, BUILDS, BUSY, CARDS, DRAGON, EVENTS, FEAST, HAND_MAX, HEAT, HIREABLE, INN_COST, MAX_PLAYERS, MAX_STAFF, NIGHTS, ORDER,
   PRICE_MAX, PRICE_MIN, RUMOR_COST, SLOTS, STAFF, TIERS, UPKEEP,
 } from './data'
 
@@ -18,12 +18,12 @@ export function Settings({ settings, set }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
-        {[['jianghu', t('江湖客栈 · 10 晚', 'Jianghu · 10 nights')], ['longmen', t('龙门客栈 · 喊收山', 'Dragon Gate · call it')]].map(([k, label]) => (
+        {[['jianghu', t(`江湖客栈 · ${NIGHTS} 晚`, `Jianghu · ${NIGHTS} nights`)], ['longmen', t('龙门客栈 · 喊收山', 'Dragon Gate · call it')]].map(([k, label]) => (
           <button key={k} type="button" aria-pressed={v === k} onClick={() => set?.({ version: k })} className={`btn flex-1 !text-sm ${v === k ? 'bg-amber-500' : 'bg-gray-500'}`}>{label}</button>
         ))}
       </div>
       <div className="text-sm opacity-80">{v === 'jianghu'
-        ? t(`打满 ${NIGHTS} 晚，总分最高胜 · 约 25–30 分钟`, `${NIGHTS} nights, best total wins · 25–30 min`)
+        ? t(`打满 ${NIGHTS} 晚，总分最高胜 · 约 40–60 分钟`, `${NIGHTS} nights, best total wins · 40–60 min`)
         : t(`区域可升 5 级；现金满 ${DRAGON.goal} 银可喊收山，最多 ${DRAGON.max} 晚`, `Areas go to level 5; call it at ${DRAGON.goal} silver, ${DRAGON.max} nights at most`)}</div>
     </div>
   )
@@ -257,6 +257,7 @@ function InnTab({ st, u, p, m, q, t, send, editable }) {
       <Box title={t(`我的客栈 · ${TIERS[q.tier].zh}`, `My inn · ${TIERS[q.tier].en}`)}>
         {next && <div className="text-[11px] font-bold opacity-70">{t(`升到${next.zh}：${next.types} 种区域（现 ${E.types(q)}）· 升级 ${next.ups} 次（现 ${E.ups(q)}）· 声望 ${next.rep}（现 ${q.rep}）`, `${next.en} needs ${next.types} areas (have ${E.types(q)}), ${next.ups} raises (${E.ups(q)}), fame ${next.rep} (${q.rep})`)}</div>}
         <div className="text-[11px] font-bold opacity-70">{t(`经营费每晚 ${E.upkeepOf(q)} 银（每级 ${UPKEEP}）`, `Upkeep ${E.upkeepOf(q)} a night (${UPKEEP} a level)`)}</div>
+        {editable && <div className="text-[11px] font-black" style={{ color: m.built >= BUILDS ? '#c8473a' : '#1e8449' }}>{m.built >= BUILDS ? t('今晚已经动过工，明晚再建', 'Today’s building job is done') : t(`今晚还能建造或升级 ${BUILDS - m.built} 次`, `${BUILDS - m.built} building job left tonight`)}</div>}
         {built.map((k) => <AreaRow key={k} st={st} u={u} p={p} k={k} q={q} t={t} send={send} editable={editable} />)}
       </Box>
       <Box title={t(`可建的区域（空地 ${SLOTS - E.types(q)}）`, `Can be built (${SLOTS - E.types(q)} lots free)`)}>
@@ -535,7 +536,7 @@ export function Rules({ big }) {
   return (
     <div className={`flex flex-col ${big ? 'text-xl gap-3' : 'text-base gap-3'}`}>
       <R k="目标 Goal">{`每人开一间客栈，打满 ${NIGHTS} 晚，总分最高胜。龙门版攒到 ${DRAGON.goal} 银可喊收山。 / Run one inn each; after ${NIGHTS} nights the best total wins. In Dragon Gate, call it at ${DRAGON.goal} silver.`}</R>
-      <R k="一晚 A night">① 看事件、抽 2 张牌 ② 一起准备：买客栈、建区域、雇人、进货 ③ 轮流打牌 ④ 开门迎客、结账。 / News and two cards; prepare together; play cards in turn; customers arrive and the books are done.</R>
+      <R k="一晚 A night">① 看事件、抽 2 张牌 ② 一起准备：买客栈、建造或升级（每晚一次）、雇人、进货 ③ 轮流打牌 ④ 开门迎客、结账。 / News and two cards; prepare together; play cards in turn; customers arrive and the books are done.</R>
       <R k="客栈 The inn">{`${INN_COST} 银买下，另有 ${SLOTS} 格空地：厨房、酒窖、茶座、柜台、马厩、后堂赌坊任选。每个区域要有人守，岗位自动分配。 / Buy it for ${INN_COST}, then fill ${SLOTS} lots. Every area needs a keeper; posts are filled for you.`}</R>
       <R k="抢客 Customers">声望和区域等级越高，分到的客人越多。价钱自动按你能卖的最高档。 / Fame and area level draw customers. Your price rises by itself once the inn has earned it.</R>
       <R k="手牌 Cards">{`订单（6 货换 ${ORDER.pay} 银）、设宴（付 ${FEAST.cost} 银加声望）、揽客、挖角、下毒、护身。手上最多 ${HAND_MAX} 张，轮到你时能打几张打几张。 / Big order, banquet, touting, poach, poison, talisman. Hold ${HAND_MAX}; on your turn play any number.`}</R>

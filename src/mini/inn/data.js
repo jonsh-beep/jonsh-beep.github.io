@@ -1,10 +1,12 @@
 // 《江湖客栈街》every number of the game. The rulebook is docs/jianghu-inn.md.
 // `pic` is a painted sprite (public/assets/sprites/<pic>.webp).
 export const MAX_PLAYERS = 10
-export const NIGHTS = 10
-export const DRAGON = { goal: 360, max: 15 }
-export const START_CASH = 100, INN_COST = 40, SLOTS = 4, UPKEEP = 3, MAX_STAFF = 6, HAND_MAX = 5, DRAW = 2
-export const STORE = 20, STORE_COUNTER = 40, GOODS_PRICE = 2, CREDIT = 5, PRICE_MIN = 1, PRICE_MAX = 8, RUMOR_COST = 5
+export const NIGHTS = 20
+export const DRAGON = { goal: 1400, max: 30 }
+export const BUILDS = 1 // building jobs (a new area or a raise) a night
+export const START_CASH = 150, INN_COST = 40, SLOTS = 4, UPKEEP = 3, MAX_STAFF = 6, HAND_MAX = 5, DRAW = 2
+// the store grows with every level of an area that sells goods; a counter adds more
+export const STORE = 20, STORE_LEVEL = 5, STORE_COUNTER = 20, GOODS_PRICE = 2, CREDIT = 5, PRICE_MIN = 1, PRICE_MAX = 8, RUMOR_COST = 5
 
 export const AREAS = {
   rooms: { zh: '客房', en: 'Rooms', pic: 'mk-restaurant', build: 0, up: [25, 40], cap: [2, 4, 6], price: [3, 5, 7], goods: false, unit: ['间', 'beds'], guest: ['住客', 'Lodgers'] },

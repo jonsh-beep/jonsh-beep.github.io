@@ -3,9 +3,9 @@
 // result (the doors are open: customers, police, books) -> next night, or over.
 import { shuffle } from '../../poker/engine'
 import {
-  AREAS, AREA_KEYS, BUILDABLE, BUSY, CARD_KEYS, COPIES, CREDIT, DEBT_RATE, DEMAND, DRAGON, DRAGON_CAP, DRAGON_UP, DRAW, EVENTS, EVENT_DECK,
+  AREAS, AREA_KEYS, BUILDABLE, BUILDS, BUSY, CARD_KEYS, COPIES, CREDIT, DEBT_RATE, DEMAND, DRAGON, DRAGON_CAP, DRAGON_UP, DRAW, EVENTS, EVENT_DECK,
   FEAST, FINE, GOODS_PRICE, HAND_MAX, HEAT, HIREABLE, INN_COST, LURE_PULL, MAX_PLAYERS, MAX_STAFF, NIGHTS, ORDER, POISON_HEAT, POISON_REP, POSTS,
-  PRICE_MAX, PRICE_MIN, RAID_REP, REP_MAX, RUMOR_COST, SCORE, SLOTS, SPECIALS, STAFF, START_CASH, STORE, STORE_COUNTER, TIERS, TIGHT_CHANCE, TRUTH,
+  PRICE_MAX, PRICE_MIN, RAID_REP, REP_MAX, RUMOR_COST, SCORE, SLOTS, SPECIALS, STAFF, START_CASH, STORE, STORE_COUNTER, STORE_LEVEL, TIERS, TIGHT_CHANCE, TRUTH,
   UPKEEP, VIP, cardSets,
 } from './data'
 export { botMove } from './ai'
@@ -46,7 +46,7 @@ export function posts(p) {
 }
 export const unkept = (p) => { const at = posts(p); return POSTS.filter((k) => p.lv[k] && !at[k]) }
 export const has = (p, job) => p.staff.includes(job)
-export const storeOf = (p) => (p.lv.counter ? STORE_COUNTER : STORE)
+export const storeOf = (p) => STORE + (p.lv.counter ? STORE_COUNTER : 0) + STORE_LEVEL * Object.entries(p.lv).reduce((a, [k, l]) => a + (AREAS[k].goods ? l : 0), 0)
 export const roomFor = (p) => Math.max(0, storeOf(p) - p.goods - (p.listing?.qty || 0))
 export const capOf = (st, p, k, job) => capsOf(st, k)[p.lv[k] - 1]
   + (k === 'kitchen' && job === 'cook' ? 3 : 0) + (k === 'tea' && job === 'teller' ? 3 : 0) + (k === 'stable' && job === 'waiter' ? 2 : 0)
@@ -88,7 +88,7 @@ export function create(ids, settings, ctx) {
     p: Object.fromEntries(ids.map((id) => [id, {
       cash: START_CASH, inn: false, lv: {}, staff: [], goods: 0, rep: 0, heat: 0, debt: 0, hand: [], guests: [], listing: null,
       casino: true, safe: false, orders: 0, feast: 0, lure: {}, queue: [], queueFail: false, ready: false, rumor: null, credit: 0,
-      revenue: 0, wages: 0, spent: 0, lastRev: 0, robbed: -9, works: 0, stock: 0, now: { spent: 0, earned: 0 },
+      revenue: 0, wages: 0, spent: 0, built: 0, lastRev: 0, robbed: -9, works: 0, stock: 0, now: { spent: 0, earned: 0 },
     }])),
   }
   st.deck = freshDeck(st)
@@ -115,7 +115,7 @@ function startNight(st, ctx) {
   Object.assign(st, { phase: 'open', turn: null, turnAt: -1, rumours: [], poisons: [], report: null })
   for (const id of st.ids) {
     const p = st.p[id]
-    Object.assign(p, { ready: false, rumor: null, credit: 0, queue: [], queueFail: false, safe: false, orders: 0, feast: 0, lure: {}, now: { spent: 0, earned: 0 } })
+    Object.assign(p, { ready: false, rumor: null, built: 0, credit: 0, queue: [], queueFail: false, safe: false, orders: 0, feast: 0, lure: {}, now: { spent: 0, earned: 0 } })
     p.hand.push(...Array.from({ length: DRAW }, () => draw(st)))
     if (st.event === 'famine' && !p.lv.counter) p.goods = Math.floor(p.goods / 2)
   }
@@ -182,6 +182,7 @@ export function buildError(st, pid, k) {
   const l = p.lv[k] || 0
   if (l >= capsOf(st, k).length) return '已经满级了 / Already at the top level'
   if (!l && BUILDABLE.includes(k) && types(p) >= SLOTS) return `${SLOTS} 格空地都用完了 / All ${SLOTS} lots are full`
+  if (p.built >= BUILDS) return `每晚只能建造或升级 ${BUILDS} 次 / ${BUILDS} building job a night`
   return p.debt ? OWE : p.cash < priceToRaise(st, pid, k) ? POOR : null
 }
 export function hireError(st, pid, job) {
@@ -497,7 +498,7 @@ export function handle(st, pid, msg, ctx) {
     })
     case 'build': return act(prep ? buildError(st, pid, msg.area) : NO, () => {
       const k = msg.area, cost = priceToRaise(st, pid, k)
-      spend(p, cost); p.spent += cost; p.lv[k] = (p.lv[k] || 0) + 1
+      spend(p, cost); p.spent += cost; p.built++; p.lv[k] = (p.lv[k] || 0) + 1
       const zh = AREAS[k].zh, en = AREAS[k].en.toLowerCase()
       if (p.lv[k] === 1) log(st, `{0} 建了${zh}`, `{0} builds the ${en}`, { who: pid })
       else log(st, `{0} 把${zh}升到 ${p.lv[k]} 级`, `{0} raises the ${en} to level ${p.lv[k]}`, { who: pid })
@@ -560,7 +561,7 @@ export function priv(st, pid) {
   const p = st.p[pid]
   if (!p) return null
   return {
-    hand: p.hand, goods: p.goods, store: storeOf(p), casino: p.casino, safe: p.safe, queue: p.queue, queueFail: p.queueFail,
+    hand: p.hand, goods: p.goods, built: p.built, store: storeOf(p), casino: p.casino, safe: p.safe, queue: p.queue, queueFail: p.queueFail,
     rumor: p.rumor, orders: p.orders, lure: p.lure, spent: p.now.spent, earned: p.now.earned, wanted: wanted(st, pid), stock: p.stock,
     creditLeft: CREDIT - p.credit, worth: estimate(st, pid), canCall: canCall(st, pid), poisoned: st.poisons.filter((x) => x.by === pid).length,
   }

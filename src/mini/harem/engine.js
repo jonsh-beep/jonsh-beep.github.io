@@ -1,7 +1,7 @@
 // 凤位争夺战 (Battle for the Phoenix Throne). Everyone is a palace woman climbing nine ranks by running palace
 // errands. Each day: pick an errand, then in secret work or take credit and play at most one card. The first to
 // gather enough favour is crowned Empress, and from then on the whole table is against her: she has three points
-// of standing, and if they are gone she falls. If she holds for three days she becomes Empress Dowager and wins.
+// of standing, and if they are gone she falls. If she holds for five days she becomes Empress Dowager and wins.
 import { shuffle } from '../../poker/engine'
 import { CARDS, buildDeck } from './cards'
 
@@ -20,18 +20,19 @@ export const RANKS = [
 ]
 // Favour that holds each rank up to Empress, and when overtime starts.
 export const PACE = {
-  simple: { need: [0, 5, 9, 14, 18, 23, 27, 31], overtime: 11, drop: 3, last: 30 },
-  advanced: { need: [0, 13, 26, 39, 52, 65, 76, 87], overtime: 20, drop: 4, last: 40 },
+  simple: { need: [0, 5, 9, 14, 18, 23, 27, 31], overtime: 14, drop: 3, last: 22 },
+  advanced: { need: [0, 13, 26, 39, 52, 65, 76, 87], overtime: 20, drop: 4, last: 30 },
 }
 export const paceOf = (advanced) => PACE[advanced ? 'advanced' : 'simple']
 export const PIN = 3, TOP = 6, EMPRESS = 7, DOWAGER = 8 // 嫔 is where schemes and alliances begin
 export const PICK_MS = 25000, PLAN_MS = 60000, REVEAL_MS = 35000
 export const HAND = 5, START_HAND = 3, START_SILVER = 100, BUY = 100
 export const WARDS = 2 // wards in one hand at most, so they cannot clog it
-export const REIGN = 3                  // days an Empress must last
+export const REIGN = 5                  // days an Empress must last
 // her standing, and how many different blows it takes in one day to cost her a point: a bigger table has to act
-// together. Both were tuned by simulation so that about half of all reigns last.
-export const powerFor = (n, advanced) => (n === 4 ? (advanced ? 2 : 3) : n >= 7 ? 3 : 2)
+// together. With five days to hold, most reigns are now toppled (players found it too hard with three); nine and
+// ten have a point more, or hardly any reign would last there.
+export const powerFor = (n, advanced) => (n === 4 ? (advanced ? 2 : 3) : n >= 9 ? 4 : n >= 7 ? 3 : 2)
 export const knocksFor = (n) => (n <= 4 ? 1 : 2)
 // one deck cannot deal nine or ten hands, so a table that size plays with two
 export const decksFor = (n) => (n >= 9 ? 2 : 1)
@@ -400,7 +401,7 @@ function settle(st, ctx) {
     })
   })
 
-  // the end: three days on the throne, or the last day of all
+  // the end: enough days on the throne (REIGN), or the last day of all
   let winner = st.empress && st.reign >= REIGN ? st.empress : null
   if (winner) { st.rank[winner] = DOWAGER; st.results.moves.push({ p: winner, up: true }) }
   if (!winner && st.round >= paceOf(st.advanced).last) winner = st.empress || ranking(st)[0]
