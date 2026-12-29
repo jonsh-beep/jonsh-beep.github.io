@@ -3,7 +3,7 @@
 // A phase left out on purpose: anything only a few seconds long, and werewolf's night, whose length hides who is acting.
 export const WAITS = {
   auction: ['reveal'], avalon: ['questresult', 'votereveal'], bomb: ['brief'], cabo: ['peek', 'reveal'], cashguns: ['result'], court: ['result', 'news'], harem: ['reveal'],
-  dimsum: ['score'], dixit: ['reveal'], doudizhu: ['handover'], ducks: ['reveal'], gate: ['result'], guessnum: ['reveal'],
+  dimsum: ['score'], dixit: ['reveal'], doudizhu: ['handover'], ducks: ['reveal'], gate: ['result'], guessnum: ['reveal'], inn: ['result'],
   incan: ['roundend', 'roundend-final'], justone: ['reveal'], letter: ['result'], liars: ['resolve'], likely: ['reveal'],
   mahjong: ['handover'], mine: ['roundend'], ninja: ['result'], quicktap: ['reveal'], quiplash: ['reveal'], stack: ['reveal'],
   stock: ['trade', 'result'], take5: ['reveal'], tiles: ['score'], trivia: ['reveal'], wavelength: ['reveal'],
