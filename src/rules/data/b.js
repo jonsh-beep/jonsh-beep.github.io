@@ -255,7 +255,7 @@ const bazaar = {
     ['收钱顺序', 'Payment order', '红摊先（从掷骰人的上一家往回收），再蓝摊和绿摊（银行发），最后紫摊。钱不够就付光。', 'Red first (starting with the player before the roller, backwards), then blue and green from the bank, then purple. You pay what you have.'],
   ],
   hidden: [
-    ['开市的每一圈和之后的每一轮，出手顺序都重新抽。屏幕会写下一个是谁。', 'The turn order is drawn afresh for every opening lap and every round. The screen shows who is next.'],
+    ['开市第一圈的出手顺序抽签决定，第二圈倒过来，第三圈重抽；正式第一轮按第一圈的顺序走，之后每一轮重新抽。屏幕会写下一个是谁。', 'The order of the first opening lap is drawn, the second runs backwards, the third is drawn again; the first real round follows the first draw, and every later round is drawn afresh. The screen shows who is next.'],
     [`时间：开市购买 ${sec(B.T.setup)} 秒，掷骰 ${sec(B.T.roll)} 秒，钟楼重掷 ${sec(B.T.reroll)} 秒，购买 ${sec(B.T.buy)} 秒。`, `Time: opening buy ${sec(B.T.setup)}s, roll ${sec(B.T.roll)}s, re-roll ${sec(B.T.reroll)}s, buy ${sec(B.T.buy)}s.`],
     ['超时：开市时系统用你的钱替你挑一座摊（没有合适的就跳过）；掷骰时自动掷，系统选 1 颗或 2 颗；重掷时保留原点数；购买时算不买（荷花池照样领钱）。', 'On timeout: in the opening a stall is bought for you with your coins (or passed); the game rolls, choosing 1 or 2 dice; a roll is kept; a purchase is skipped (Lotus Pond still pays).'],
     ['一叠摊被买光后，才会从牌堆翻新摊补到 5 种。每排共 6 种，所以总有种类暂时不在排上。', 'New cards appear only when a whole pile is bought out. Each half has 6 kinds but shows 5, so one kind is usually waiting.'],

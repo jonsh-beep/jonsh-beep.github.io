@@ -2,7 +2,9 @@
 // Three quick opening buys, then roll one or two dice, stalls pay out, buy one thing. First to build three landmarks wins.
 // State is plain JSON; the two decks stay inside the state and never leave through pub/priv.
 // A third landmark does not end the game on the spot: the round is played out, so everybody gets the same turns.
-// The turn order is drawn afresh every round: `order` is only the seating, `line` is this round's order.
+// The turn order: `order` is only the seating, `line` is this round's order. The opening is drawn once, runs backwards the
+// second time and is drawn again the third; round one goes in the first draw's order; after that every round is drawn afresh.
+// Whoever picks first is so also first to start with nothing earned from the others, which evens the two out.
 export const defaults = {}
 
 export const START_COINS = 5
@@ -153,8 +155,9 @@ const arm = (st, ctx, ms) => { st.deadline = ms ? Date.now() + ms : null; ctx?.t
 
 export function create(ids, settings = {}, ctx) {
   const order = ids.slice(), line = shuffle(ids.slice()) // shuffle works in place
+  const first = line.slice()
   const st = {
-    order, line, after: shuffle(ids.slice()), phase: 'setup', turn: line[0], turnNo: 1, round: 0, setupRound: 1, extra: false, seq: 0, events: [], deadline: null,
+    order, line, first, after: first.slice().reverse(), phase: 'setup', turn: line[0], turnNo: 1, round: 0, setupRound: 1, extra: false, seq: 0, events: [], deadline: null,
     dice: null, rollNo: 0, rolledBy: null, flows: [], rerolled: false, winner: null, capped: false,
     coins: Object.fromEntries(order.map((p) => [p, START_COINS])),
     stalls: Object.fromEntries(order.map((p) => [p, {}])),
@@ -243,7 +246,11 @@ function startTurn(st, pid, ctx) {
 function nextOpening(st, ctx) {
   const wrap = lapDone(st)
   const pid = nextUp(st)
-  if (wrap) { newLap(st); st.setupRound++ }
+  if (wrap) {
+    newLap(st)
+    st.setupRound++
+    if (st.setupRound === SETUP_ROUNDS && st.first) st.after = st.first.slice() // round one follows the first draw
+  }
   if (st.setupRound > SETUP_ROUNDS) {
     st.setupRound = SETUP_ROUNDS
     st.round = 1

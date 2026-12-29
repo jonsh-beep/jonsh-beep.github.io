@@ -51,6 +51,22 @@ describe('setting up', () => {
   })
 })
 
+describe('the opening order', () => {
+  it('runs backwards the second time, and round one follows the first draw', () => {
+    const st = E.create(ids(5), {}, ctx())
+    const first = st.line.slice()
+    const laps = [first]
+    for (let i = 0; i < 5 * E.SETUP_ROUNDS; i++) {
+      E.handle(st, st.turn, { a: 'pass' }, ctx())
+      if ((i + 1) % 5 === 0) laps.push(st.line.slice())
+    }
+    expect(laps[1]).toEqual(first.slice().reverse())
+    expect([st.round, st.turn]).toEqual([1, first[0]])
+    expect(laps[3]).toEqual(first)
+    expect(st.order).toEqual(ids(5))
+  })
+})
+
 describe('the row', () => {
   it('refills to five different stalls after a pile is bought out', () => {
     const st = table(2)
